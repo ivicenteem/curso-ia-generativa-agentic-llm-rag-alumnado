@@ -34,12 +34,21 @@ def construir_prompt(caso: str) -> str:
     Debe incluir el caso, la lista de paradigmas posibles (los de ``PARADIGMAS``)
     y pedir una respuesta en JSON con los campos paradigma, tipo_modelo y justificacion.
     """
-    raise NotImplementedError("Completa este bloque")
+    paradigmas = "\n".join(f"- {paradigma}" for paradigma in PARADIGMAS)
+    return (
+        "Clasifica el siguiente caso de uso de acuerdo con el paradigma de IA más adecuado.\n\n"
+        f"Caso: {caso}\n\n"
+        "Elige un paradigma de esta lista:\n"
+        f"{paradigmas}\n\n"
+        "Responde exclusivamente con un objeto JSON válido que contenga los campos "
+        '"paradigma", "tipo_modelo" y "justificacion". '
+        "El valor de paradigma debe ser exactamente uno de los valores de la lista."
+    )
 
 
 def clasificar_con_llm(caso: str) -> Clasificacion:
     """Pide al modelo la clasificación de un caso y la devuelve validada."""
-    raise NotImplementedError("Completa este bloque")
+    return llm.estructurado(construir_prompt(caso), Clasificacion, sistema=SISTEMA)
 
 
 def comparar(manual: dict[str, dict], automatica: dict[str, dict]) -> dict:
@@ -48,7 +57,21 @@ def comparar(manual: dict[str, dict], automatica: dict[str, dict]) -> dict:
     Devuelve ``{"coincidencias": int, "total": int, "porcentaje": float, "discrepancias": [ids]}``.
     El porcentaje va de 0 a 100 con un decimal. Solo cuentan los casos presentes en ambas.
     """
-    raise NotImplementedError("Completa este bloque")
+    comunes = sorted(manual.keys() & automatica.keys())
+    discrepancias = [
+        id_caso
+        for id_caso in comunes
+        if manual[id_caso].get("paradigma") != automatica[id_caso].get("paradigma")
+    ]
+    total = len(comunes)
+    coincidencias = total - len(discrepancias)
+    porcentaje = round(coincidencias / total * 100, 1) if total else 0.0
+    return {
+        "coincidencias": coincidencias,
+        "total": total,
+        "porcentaje": porcentaje,
+        "discrepancias": discrepancias,
+    }
 
 
 def main() -> None:
