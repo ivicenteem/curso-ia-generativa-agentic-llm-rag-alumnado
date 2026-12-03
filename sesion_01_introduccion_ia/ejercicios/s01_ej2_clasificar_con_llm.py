@@ -34,12 +34,21 @@ def construir_prompt(caso: str) -> str:
     Debe incluir el caso, la lista de paradigmas posibles (los de ``PARADIGMAS``)
     y pedir una respuesta en JSON con los campos paradigma, tipo_modelo y justificacion.
     """
-    raise NotImplementedError("Completa este bloque")
+    return (
+        f"Caso: {caso}\n"
+        f"Paradigmas posibles: {', '.join(PARADIGMAS)}\n"
+        "Devuelve una respuesta en JSON con los campos "
+        "paradigma, tipo_modelo y justificacion."
+    )
 
 
 def clasificar_con_llm(caso: str) -> Clasificacion:
     """Pide al modelo la clasificación de un caso y la devuelve validada."""
-    raise NotImplementedError("Completa este bloque")
+    return llm.estructurado(
+        construir_prompt(caso),
+        Clasificacion,
+        sistema=SISTEMA,
+    )
 
 
 def comparar(manual: dict[str, dict], automatica: dict[str, dict]) -> dict:
@@ -48,7 +57,26 @@ def comparar(manual: dict[str, dict], automatica: dict[str, dict]) -> dict:
     Devuelve ``{"coincidencias": int, "total": int, "porcentaje": float, "discrepancias": [ids]}``.
     El porcentaje va de 0 a 100 con un decimal. Solo cuentan los casos presentes en ambas.
     """
-    raise NotImplementedError("Completa este bloque")
+    coincidencias = 0
+    discrepancias = []
+    total = 0
+
+    for id_caso in manual:
+        if id_caso not in automatica:
+            continue
+        total += 1
+        if manual[id_caso]["paradigma"] == automatica[id_caso]["paradigma"]:
+            coincidencias += 1
+        else:
+            discrepancias.append(id_caso)
+
+    porcentaje = round(coincidencias / total * 100, 1) if total else 0.0
+    return {
+        "coincidencias": coincidencias,
+        "total": total,
+        "porcentaje": porcentaje,
+        "discrepancias": discrepancias,
+    }
 
 
 def main() -> None:
