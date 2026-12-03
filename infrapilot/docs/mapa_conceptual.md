@@ -2,10 +2,14 @@
 
 ```mermaid
 graph TD
-    IA[Inteligencia artificial] --> ML[Machine learning]
+    IA[Inteligencia artificial] --> SIM[IA simbólica: reglas y búsqueda]
+    IA --> ML[Machine learning]
     ML --> DL[Deep learning]
     DL --> GEN[IA generativa]
     GEN --> LLM[Modelos de lenguaje grandes LLM]
+
+    SIM --> OPT[Optimización y búsqueda]
+    OPT --> EJ_OPT[Ejemplo Atlántica: rutas de reparto con ventanas horarias]
 
     ML --> SUP[Aprendizaje supervisado]
     ML --> NOSUP[Aprendizaje no supervisado]
@@ -13,8 +17,6 @@ graph TD
 
     SUP --> REG[Regresión]
     SUP --> CLAS[Clasificación]
-    SUP --> VISION[Visión por computador]
-    SUP --> NLP[Procesamiento del lenguaje]
     SUP --> EJ_SUP[Ejemplo Atlántica: predecir si un envío llegará tarde]
 
     NOSUP --> CLUSTER[Agrupamiento clustering]
@@ -23,7 +25,11 @@ graph TD
 
     RL --> EJ_RL[Ejemplo Atlántica: asignar muelles de carga en tiempo real]
 
-    LLM --> INFRA[InfraPilot]:::reto
+    DL --> VISION[Visión por computador]
+    DL --> NLP[Procesamiento del lenguaje]
+
+    LLM --> AGENTE[Agente: LLM + herramientas]
+    AGENTE --> INFRA[InfraPilot]:::reto
 
     H1956["1956 · Conferencia de Dartmouth: nace el término IA"]:::hito -.-> IA
     H2012["2012 · AlexNet gana ImageNet con redes profundas y GPU"]:::hito -.-> DL
