@@ -29,8 +29,48 @@ def clasificacion_manual() -> dict[str, dict]:
     Devuelve un diccionario ``{id_caso: {"paradigma", "tipo_modelo", "justificacion"}}``.
     ``paradigma`` debe ser uno de ``PARADIGMAS``.
     """
-    # TODO: completa el diccionario con los 8 casos (C1 a C8)
-    raise NotImplementedError("Completa este bloque")
+    return {
+        "C1": {
+            "paradigma": "ml_supervisado",
+            "tipo_modelo": "regresión (series temporales)",
+            "justificacion": "Hay 3 años de histórico con el valor real que queremos predecir.",
+        },
+        "C2": {
+            "paradigma": "ia_generativa",
+            "tipo_modelo": "LLM con el historial del envío como contexto",
+            "justificacion": "Hay que redactar texto nuevo y personalizado; conviene que una persona lo revise antes de enviarlo.",
+        },
+        "C3": {
+            "paradigma": "deep_learning_vision",
+            "tipo_modelo": "visión por computador con OCR",
+            "justificacion": "La entrada son imágenes de cámara: hay que localizar la matrícula y leer los caracteres.",
+        },
+        "C4": {
+            "paradigma": "reglas_optimizacion",
+            "tipo_modelo": "optimización de rutas (VRP con ventanas horarias)",
+            "justificacion": "El problema está bien definido y tiene solución calculable; no hay nada que aprender de datos.",
+        },
+        "C5": {
+            "paradigma": "ia_generativa",
+            "tipo_modelo": "LLM con RAG",
+            "justificacion": "Responde en lenguaje natural citando la política interna recuperada de los documentos.",
+        },
+        "C6": {
+            "paradigma": "ml_no_supervisado",
+            "tipo_modelo": "detección de anomalías (Isolation Forest)",
+            "justificacion": "Casi no hay fraudes etiquetados; se buscan transacciones que se salen del patrón normal.",
+        },
+        "C7": {
+            "paradigma": "ml_no_supervisado",
+            "tipo_modelo": "clustering (k-means)",
+            "justificacion": "No hay etiquetas: se buscan grupos de clientes con patrones de envío parecidos.",
+        },
+        "C8": {
+            "paradigma": "agente",
+            "tipo_modelo": "agente LLM con herramientas",
+            "justificacion": "Encadena varios pasos con herramientas (generar, validar, abrir la solicitud) y termina en aprobación humana.",
+        },
+    }
 
 
 def validar_ficha(ficha: dict[str, dict], casos: list[dict] | None = None) -> list[str]:
