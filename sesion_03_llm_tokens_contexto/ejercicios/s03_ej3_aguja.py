@@ -38,12 +38,19 @@ def construir_pajar(n_frases: int, aguja: str, posicion: float) -> str:
     La aguja se inserta antes de la frase de índice ``round(posicion * n_frases)``.
     Las frases se separan con un espacio. Lanza ``ValueError`` si ``posicion`` no está entre 0 y 1.
     """
-    raise NotImplementedError("Completa este bloque")
+    if not 0 <= posicion <= 1:
+        raise ValueError("La posición debe estar entre 0 y 1")
+    indice_aguja = round(posicion * n_frases)
+    frases = [FRASES[indice % len(FRASES)] for indice in range(n_frases)]
+    frases.insert(indice_aguja, aguja)
+    return " ".join(frases)
 
 
 def encontrada(respuesta: str, valor: str = VALOR) -> bool:
     """True si el valor aparece en la respuesta (ignorando espacios y puntos de miles)."""
-    raise NotImplementedError("Completa este bloque")
+    respuesta_normalizada = "".join(respuesta.split()).replace(".", "")
+    valor_normalizado = "".join(valor.split()).replace(".", "")
+    return valor_normalizado in respuesta_normalizada
 
 
 def prueba(n_frases: int, posicion: float, num_ctx: int, modelo: str | None = None) -> dict:
@@ -60,7 +67,17 @@ def prueba(n_frases: int, posicion: float, num_ctx: int, modelo: str | None = No
 
 def tabla(resultados: list[dict]) -> str:
     """Tabla Markdown: | Frases | Posición | num_ctx | Tokens | ¿Encontrada? | Segundos |  («sí»/«no»)."""
-    raise NotImplementedError("Completa este bloque")
+    lineas = [
+        "| Frases | Posición | num_ctx | Tokens | ¿Encontrada? | Segundos |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for resultado in resultados:
+        encontrada_texto = "sí" if resultado["encontrada"] else "no"
+        lineas.append(
+            f"| {resultado['frases']} | {resultado['posicion']} | {resultado['num_ctx']} | "
+            f"{resultado['tokens_entrada']} | {encontrada_texto} | {resultado['segundos']} |"
+        )
+    return "\n".join(lineas)
 
 
 if __name__ == "__main__":
