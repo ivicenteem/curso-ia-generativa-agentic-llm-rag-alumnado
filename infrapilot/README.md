@@ -2,6 +2,19 @@
 
 Plantilla de partida del repositorio de equipo. Sustituid los textos entre `< >`.
 
+## Equipo y roles
+
+Los roles rotan en cada hito para que todas las personas pasen por los cuatro (Práctica 1, paso 2).
+
+| Hito (fecha) | Producto y calidad | Ingeniería de IA | Ingeniería de conocimiento (RAG) | Ingeniería de integración |
+| --- | --- | --- | --- | --- |
+| H1 (hasta el 09/12) | Iñaki (líder) | Alex | Fiorella | Cris |
+| H2 (14/12) | Cris | Iñaki | Alex | Fiorella |
+| H3 (17/12) | Fiorella | Cris | Iñaki | Alex |
+| H4 (23/12) | Alex | Fiorella | Cris | Iñaki |
+
+Forma de trabajo: cada persona trabaja en su rama y entra en `inaki` (la rama del equipo) mediante una PR con una aprobación.
+
 ## Instalación
 
 ```bash
