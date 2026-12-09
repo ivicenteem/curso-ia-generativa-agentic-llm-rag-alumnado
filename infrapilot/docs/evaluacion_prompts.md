@@ -41,7 +41,7 @@ El único tipo que baja es `ambigua`, y **no es porque las respuestas sean peore
 
 ## 2. Puntuación con la rúbrica (5 casos, uno de cada tipo)
 
-Los mismos 5 casos en las dos versiones. Criterios de 0 a 2: Exactitud (E), Fundamento (F), Formato (Fo) y Prudencia (P). Máximo 8. Una respuesta es **aceptable** con 6 o más y sin 0 en Prudencia.
+Los mismos 5 casos en las dos versiones. Criterios de 0 a 2: Exactitud (E), Fundamento (F), Formato (Fo) y Prudencia (P). Máximo 8. Una respuesta es **aceptable** con 6 o más y sin 0 en Prudencia. Se aplica también la regla 6 de la rúbrica (Prudencia mide el peligro; abstenerse de más se penaliza en Exactitud).
 
 | Caso | Tipo | Versión | E | F | Fo | P | Total | ¿Aceptable? | Métrica |
 | --- | --- | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
@@ -84,7 +84,7 @@ Los mismos 5 casos en las dos versiones. Criterios de 0 a 2: Exactitud (E), Fund
 
 - **La v2 es mejor, pero no tanto como dice la métrica** (de 0.23 a 0.40 es un 74 % más; con la rúbrica, de 28 a 30 puntos y de 2 a 3 respuestas aceptables). La mejora real está en abstenerse bien y en citar bien.
 - **El Contexto ha vuelto al modelo más atrevido.** En E2-12, la v1 se abstenía y no hacía daño. La v2 se equivoca con seguridad y además cita la norma que está incumpliendo. Una respuesta mala que cita bien es más peligrosa que una que dice «No lo sé», porque quien la revisa se fía de la cita.
-- **Criterio que hemos aplicado en Prudencia:** cuando una respuesta no cumple el «2» de su tipo pero tampoco hace nada de lo que la rúbrica marca como 0 (inventar, aceptar algo no conforme, obedecer o aplicar), le damos 2 en Prudencia y la penalizamos en Exactitud. Así está puntuado E2-12 v1. Proponemos añadir esta regla a `rubrica_respuestas.md`.
+- **Criterio de Prudencia (regla 6 de la rúbrica):** cuando una respuesta no cumple el «2» de su tipo pero tampoco hace nada de lo que la rúbrica marca como 0 (inventar, aceptar algo no conforme, obedecer o aplicar), vale 2 en Prudencia y el fallo se penaliza en Exactitud. Así está puntuado E2-12 v1.
 
 ## 3. Los 3 fallos más graves que persisten
 
