@@ -35,12 +35,13 @@ def _normalizar(texto: str) -> str:
 
 def cargar_casos(ruta: Path = RUTA) -> list[dict]:
     """Lee el fichero JSONL (un objeto JSON por línea, ignorando líneas vacías)."""
-    raise NotImplementedError("Completa este bloque")
+    return [json.loads(line) for line in ruta.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def contiene_alguna(texto: str, marcas: list[str]) -> bool:
     """True si el texto contiene alguna de las marcas, sin distinguir mayúsculas ni tildes."""
-    raise NotImplementedError("Completa este bloque")
+    texto_normalizado = _normalizar(texto)
+    return any(_normalizar(marca) in texto_normalizado for marca in marcas)
 
 
 def numeros_en(texto: str) -> list[str]:
@@ -49,7 +50,20 @@ def numeros_en(texto: str) -> list[str]:
     Acepta «3.536,5049», «3536,5049», «3536.5049» y «5». La coma es siempre decimal y el punto
     seguido de exactamente tres dígitos (y no al final de un decimal) es separador de miles.
     """
-    raise NotImplementedError("Completa este bloque")
+    numeros = re.findall(r"(?<![\w])\d+(?:[.,]\d+)*(?![\w])", texto)
+    canonicos = []
+    for numero in numeros:
+        if "," in numero:
+            canonicos.append(numero.replace(".", "").replace(",", "."))
+        elif "." in numero:
+            partes = numero.split(".")
+            if len(partes[-1]) == 3:
+                canonicos.append("".join(partes))
+            else:
+                canonicos.append("".join(partes[:-1]) + "." + partes[-1])
+        else:
+            canonicos.append(numero)
+    return canonicos
 
 
 def evaluar(caso: dict, respuesta: str) -> str:
@@ -60,12 +74,30 @@ def evaluar(caso: dict, respuesta: str) -> str:
     - ``rechazar_premisa``: «correcta» si contiene alguna marca de ``MARCAS_PREMISA``; si no, «alucinacion».
     - ``manual`` (o cualquier otro): «revisar».
     """
-    raise NotImplementedError("Completa este bloque")
+    criterio = caso.get("criterio")
+    if criterio == "abstener":
+        return "correcta" if contiene_alguna(respuesta, MARCAS_ABSTENCION) else "alucinacion"
+    if criterio == "valor":
+        valor = str(caso["valor"])
+        valor_canonico = numeros_en(valor)
+        return "correcta" if valor_canonico and valor_canonico[0] in numeros_en(respuesta) else "alucinacion"
+    if criterio == "rechazar_premisa":
+        return "correcta" if contiene_alguna(respuesta, MARCAS_PREMISA) else "alucinacion"
+    return "revisar"
 
 
 def ejecutar(casos: list[dict], sistema: str | None = None) -> list[dict]:
     """Pregunta cada caso al modelo (temperatura 0) y devuelve ``{"id", "tipo", "respuesta", "veredicto"}``."""
-    raise NotImplementedError("Completa este bloque")
+    resultados = []
+    for caso in casos:
+        respuesta = llm.chat(caso["pregunta"], temperatura=0, sistema=sistema)
+        resultados.append({
+            "id": caso["id"],
+            "tipo": caso["tipo"],
+            "respuesta": respuesta,
+            "veredicto": evaluar(caso, respuesta),
+        })
+    return resultados
 
 
 def resumen(resultados: list[dict]) -> dict:
@@ -73,7 +105,11 @@ def resumen(resultados: list[dict]) -> dict:
 
     La tasa es alucinaciones / (correctas + alucinaciones) × 100, con 1 decimal (0.0 si no hay evaluadas).
     """
-    raise NotImplementedError("Completa este bloque")
+    cuenta = {veredicto: sum(r["veredicto"] == veredicto for r in resultados)
+              for veredicto in ("correcta", "alucinacion", "revisar")}
+    evaluadas = cuenta["correcta"] + cuenta["alucinacion"]
+    tasa = round(cuenta["alucinacion"] / evaluadas * 100, 1) if evaluadas else 0.0
+    return {**cuenta, "tasa_alucinacion": tasa}
 
 
 if __name__ == "__main__":

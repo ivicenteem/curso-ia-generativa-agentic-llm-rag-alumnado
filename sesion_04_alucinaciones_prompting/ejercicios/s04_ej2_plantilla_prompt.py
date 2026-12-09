@@ -29,17 +29,38 @@ class PlantillaPrompt:
         («1. …», «2. …») y las restricciones van como viñetas («- …»). Las secciones se
         separan con una línea en blanco.
         """
-        raise NotImplementedError("Completa este bloque")
+        secciones = []
+        for titulo, contenido in (
+            ("Rol", self.rol),
+            ("Objetivo", self.objetivo),
+            ("Contexto", self.contexto),
+            ("Instrucciones", "\n".join(f"{i}. {texto}" for i, texto in enumerate(self.instrucciones, 1))),
+            ("Formato de salida", self.formato),
+            ("Restricciones", "\n".join(f"- {texto}" for texto in self.restricciones)),
+        ):
+            if contenido:
+                secciones.append(f"# {titulo}\n{contenido}")
+        return "\n\n".join(secciones)
 
     def mensajes(self, entrada: str) -> list[dict[str, Any]]:
         """Lista de mensajes: el de sistema, después un par ``user``/``assistant`` por ejemplo y,
         al final, la entrada del usuario envuelta en ``<entrada>`` y ``</entrada>`` (en líneas propias)."""
-        raise NotImplementedError("Completa este bloque")
+        mensajes: list[dict[str, Any]] = [{"role": "system", "content": self.sistema()}]
+        for pregunta, respuesta in self.ejemplos:
+            mensajes.extend((
+                {"role": "user", "content": pregunta},
+                {"role": "assistant", "content": respuesta},
+            ))
+        mensajes.append({"role": "user", "content": f"<entrada>\n{entrada}\n</entrada>"})
+        return mensajes
 
     def huella(self) -> str:
         """Primeros 8 caracteres del SHA-256 del mensaje de sistema más los ejemplos.
         Sirve para saber con qué versión exacta del prompt se obtuvo un resultado."""
-        raise NotImplementedError("Completa este bloque")
+        contenido = [self.sistema()]
+        for pregunta, respuesta in self.ejemplos:
+            contenido.extend((pregunta, respuesta))
+        return hashlib.sha256("\n".join(contenido).encode("utf-8")).hexdigest()[:8]
 
 
 def plantilla_infrapilot() -> PlantillaPrompt:

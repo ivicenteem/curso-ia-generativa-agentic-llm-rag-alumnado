@@ -24,34 +24,58 @@ def normalizar_categoria(texto: str) -> str | None:
     """Categoría de ``CATEGORIAS`` que aparece antes en el texto (la de menor posición, sin
     distinguir mayúsculas), o None si no aparece ninguna. No es la primera de la lista: en
     «transporte o sistemas» devuelve "transporte"."""
-    raise NotImplementedError("Completa este bloque")
+    texto_minusculas = texto.lower()
+    apariciones = [
+        (posicion, categoria)
+        for categoria in CATEGORIAS
+        if (posicion := texto_minusculas.find(categoria.lower())) >= 0
+    ]
+    return min(apariciones)[1] if apariciones else None
 
 
 def zero_shot(incidencia: str) -> str | None:
     """Clasifica la incidencia sin ejemplos, con temperatura 0. Devuelve la categoría normalizada."""
-    raise NotImplementedError("Completa este bloque")
+    sistema = f"Clasifica la incidencia en una categoría: {', '.join(CATEGORIAS)}. Responde solo con la categoría."
+    respuesta = llm.chat(incidencia, sistema=sistema, temperatura=0)
+    return normalizar_categoria(respuesta)
 
 
 def mensajes_few_shot(incidencia: str) -> list[dict]:
     """Mensajes: uno de sistema con la instrucción y las categorías, un par user/assistant por
     cada ejemplo de ``EJEMPLOS`` y, al final, la incidencia como mensaje user."""
-    raise NotImplementedError("Completa este bloque")
+    mensajes = [{
+        "role": "system",
+        "content": f"Clasifica cada incidencia en una categoría: {', '.join(CATEGORIAS)}. Responde solo con la categoría.",
+    }]
+    for texto, categoria in EJEMPLOS:
+        mensajes.extend((
+            {"role": "user", "content": texto},
+            {"role": "assistant", "content": categoria},
+        ))
+    mensajes.append({"role": "user", "content": incidencia})
+    return mensajes
 
 
 def few_shot(incidencia: str) -> str | None:
     """Clasifica con los mensajes few-shot y temperatura 0."""
-    raise NotImplementedError("Completa este bloque")
+    respuesta = llm.chat(mensajes_few_shot(incidencia), temperatura=0)
+    return normalizar_categoria(respuesta)
 
 
 def extraer_respuesta_final(texto: str) -> str:
     """Devuelve lo que va detrás de la ÚLTIMA aparición de «Respuesta final:» (sin distinguir
     mayúsculas), sin espacios en los extremos. Si no aparece, devuelve la última línea no vacía."""
-    raise NotImplementedError("Completa este bloque")
+    partes = re.split(r"Respuesta final:", texto, flags=re.IGNORECASE)
+    if len(partes) > 1:
+        return partes[-1].strip()
+    return next((linea.strip() for linea in reversed(texto.splitlines()) if linea.strip()), "")
 
 
 def con_razonamiento(pregunta: str) -> tuple[str, str]:
     """Pide razonar paso a paso y terminar con «Respuesta final: …». Devuelve ``(texto_completo, respuesta_final)``."""
-    raise NotImplementedError("Completa este bloque")
+    sistema = "Razona paso a paso y termina la respuesta con una línea «Respuesta final: ...»."
+    texto = llm.chat(pregunta, sistema=sistema, temperatura=0)
+    return texto, extraer_respuesta_final(texto)
 
 
 if __name__ == "__main__":
