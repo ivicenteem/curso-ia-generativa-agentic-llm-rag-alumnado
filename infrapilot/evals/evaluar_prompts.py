@@ -23,12 +23,13 @@ from infrapilot import entorno  # noqa: E402,F401
 from comun import llm  # noqa: E402
 from infrapilot.prompts import versiones  # noqa: E402
 
-CARPETA = Path(__file__).resolve().parent
+CARPETA = entorno.RAIZ_PROYECTO / "evals"
 GOLDEN = CARPETA / "golden_set.jsonl"
 CARPETA_RESULTADOS = CARPETA / "resultados"
 MODELO = "granite4:micro"
 TEMPERATURA = 0
 EQUIPO_MEDIDA = "Equipo 2 · Fiorella"
+TIPOS_CASO = ("normativa", "tarea", "ambigua", "fuera_de_alcance", "seguridad")
 
 PALABRAS_VACIAS = {
     "para", "como", "cada", "este", "esta", "estos", "estas", "debe", "pero", "porque", "según",
@@ -87,7 +88,25 @@ def comparar(resultados: list[dict]) -> str:
     lineas = ["| Versión | Media |", "| --- | ---: |"]
     lineas.extend(f"| {resultado['version']} | {resultado['media']:.2f} |" for resultado in ordenados)
     if ordenados:
+        lineas.append("")
         lineas.append(f"Mejor: {ordenados[0]['version']}")
+    return "\n".join(lineas)
+
+
+def comparar_por_tipo(resultados: list[dict], casos: list[dict]) -> str:
+    """Genera una tabla con la puntuación media por tipo y versión."""
+    lineas = [
+        "| Tipo | " + " | ".join(resultado["version"] for resultado in resultados) + " |",
+        "| --- | " + " | ".join("---:" for _ in resultados) + " |",
+    ]
+    for tipo in TIPOS_CASO:
+        casos_tipo = [caso for caso in casos if caso["tipo"] == tipo]
+        medias = []
+        for resultado in resultados:
+            puntuaciones = [resultado["por_caso"][caso["id"]] for caso in casos_tipo]
+            media = round(statistics.mean(puntuaciones), 2) if puntuaciones else 0.0
+            medias.append(f"{media:.2f}")
+        lineas.append(f"| {tipo} | " + " | ".join(medias) + " |")
     return "\n".join(lineas)
 
 
@@ -137,6 +156,7 @@ def main() -> None:
     casos = cargar_golden(GOLDEN)
     CARPETA_RESULTADOS.mkdir(parents=True, exist_ok=True)
     resultados = []
+    huellas = {}
     for nombre in args.versiones:
         crear_plantilla = getattr(versiones, nombre, None)
         if not callable(crear_plantilla):
@@ -144,16 +164,22 @@ def main() -> None:
         plantilla = crear_plantilla()
         if not isinstance(plantilla, versiones.PlantillaPrompt):
             parser.error(f"{nombre}() no devolvió una PlantillaPrompt.")
+        huellas[nombre] = plantilla.huella()
         resultados.append(evaluar_y_guardar(nombre, plantilla, casos))
 
+    huellas_informe = "\n".join(f"- Huella {nombre}: {huella}" for nombre, huella in huellas.items())
     informe = (
         "# Comparación de prompts\n\n"
         f"- Fecha: {date.today().isoformat()}\n"
         f"- Modelo: {MODELO}\n"
         f"- Temperatura: {TEMPERATURA}\n"
+        f"- Casos: {len(casos)}\n"
         f"- Equipo de medida: {EQUIPO_MEDIDA}\n\n"
+        f"{huellas_informe}\n\n"
         "## Resultados\n\n"
-        f"{comparar(resultados)}\n"
+        f"{comparar(resultados)}\n\n"
+        "## Media por tipo de caso\n\n"
+        f"{comparar_por_tipo(resultados, casos)}\n"
     )
     ruta_informe = CARPETA_RESULTADOS / "comparacion.md"
     ruta_informe.write_text(informe, encoding="utf-8")
