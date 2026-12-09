@@ -29,17 +29,31 @@ class PlantillaPrompt:
         («1. …», «2. …») y las restricciones van como viñetas («- …»). Las secciones se
         separan con una línea en blanco.
         """
-        raise NotImplementedError("Completa este bloque")
+        secciones = [
+            ("Rol", self.rol),
+            ("Objetivo", self.objetivo),
+            ("Contexto", self.contexto),
+            ("Instrucciones", "\n".join(f"{i}. {texto}" for i, texto in enumerate(self.instrucciones, 1))),
+            ("Formato de salida", self.formato),
+            ("Restricciones", "\n".join(f"- {texto}" for texto in self.restricciones)),
+        ]
+        return "\n\n".join(f"# {titulo}\n{contenido}" for titulo, contenido in secciones if contenido)
 
     def mensajes(self, entrada: str) -> list[dict[str, Any]]:
         """Lista de mensajes: el de sistema, después un par ``user``/``assistant`` por ejemplo y,
         al final, la entrada del usuario envuelta en ``<entrada>`` y ``</entrada>`` (en líneas propias)."""
-        raise NotImplementedError("Completa este bloque")
+        resultado: list[dict[str, Any]] = [{"role": "system", "content": self.sistema()}]
+        for pregunta, respuesta in self.ejemplos:
+            resultado.append({"role": "user", "content": pregunta})
+            resultado.append({"role": "assistant", "content": respuesta})
+        resultado.append({"role": "user", "content": f"<entrada>\n{entrada}\n</entrada>"})
+        return resultado
 
     def huella(self) -> str:
         """Primeros 8 caracteres del SHA-256 del mensaje de sistema más los ejemplos.
         Sirve para saber con qué versión exacta del prompt se obtuvo un resultado."""
-        raise NotImplementedError("Completa este bloque")
+        texto = self.sistema() + "\n" + "\n".join(f"{p}\n{r}" for p, r in self.ejemplos)
+        return hashlib.sha256(texto.encode("utf-8")).hexdigest()[:8]
 
 
 def plantilla_infrapilot() -> PlantillaPrompt:
