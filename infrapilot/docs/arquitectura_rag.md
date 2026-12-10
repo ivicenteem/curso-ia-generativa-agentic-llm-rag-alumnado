@@ -98,22 +98,13 @@ Las decisiones de arquitectura están justificadas en [`adr/`](adr/):
 <!-- Fiorella (Integración): Mermaid con ingesta, consulta, herramientas y punto humano, más una breve explicación. -->
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Ingesta["Ingesta · RAG"]
-        D06["06 · Política de infraestructura"]
-        D08["08 · Gestión de cambios"]
-        D02["02 · Seguridad de la información"]
-        D03["03 · Uso de IA"]
-        D10["10 · Procedimiento de incidencias"]
+        DOCS["06 · Política de infraestructura<br/>08 · Gestión de cambios<br/>02 · Seguridad de la información<br/>03 · Uso de IA<br/>10 · Procedimiento de incidencias"]
         SPLIT["Troceado por secciones"]
         EMB["Embedding · embeddinggemma"]
         IDX[("Índice vectorial")]
-        D06 --> SPLIT
-        D08 --> SPLIT
-        D02 --> SPLIT
-        D03 --> SPLIT
-        D10 --> SPLIT
-        SPLIT --> EMB --> IDX
+        DOCS --> SPLIT --> EMB --> IDX
     end
 
     subgraph Consulta["Consulta · RAG"]
@@ -125,26 +116,17 @@ flowchart LR
     end
 
     subgraph Herramientas["Herramientas"]
-        CATALOG["consultar_catalogo"]
-        COST["estimar_coste"]
-        VALIDATE["validar_peticion"]
-        TF["generar_terraform"]
-        REGISTER["registrar_solicitud_cambio"]
+        TOOLS["consultar_catalogo<br/>estimar_coste<br/>validar_peticion<br/>generar_terraform<br/>registrar_solicitud_cambio"]
     end
 
     IDX --> TOPK
-    LLM -.->|consulta| CATALOG
-    CATALOG -->|datos del catálogo| LLM
-    LLM -.->|cálculo| COST
-    COST -->|coste estimado| LLM
-    LLM -.->|validación| VALIDATE
-    VALIDATE -->|resultado| LLM
-    LLM -->|si es conforme| TF
-    TF -->|Terraform generado| REVIEW["Revisión humana del Terraform"]
+    LLM -.->|llamada según necesidad| TOOLS
+    TOOLS -->|resultado de herramienta| LLM
+    TOOLS -->|HCL de generar_terraform| REVIEW["Revisión humana del Terraform"]
     REVIEW -->|visto bueno| LLM
     REVIEW -->|observaciones| LLM
-    LLM -.->|registrar con plan de marcha atrás| REGISTER
-    REGISTER -->|pendiente de aprobación| CAB["Aprobación humana del CAB<br/>08 · Gestión de cambios"]
+    LLM -.->|registrar con plan de marcha atrás| TOOLS
+    TOOLS -->|solicitud pendiente| CAB["Aprobación humana del CAB<br/>08 · Gestión de cambios"]
     CAB -->|aprobado| PIPELINE["Pipeline autorizado<br/>(fuera del asistente)"]
 
     classDef rag fill:#e8f4fd,stroke:#156082,color:#102a36
@@ -152,8 +134,8 @@ flowchart LR
     classDef human fill:#f1e8ff,stroke:#7143a3,color:#24133b
     classDef external fill:#eceff1,stroke:#546e7a,color:#263238
     classDef process fill:#f8f9fa,stroke:#6c757d,color:#212529
-    class D06,D08,D02,D03,D10,SPLIT,EMB,IDX,Q,QE,TOPK,PROMPT,ANSWER rag
-    class CATALOG,COST,VALIDATE,TF,REGISTER tool
+    class DOCS,SPLIT,EMB,IDX,Q,QE,TOPK,PROMPT,ANSWER rag
+    class TOOLS tool
     class REVIEW,CAB human
     class PIPELINE external
     class LLM process
