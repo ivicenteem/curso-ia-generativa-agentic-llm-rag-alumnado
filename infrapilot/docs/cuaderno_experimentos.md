@@ -11,7 +11,7 @@
 | Iñaki | MacBook Pro, Intel Core i5-1038NG7, 16 GB de RAM, sin GPU utilizable (solo CPU) | 3. Aguja en el pajar (y recuentos de gemma3 y qwen3 del experimento 1) |
 | Cris | Portátil Windows 11 (HP OmniBook 5 de 16"), Intel Core Ultra 7 255U, 32 GB de RAM (31,5 GB utilizables), GPU integrada Intel Graphics (Ollama solo con CPU) | 4. Temperatura y 5. Portátil frente a servidor |
 
-Motor en todos los casos: Ollama en local, con `granite4:micro` (Q4_K_M) como modelo principal.
+Motor en todos los casos: Ollama en local, con `granite4:micro` (Q4_K_M) como modelo principal. Excepción: la fila del servidor del experimento 5, medida por Iñaki desde su MacBook contra el Ollama del servidor compartido del curso.
 
 ## Resumen
 
@@ -21,7 +21,7 @@ Motor en todos los casos: Ollama en local, con `granite4:micro` (Q4_K_M) como mo
 | 2 | Memoria de tres modelos con tres contextos | ¿Qué modelo y qué contexto máximo en el portátil? | `granite4:micro` con 8K: 2,9 GiB y el 75 % en una GPU de 4 GB. El cálculo acierta con menos de un 7 % de error |
 | 3 | La aguja en el pajar | ¿Qué `num_ctx`? ¿Caben los documentos o hace falta RAG? | 2048 recorta e inventa; con 4096 y 8192 acierta 18 de 18. Los documentos caben hoy; RAG cuando crezcan |
 | 4 | Diversidad con tres temperaturas | ¿Qué temperatura para cada tarea? | 0,0 para extraer (con esquema Pydantic) y explicar normativa; 0,3–0,5 para redactar. Los nombres no los genera el modelo |
-| 5 | Portátil frente a servidor compartido | ¿Qué hacemos en local y qué en el servidor? | 11 tokens/s en CPU frente a 30–45 con GPU. En local, lo corto y el desarrollo; en el servidor, las evaluaciones, lo largo y la demo |
+| 5 | Portátil frente a servidor compartido | ¿Qué hacemos en local y qué en el servidor? | 11 tokens/s en CPU, 30–45 con GPU de portátil y **112,5 en el servidor** (`qwen3:8b`: 61,5). En local, lo corto y el desarrollo; en el servidor, las evaluaciones, lo largo, la demo y el modelo mayor |
 
 ## Experimento 1. Tokens en español, inglés, código y documentos de InfraPilot
 
@@ -465,7 +465,7 @@ Escrita antes de medir.
 - **Prompt:** «Explica en 150 palabras qué es la gestión de almacenes.», con `max_tokens = 200` y temperatura 0.
 - **Velocidad** = tokens generados / segundos de la llamada.
 - **Portátil:** `granite4:micro` en Ollama local (`localhost:11434`), sin otros modelos cargados (antes se paró un script que usaba Ollama a la vez y falseaba la medida).
-- **Servidor compartido:** pendiente de acceso. Hacen falta la URL, la clave del equipo 2 y el modelo del servidor. Cuando los tengamos se añaden al `.env` (`SERVIDOR_CURSO_URL`, `SERVIDOR_CURSO_CLAVE`, `SERVIDOR_CURSO_MODELO`; el `.env` no se sube) y se repite con el mismo script.
+- **Servidor compartido:** medido el 10/12/2026 a las 11:54 por Iñaki (capitán del equipo, único con acceso), dentro de la franja del equipo 2, a través de la red Tailscale del docente. Mismo `benchmark` y mismo prompt. El servidor real es la máquina `ia-network` con Ollama en el puerto 11434 (`SERVIDOR_CURSO_URL` en el `.env`, que no se sube). La guía del docente indicaba `servidor-curso:8080` y los modelos `qwen3:14b` y `bge-m3`, pero ese nombre no existe en la red y el servidor ofrece `granite4:micro`, `qwen3:8b`, `qwen3:4b`, `gemma3:4b` y `embeddinggemma`. Se miden el mismo `granite4:micro` (comparación directa) y `qwen3:8b`, el modelo más grande disponible.
 - **Referencia con GPU mientras tanto:** para no decidir a ciegas, se comparan las mediciones del mismo `granite4:micro` en los portátiles del equipo con GPU (práctica 2). No son el servidor ni el mismo prompt, pero sí datos propios del efecto de la GPU.
 
 ### Resultados
@@ -476,15 +476,18 @@ Escrita antes de medir.
 | Portátil de Iñaki (práctica 2) | CPU Intel Core i5-1038NG7 | `granite4:micro` (Ollama) | 10,1 | 8,8 | 11,3 | 3 |
 | Portátil de Alex (práctica 2) | GPU GTX 1650 de 4 GB (85 % en GPU) | `granite4:micro` (Ollama) | 30,4 | — | — | 5 preguntas |
 | Portátil de Fiorella (práctica 2) | GPU GTX 1650 Max-Q de 4 GB (modelo entero en GPU) | `granite-4.0-micro` Q4_K_M (LM Studio) | 44,9 | 43,1 | 46,4 | 3 |
-| Servidor compartido | GPU del servidor | modelo del servidor / `granite4:micro` | *pendiente de acceso* | | | |
+| **Servidor compartido** (`ia-network`) | GPU del servidor | `granite4:micro` (Ollama) | **112,5** | 108,6 | 115,2 | 3 (+1 de calentamiento); 10,6 s en total |
+| **Servidor compartido** (`ia-network`) | GPU del servidor | `qwen3:8b` (Ollama) | **61,5** | 60,5 | 62,2 | 3 (+1 de calentamiento); 32,8 s en total |
 
-A 11 tokens/s, una respuesta de 200 tokens tarda unos **18 s** en CPU. Con una GPU modesta de 4 GB serían unos 4–7 s.
+A 11 tokens/s, una respuesta de 200 tokens tarda unos **18 s** en CPU. Con una GPU modesta de 4 GB serían unos 4–7 s, y en el servidor **menos de 2 s** con `granite4:micro` y unos **3 s** con `qwen3:8b`.
 
 ### Interpretación
 
 - **Generar es leer memoria.** Cada token nuevo obliga a recorrer todos los pesos del modelo (apuntes de la sesión 3, §3.1: el texto se genera token a token y cada uno pasa por las N capas del Transformer). Los pesos ocupan unos 2 GiB (experimento 2), así que generar cada token es leer unos 2 GiB de memoria: la velocidad la limita el ancho de banda de la memoria más que la potencia de la CPU. Dos CPU muy distintas (Core Ultra 7 de 2025 e i5 de 2020) dan casi lo mismo: 11,1 y 10,1 tokens/s.
 - **La medida es muy estable** (11,1–11,2) porque, sin GPU, nada más compite por la memoria. Por eso hubo que parar el otro script: dos procesos usando Ollama falsean la medida, como en la tanda 1 del experimento 4.
-- **Una GPU multiplica la velocidad por 3–4,5** con el mismo modelo (30,4 y 44,9 frente a 10–11). La VRAM tiene mucho más ancho de banda que la RAM. Es lo que esperamos del servidor, que además puede servir modelos más grandes.
+- **Una GPU multiplica la velocidad por 3–4,5** con el mismo modelo (30,4 y 44,9 frente a 10–11). La VRAM tiene mucho más ancho de banda que la RAM.
+- **El servidor multiplica por unas 10–11** con el mismo `granite4:micro` (112,5 frente a 10,1–11,1) y por unas 2,5–3,7 frente a las GPU de 4 GB del equipo. Su GPU tiene bastante más ancho de banda que una GTX 1650.
+- **Un modelo el doble de grande va a la mitad de velocidad:** `qwen3:8b` (unos 8.000 millones de parámetros, más del doble que `granite4:micro`) da 61,5 frente a 112,5 tokens/s. Encaja con la idea de que generar es leer los pesos: más pesos, más memoria que leer por token. Aun así va **6 veces más rápido** que `granite4:micro` en un portátil sin GPU.
 
 #### Contraste con la hipótesis
 
@@ -492,7 +495,8 @@ A 11 tokens/s, una respuesta de 200 tokens tarda unos **18 s** en CPU. Con una G
 | --- | --- |
 | `granite4:micro` irá a 10–20 tokens/s en un portátil sin GPU | Se cumple: 11,1 (y 10,1 en el Mac) |
 | Los modelos de 4B irán más lentos | Coherente con la práctica 2: `gemma3:4b` y `qwen3:4b` iban a unos 9 tokens/s incluso con parte en GPU |
-| Con GPU será varias veces más rápido | Se cumple con las GPU del equipo (×3–4,5). En el servidor, pendiente de medir |
+| Con GPU será varias veces más rápido | Se cumple con las GPU del equipo (×3–4,5) y aún más en el servidor (×10–11 con `granite4:micro`) |
+| Con su modelo grande irá más lento que con `granite4:micro` en el servidor, pero más rápido que el portátil | Se cumple: `qwen3:8b` va a 61,5 tokens/s, la mitad que `granite4:micro` en el servidor y 6 veces más que el portátil |
 
 ### Conclusión
 
@@ -505,7 +509,8 @@ A 11 tokens/s, una respuesta de 200 tokens tarda unos **18 s** en CPU. Con una G
   - las respuestas largas (resumen de la solicitud de cambio, explicaciones con RAG);
   - la demo con varios usuarios a la vez;
   - las tareas que necesiten un modelo más grande que `granite4:micro`.
-- **Pendiente:** repetir `benchmark` contra el servidor compartido en cuanto tengamos acceso y añadir la fila. Si con `granite4:micro` va al menos 3 veces más rápido, como las GPU del equipo, llevaremos allí todo lo que no sea desarrollo.
+- **Medido el servidor:** con `granite4:micro` va unas 10 veces más rápido que el portátil, por encima del umbral de 3 veces que nos habíamos fijado. **Llevamos allí todo lo que no sea desarrollo**, dentro de las franjas del equipo, y usamos `qwen3:8b` cuando haga falta un modelo mejor (por ejemplo, las abstenciones indebidas del ADR-003 de la práctica 5), que en el servidor sigue siendo rápido.
+- **Límite práctico:** solo hay acceso en las franjas asignadas al equipo y solo el capitán tiene credenciales, así que el desarrollo diario sigue en local con `granite4:micro`.
 
 ## Decisiones para el asistente
 
