@@ -29,29 +29,47 @@ def tokenizar(texto: str) -> list[str]:
     Ejemplo: ``"¿Qué tipos de instancia, t3.medium o m6i.large?"`` →
     ``["tipos", "instancia", "t3.medium", "m6i.large"]``
     """
-    raise NotImplementedError("Completa este bloque")
+    protegido = texto.lower().replace("ñ", "\ue000")
+    descompuesto = unicodedata.normalize("NFD", protegido)
+    sin_tildes = "".join(c for c in descompuesto if unicodedata.category(c) != "Mn")
+    normalizado = sin_tildes.replace("\ue000", "ñ")
+    tokens = re.split(r"[^\w.-]|_", normalizado)
+    return [
+        termino
+        for token in tokens
+        if (termino := token.strip(".-")) and len(termino) >= 2 and termino not in PALABRAS_VACIAS
+    ]
 
 
 class BuscadorBM25:
     def __init__(self, trozos: list[Trozo]) -> None:
         """Crea el índice ``BM25Okapi`` con los textos tokenizados de los trozos."""
         self.trozos = trozos
-        raise NotImplementedError("Completa este bloque")
+        self.indice = BM25Okapi([tokenizar(trozo.texto) for trozo in trozos])
 
     def buscar(self, consulta: str, k: int = 5) -> list[tuple[Trozo, float]]:
         """Los ``k`` trozos con mayor puntuación BM25 (``get_scores``), de mayor a menor."""
-        raise NotImplementedError("Completa este bloque")
+        puntuaciones = self.indice.get_scores(tokenizar(consulta))
+        indices = np.argsort(-puntuaciones, kind="stable")[:k]
+        return [(self.trozos[i], float(puntuaciones[i])) for i in indices]
 
 
 class BuscadorSemantico:
     def __init__(self, trozos: list[Trozo]) -> None:
         """Calcula y normaliza los embeddings de todos los trozos (una llamada a ``llm.embeddings``)."""
         self.trozos = trozos
-        raise NotImplementedError("Completa este bloque")
+        vectores = np.asarray(llm.embeddings([trozo.texto for trozo in trozos]), dtype=float)
+        normas = np.linalg.norm(vectores, axis=1, keepdims=True)
+        self.vectores = np.divide(vectores, normas, out=np.zeros_like(vectores), where=normas != 0)
 
     def buscar(self, consulta: str, k: int = 5) -> list[tuple[Trozo, float]]:
         """Los ``k`` trozos con mayor similitud coseno, de mayor a menor."""
-        raise NotImplementedError("Completa este bloque")
+        vector = np.asarray(llm.embeddings(consulta)[0], dtype=float)
+        norma = np.linalg.norm(vector)
+        vector = vector / norma if norma != 0 else vector
+        puntuaciones = self.vectores @ vector
+        indices = np.argsort(-puntuaciones, kind="stable")[:k]
+        return [(self.trozos[i], float(puntuaciones[i])) for i in indices]
 
 
 def fusion_rrf(rankings: list[list[str]], k: int = 60) -> list[tuple[str, float]]:
@@ -60,7 +78,11 @@ def fusion_rrf(rankings: list[list[str]], k: int = 60) -> list[tuple[str, float]
     Devuelve ``(id, puntuación)`` de mayor a menor puntuación; a igualdad, por orden de primera
     aparición (recorriendo los rankings en orden).
     """
-    raise NotImplementedError("Completa este bloque")
+    puntuaciones: dict[str, float] = {}
+    for ranking in rankings:
+        for posicion, identificador in enumerate(ranking, start=1):
+            puntuaciones[identificador] = puntuaciones.get(identificador, 0.0) + 1 / (k + posicion)
+    return sorted(puntuaciones.items(), key=lambda item: -item[1])
 
 
 class BuscadorHibrido:
@@ -70,7 +92,12 @@ class BuscadorHibrido:
 
     def buscar(self, consulta: str, k: int = 5) -> list[tuple[Trozo, float]]:
         """Fusiona con RRF los ``candidatos`` primeros de cada buscador y devuelve los ``k`` mejores."""
-        raise NotImplementedError("Completa este bloque")
+        rankings = [
+            [trozo.id for trozo, _ in buscador.buscar(consulta, self.candidatos)]
+            for buscador in (self.lexico, self.semantico)
+        ]
+        fusion = fusion_rrf(rankings)
+        return [(self.por_id[identificador], puntuacion) for identificador, puntuacion in fusion[:k]]
 
 
 if __name__ == "__main__":
