@@ -17,17 +17,18 @@ RUTA_PREGUNTAS = Path(__file__).resolve().parents[2] / "datos" / "atlantica" / "
 
 def acierto_en_k(documentos: list[str], relevante: str, k: int) -> bool:
     """True si ``relevante`` está entre los ``k`` primeros documentos."""
-    raise NotImplementedError("Completa este bloque")
+    return relevante in documentos[:k]
 
 
 def rango_reciproco(documentos: list[str], relevante: str) -> float:
     """1 / posición de la primera aparición de ``relevante`` (posiciones desde 1). 0.0 si no aparece."""
-    raise NotImplementedError("Completa este bloque")
+    return 1 / (documentos.index(relevante) + 1) if relevante in documentos else 0.0
 
 
 def cargar_preguntas(ruta: Path = RUTA_PREGUNTAS) -> list[dict]:
     """Preguntas del JSONL que tienen ``fuente`` (se descartan las de fuente null)."""
-    raise NotImplementedError("Completa este bloque")
+    preguntas = [json.loads(l) for l in Path(ruta).read_text(encoding="utf-8").splitlines() if l.strip()]
+    return [p for p in preguntas if p.get("fuente")]
 
 
 def evaluar(buscar: Callable[[str, int], list], preguntas: list[dict], k: int = 5) -> dict:
@@ -37,13 +38,24 @@ def evaluar(buscar: Callable[[str, int], list], preguntas: list[dict], k: int = 
     Devuelve ``{"hit@k": proporción con 3 decimales, "mrr": media con 3 decimales,
     "fallos": [ids de las preguntas sin acierto en k]}``.
     """
-    raise NotImplementedError("Completa este bloque")
+    aciertos, rangos, fallos = [], [], []
+    for p in preguntas:
+        documentos = [t.documento for t, _ in buscar(p["pregunta"], k)]
+        aciertos.append(acierto_en_k(documentos, p["fuente"], k))
+        rangos.append(rango_reciproco(documentos, p["fuente"]))
+        if not aciertos[-1]:
+            fallos.append(p["id"])
+    n = len(preguntas) or 1
+    return {"hit@k": round(sum(aciertos) / n, 3), "mrr": round(sum(rangos) / n, 3), "fallos": fallos}
 
 
 def tabla(resultados: dict[str, dict], k: int) -> str:
     """Tabla Markdown ``| Estrategia | Hit@<k> | MRR | Fallos |`` en el orden del diccionario.
     Hit y MRR con 3 decimales; los fallos separados por comas o «—» si no hay."""
-    raise NotImplementedError("Completa este bloque")
+    filas = [f"| Estrategia | Hit@{k} | MRR | Fallos |", "| --- | --- | --- | --- |"]
+    for nombre, r in resultados.items():
+        filas.append(f"| {nombre} | {r['hit@k']:.3f} | {r['mrr']:.3f} | {', '.join(r['fallos']) or '—'} |")
+    return "\n".join(filas)
 
 
 if __name__ == "__main__":
