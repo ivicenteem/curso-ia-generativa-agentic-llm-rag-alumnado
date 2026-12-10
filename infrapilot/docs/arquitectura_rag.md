@@ -97,7 +97,73 @@ Las decisiones de arquitectura están justificadas en [`adr/`](adr/):
 
 <!-- Fiorella (Integración): Mermaid con ingesta, consulta, herramientas y punto humano, más una breve explicación. -->
 
-_Pendiente._
+```mermaid
+flowchart LR
+    subgraph Ingesta["Ingesta · RAG"]
+        D06["06 · Política de infraestructura"]
+        D08["08 · Gestión de cambios"]
+        D02["02 · Seguridad de la información"]
+        D03["03 · Uso de IA"]
+        D10["10 · Procedimiento de incidencias"]
+        SPLIT["Troceado por secciones"]
+        EMB["Embedding · embeddinggemma"]
+        IDX[("Índice vectorial")]
+        D06 --> SPLIT
+        D08 --> SPLIT
+        D02 --> SPLIT
+        D03 --> SPLIT
+        D10 --> SPLIT
+        SPLIT --> EMB --> IDX
+    end
+
+    subgraph Consulta["Consulta · RAG"]
+        Q["Pregunta"] --> QE["Embedding de consulta"]
+        QE --> TOPK["Búsqueda vectorial · top-k"]
+        TOPK --> PROMPT["Prompt con fragmentos numerados"]
+        PROMPT --> LLM["LLM"]
+        LLM --> ANSWER["Respuesta con citas<br/>o abstención justificada"]
+    end
+
+    subgraph Herramientas["Herramientas"]
+        CATALOG["consultar_catalogo"]
+        COST["estimar_coste"]
+        VALIDATE["validar_peticion"]
+        TF["generar_terraform"]
+        REGISTER["registrar_solicitud_cambio"]
+    end
+
+    IDX --> TOPK
+    LLM -.->|consulta| CATALOG
+    CATALOG -->|datos del catálogo| LLM
+    LLM -.->|cálculo| COST
+    COST -->|coste estimado| LLM
+    LLM -.->|validación| VALIDATE
+    VALIDATE -->|resultado| LLM
+    LLM -->|si es conforme| TF
+    TF -->|Terraform generado| REVIEW["Revisión humana del Terraform"]
+    REVIEW -->|visto bueno| LLM
+    REVIEW -->|observaciones| LLM
+    LLM -.->|registrar con plan de marcha atrás| REGISTER
+    REGISTER -->|pendiente de aprobación| CAB["Aprobación humana del CAB<br/>08 · Gestión de cambios"]
+    CAB -->|aprobado| PIPELINE["Pipeline autorizado<br/>(fuera del asistente)"]
+
+    classDef rag fill:#e8f4fd,stroke:#156082,color:#102a36
+    classDef tool fill:#fff0d9,stroke:#b36b00,color:#382100
+    classDef human fill:#f1e8ff,stroke:#7143a3,color:#24133b
+    classDef external fill:#eceff1,stroke:#546e7a,color:#263238
+    classDef process fill:#f8f9fa,stroke:#6c757d,color:#212529
+    class D06,D08,D02,D03,D10,SPLIT,EMB,IDX,Q,QE,TOPK,PROMPT,ANSWER rag
+    class CATALOG,COST,VALIDATE,TF,REGISTER tool
+    class REVIEW,CAB human
+    class PIPELINE external
+    class LLM process
+```
+
+- **Ingesta/RAG (azul):** 06, 08, 02 y 03 se trocean por secciones y se indexan con `embeddinggemma`; se incluye también 10, asignado a RAG en el ADR-002.
+- **Consulta/RAG:** la pregunta se embebe y busca top-k; el modelo redacta con fragmentos citados y solo dice «No consta en la documentación» cuando la respuesta no está respaldada.
+- **Herramientas (naranja):** el asistente consulta el catálogo, estima costes, valida peticiones, genera Terraform y registra la solicitud pendiente.
+- **Intervención humana (morado):** una persona revisa el Terraform generado y el CAB aprueba según 08; tras la aprobación, el pipeline externo tramita el cambio.
+- **Límite:** el asistente nunca aplica Terraform; los colores distinguen RAG, herramientas, personas y sistema externo.
 
 ## 3. Prueba de concepto
 
