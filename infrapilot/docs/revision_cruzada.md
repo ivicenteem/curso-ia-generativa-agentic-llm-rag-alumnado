@@ -11,7 +11,7 @@ Cada revisión tiene tres comentarios: un acierto, un riesgo y una pregunta.
 
 | Revisión | Equipo | Material revisado | Estado |
 | --- | --- | --- | --- |
-| Damos | Equipo 3 · R3 PMO Copilot | `arquitectura_rag.md` y ADR-001, ADR-002 y ADR-003 de su rama `equipo-manuel` | Enviada el 10/12/2026 |
+| Damos | Equipo 3 · R3 PMO Copilot | `arquitectura_rag.md` y ADR-001, ADR-002 y ADR-003 de su rama `equipo-manuel` | Enviada y respondida el 10/12/2026 |
 | Recibimos | Equipo 1 · R1 DevAssist | Nuestra [`arquitectura_rag.md`](arquitectura_rag.md) y los ADR de [`adr/`](adr/) | Pendiente |
 
 ## 1. Revisión que damos al equipo 3
@@ -70,7 +70,16 @@ En la §3.3 indican que la prueba de concepto **todavía no sanea** el dato de s
 
 ### Respuesta del equipo 3
 
-_Pendiente._
+Recibida el 10/12/2026. El equipo 3 aplicó los tres comentarios y documentó cada respuesta en su [`docs/revision_cruzada.md`](https://github.com/Manueehh/curso-ia-generativa-agentic-llm-rag-alumnado/blob/equipo-manuel/equipos/plantilla_proyecto/docs/revision_cruzada.md).
+
+| Comentario nuestro | Respuesta del equipo 3 | Cambio que hicieron |
+| --- | --- | --- |
+| ⚠️ El backlog no resuelve E3-07 | Comprobaron nuestras cifras: en `backlog.json` el sprint 22 suma 18 puntos y solo 3 están hechos | ADR-002 con una **regla de fuente de verdad**: para un sprint cerrado manda el acta de cierre más reciente; para el estado actual de una historia, el backlog; si discrepan, se muestran todas las cifras con su fecha. Nuevo caso **E3-17** en su conjunto dorado |
+| ⚠️ (menor) «Sin verificar» en lugar de «No consta» | En su prueba, 2 de 4 respuestas no citaban y una era correcta: sustituirlas habría dado en torno a un 25 % de abstenciones indebidas | ADR-003: la respuesta sin cita se marca «⚠️ Sin verificar» para la revisión humana y solo se bloquea en los borradores que van a dirección. Nueva métrica: **tasa de citación ≥ 80 %** |
+| ❓ ¿Cuándo se sanea el acta del 24/11? | No lo aceptan como riesgo: lo excluyen ya | La ingesta sustituye el dato de salud y se detiene si queda algún término restringido. Repitieron la prueba de concepto con el corpus saneado |
+| ✅ La abstención se decide con datos | Sin cambios: confirma su decisión del ADR-003 | — |
+
+**Resultado:** los tres comentarios llevaron a cambios concretos en su arquitectura, y el riesgo principal (cifras contradictorias que parecen fiables porque salen de código) acabó como regla de diseño y como caso de prueba.
 
 ## 2. Revisión que recibimos del equipo 1
 
