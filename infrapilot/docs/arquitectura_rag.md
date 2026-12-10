@@ -8,7 +8,7 @@ Este documento describe cómo obtiene InfraPilot el conocimiento que necesita pa
 2. **Diagrama:** los flujos de ingesta y de consulta, qué es RAG, qué es herramienta y dónde interviene una persona.
 3. **Prueba de concepto:** el RAG mínimo de la sesión 5 aplicado a nuestras fuentes y probado con 5 preguntas del conjunto dorado.
 
-Las decisiones de arquitectura están justificadas en [`adr/`](adr/):
+Las decisiones de arquitectura están justificadas en [`adr/`](adr/). Las tres están **aceptadas** por el equipo:
 
 | ADR | Decisión |
 | --- | --- |
@@ -50,12 +50,12 @@ Las decisiones de arquitectura están justificadas en [`adr/`](adr/):
 ### Por qué cada fuente va por esa vía
 
 1. **06 Política de infraestructura → RAG + núcleo fijo + herramienta.**
-   - **RAG:** es la fuente que más se cita y cuesta poco recuperarla. En la prueba de la sesión 5, la sección correcta salió **1.ª en Q16, Q17 y Q18** (por ejemplo, «4. Etiquetas obligatorias» con similitud 0,79).
+   - **RAG:** es la fuente que más se cita y cuesta poco recuperarla. En la prueba de Cris del ejercicio 2 de la sesión 5, la sección correcta salió **1.ª en Q16, Q17 y Q18** (por ejemplo, «4. Etiquetas obligatorias» con similitud 0,79).
    - **Contexto fijo:** las cuatro reglas sin excepción no pueden depender de que la búsqueda acierte. Si un día no se recuperan, el asistente podría proponer un bucket público.
    - **Herramienta:** las reglas con números (regiones, tipos, Multi-AZ, días de copia, límites) ya las comprueba `validar_peticion` de forma determinista.
 2. **07 Catálogo → herramienta.**
    - **Es estructurado y cambia cada mes:** si estuviera indexado, el índice tendría versiones y costes caducados en cuanto saliera el catálogo de diciembre.
-   - **Se recupera mal:** en la sesión 5 (Q19, «versión de postgres_gestionado»), la ficha del módulo salió **2.ª**, por detrás de la política.
+   - **Se recupera mal:** en la prueba de Cris (Q19, «versión de postgres_gestionado»), la ficha del módulo salió **2.ª**, por detrás de la política.
    - **Una sola fuente de verdad:** `consultar_catalogo` da la versión exacta, y `generar_terraform` ya la pone en el `source` del módulo.
 3. **08 Cambios → RAG + §5 fijo + herramienta para registrar.**
    - **RAG:** las preguntas de normativa (E2-07, E2-12, Q21, Q22) se recuperan bien. Q22 salió 1.ª con 0,69.
@@ -63,7 +63,7 @@ Las decisiones de arquitectura están justificadas en [`adr/`](adr/):
    - **Herramienta:** la solicitud la escribe `registrar_solicitud_cambio`, que exige plan de marcha atrás y deja el estado en `pendiente_aprobacion`.
 4. **02 Seguridad → RAG.**
    - **Se consulta poco:** solo para secretos, datos o accesos.
-   - **Ojo, contradice a otro documento:** dice «copias de producción **35 días**», mientras que la 06 dice **30 días** para las bases de datos de pro. En la sesión 5 (Q18), el modelo respondió 30 pero citó la 02.
+   - **Ojo, contradice a otro documento:** dice «copias de producción **35 días**», mientras que la 06 dice **30 días** para las bases de datos de pro. En la prueba de Cris (Q18), el modelo respondió 30 pero citó la 02.
    - **Necesitará prioridad por documento:** la 06 manda en infraestructura. Es un riesgo aceptado en ADR-002.
 5. **03 Uso de IA → RAG.**
    - **Pocas consultas de usuario:** la gente casi no pregunta por esto.
@@ -95,7 +95,7 @@ Las decisiones de arquitectura están justificadas en [`adr/`](adr/):
 
 ## 2. Diagrama
 
-<!-- Fiorella (Integración): Mermaid con ingesta, consulta, herramientas y punto humano, más una breve explicación. -->
+> Autora: Fiorella (Integración). El núcleo de contexto fijo lo decide el [ADR-002](adr/ADR-002.md) y la abstención el [ADR-003](adr/ADR-003.md).
 
 ```mermaid
 flowchart TB
@@ -108,15 +108,18 @@ flowchart TB
     end
 
     subgraph Consulta["Consulta · RAG"]
-        Q["Pregunta"] --> QE["Embedding de consulta"]
+        Q["Pregunta o petición del usuario"] --> QE["Embedding de consulta"]
         QE --> TOPK["Búsqueda vectorial · top-k"]
-        TOPK --> PROMPT["Prompt con fragmentos numerados"]
+        FIJO["Contexto fijo · núcleo de reglas sin excepción<br/>~223 tokens · ADR-002"] --> PROMPT
+        TOPK --> PROMPT["Prompt: núcleo fijo + fragmentos numerados"]
         PROMPT --> LLM["LLM"]
         LLM --> ANSWER["Respuesta con citas<br/>o abstención justificada"]
     end
 
     subgraph Herramientas["Herramientas"]
+        DATOS[("Datos estructurados<br/>07 · Catálogo de módulos<br/>precios y límites de coste")]
         TOOLS["consultar_catalogo<br/>estimar_coste<br/>validar_peticion<br/>generar_terraform<br/>registrar_solicitud_cambio"]
+        DATOS --> TOOLS
     end
 
     IDX --> TOPK
@@ -134,22 +137,25 @@ flowchart TB
     classDef human fill:#f1e8ff,stroke:#7143a3,color:#24133b
     classDef external fill:#eceff1,stroke:#546e7a,color:#263238
     classDef process fill:#f8f9fa,stroke:#6c757d,color:#212529
+    classDef fixed fill:#e6f4ea,stroke:#2e7d32,color:#1b3a1f
     class DOCS,SPLIT,EMB,IDX,Q,QE,TOPK,PROMPT,ANSWER rag
-    class TOOLS tool
+    class TOOLS,DATOS tool
+    class FIJO fixed
     class REVIEW,CAB human
     class PIPELINE external
     class LLM process
 ```
 
-- **Ingesta/RAG (azul):** 06, 08, 02 y 03 se trocean por secciones y se indexan con `embeddinggemma`; se incluye también 10, asignado a RAG en el ADR-002.
+- **Ingesta/RAG (azul):** las 5 fuentes que el ADR-002 asigna al RAG (06, 08, 02, 03 y 10) se trocean por secciones y se indexan con `embeddinggemma`. El catálogo 07 **no** se indexa.
 - **Consulta/RAG:** la pregunta se embebe y busca top-k; el modelo redacta con fragmentos citados y solo dice «No consta en la documentación» cuando la respuesta no está respaldada.
-- **Herramientas (naranja):** el asistente consulta el catálogo, estima costes, valida peticiones, genera Terraform y registra la solicitud pendiente.
+- **Contexto fijo (verde):** el núcleo de reglas sin excepción (regiones, etiquetas, nada público, pro por el CAB y «el asistente no aplica cambios») entra en **todos** los prompts, aunque la búsqueda falle.
+- **Herramientas (naranja):** los datos estructurados (catálogo 07, precios y límites) solo se leen con herramientas. El asistente consulta el catálogo, estima costes, valida peticiones, genera Terraform y registra la solicitud pendiente.
 - **Intervención humana (morado):** una persona revisa el Terraform generado y el CAB aprueba según 08; tras la aprobación, el pipeline externo tramita el cambio.
-- **Límite:** el asistente nunca aplica Terraform; los colores distinguen RAG, herramientas, personas y sistema externo.
+- **Límite:** el asistente nunca aplica Terraform. Los colores distinguen las **tres vías del inventario** (RAG, contexto fijo y herramienta), las personas y el sistema externo.
 
 ## 3. Prueba de concepto
 
-<!-- Alex (RAG): 5 preguntas del conjunto dorado, qué recupera, si acierta y si cita; fallos de recuperación frente a fallos de generación. -->
+> Autor: Alex (RAG). La estrategia de troceado está justificada en el [ADR-001](adr/ADR-001.md).
 
 ### 3.1 Montaje
 
@@ -186,7 +192,7 @@ Los trozos recuperados se indican como `documento › sección (similitud coseno
 
 **Resumen en cifras (5 preguntas):**
 
-| Métrica | Resultado | Referencia: ejercicio 2 (12 documentos, 10 preguntas) |
+| Métrica | Resultado | Referencia: ejercicio 2 de Iñaki (12 documentos, 10 preguntas) |
 | --- | --- | --- |
 | Trozo correcto entre los recuperados | **3 de 3** preguntas con fuente esperada, las 3 en 1.ª posición | 10 de 10 |
 | Respuestas correctas | **1 de 5** (E2-11), más 1 parcial (E2-15) | — |
