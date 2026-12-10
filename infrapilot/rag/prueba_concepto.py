@@ -3,7 +3,7 @@
 Adapta el RAG mínimo de la sesión 5 (``s05_ej1_documentos.py`` + ``s05_ej2_rag_minimo.py``)
 a las fuentes de InfraPilot, sin frameworks:
 
-1. Carga SOLO las cinco fuentes del reto R2 (02, 03, 06, 07 y 08).
+1. Carga SOLO las cinco fuentes que el ADR-002 asigna al RAG (02, 03, 06, 08 y 10).
 2. Trocea por secciones ``##`` como en el ejercicio 1.
 3. Indexa en memoria con UNA llamada a ``llm.embeddings``.
 4. Responde 5 preguntas del conjunto dorado, una de cada tipo, con citas [n].
@@ -33,9 +33,10 @@ FUENTES = [
     "02_politica_seguridad_informacion.md",
     "03_politica_uso_ia.md",
     "06_politica_infraestructura_cloud.md",
-    "07_catalogo_modulos_terraform.md",
     "08_procedimiento_gestion_cambios.md",
+    "10_procedimiento_incidencias.md",
 ]
+# El catálogo 07 no se indexa: va por herramienta (consultar_catalogo), según el ADR-002.
 GOLDEN = Path(__file__).resolve().parents[1] / "evals" / "golden_set.jsonl"
 SALIDA = Path(__file__).resolve().parents[1] / "evals" / "resultados" / "prueba_concepto_s05.jsonl"
 # Una pregunta de cada tipo del conjunto dorado.
