@@ -36,13 +36,38 @@ def leer_front_matter(texto: str) -> tuple[dict[str, str], str]:
     Devuelve ``(metadatos, cuerpo)``, con el cuerpo sin saltos de línea iniciales.
     Si no hay cabecera, devuelve ``({}, texto)``.
     """
-    raise NotImplementedError("Completa este bloque")
+    lineas = texto.splitlines(keepends=True)
+    if not lineas or lineas[0].rstrip("\r\n") != "---":
+        return {}, texto
+
+    metadatos: dict[str, str] = {}
+    for indice, linea in enumerate(lineas[1:], start=1):
+        if linea.rstrip("\r\n") == "---":
+            cuerpo = "".join(lineas[indice + 1 :]).lstrip("\r\n")
+            return metadatos, cuerpo
+        # Se separa solo por el primer ":" para conservarlo si aparece en el valor.
+        clave, separador, valor = linea.partition(":")
+        if separador:
+            metadatos[clave.strip()] = valor.strip()
+
+    return {}, texto
 
 
 def cargar_documentos(carpeta: Path = CARPETA) -> list[Documento]:
     """Carga los ``.md`` de la carpeta en orden alfabético. El título es el campo ``titulo`` de la
     cabecera; si no existe, el nombre del fichero sin extensión."""
-    raise NotImplementedError("Completa este bloque")
+    documentos = []
+    for ruta in sorted(carpeta.glob("*.md"), key=lambda archivo: archivo.name):
+        metadatos, cuerpo = leer_front_matter(ruta.read_text(encoding="utf-8"))
+        documentos.append(
+            Documento(
+                nombre=ruta.name,
+                titulo=metadatos.get("titulo", ruta.stem),
+                texto=cuerpo,
+                metadatos=metadatos,
+            )
+        )
+    return documentos
 
 
 def trocear_por_caracteres(texto: str, tamano: int, solape: int) -> list[str]:
@@ -50,7 +75,19 @@ def trocear_por_caracteres(texto: str, tamano: int, solape: int) -> list[str]:
     El último trozo puede ser más corto. Se descartan trozos vacíos o solo con espacios.
     Lanza ``ValueError`` si ``tamano <= 0``, ``solape < 0`` o ``solape >= tamano``.
     """
-    raise NotImplementedError("Completa este bloque")
+    if tamano <= 0 or solape < 0 or solape >= tamano:
+        raise ValueError("Se requiere tamano > 0 y 0 <= solape < tamano")
+
+    paso = tamano - solape
+    trozos = []
+    for inicio in range(0, len(texto), paso):
+        trozo = texto[inicio : inicio + tamano]
+        if trozo.strip():
+            trozos.append(trozo)
+        # No se crea otra ventana cuando la actual ya alcanza el final del texto.
+        if inicio + tamano >= len(texto):
+            break
+    return trozos
 
 
 def trocear_por_secciones(documento: Documento) -> list[Trozo]:
@@ -62,12 +99,54 @@ def trocear_por_secciones(documento: Documento) -> list[Trozo]:
     - El contenido no incluye la línea del título de la sección y no tiene espacios en los extremos.
     - Se omiten las secciones sin contenido.
     """
-    raise NotImplementedError("Completa este bloque")
+    lineas = documento.texto.splitlines()
+    secciones: list[tuple[str, list[str]]] = []
+    introduccion: list[str] = []
+    actual: list[str] | None = None
+
+    # Antes del primer encabezado ## se acumula la introducción; cada ## inicia otra sección.
+    for linea in lineas:
+        if linea.startswith("## "):
+            titulo = linea[3:].strip()
+            actual = []
+            secciones.append((titulo, actual))
+        elif actual is None:
+            if not linea.startswith("# "):
+                introduccion.append(linea)
+        else:
+            actual.append(linea)
+
+    contenido_inicial = "\n".join(introduccion).strip()
+    contenido_secciones = [("Introducción", contenido_inicial)] if contenido_inicial else []
+    contenido_secciones.extend(
+        (titulo, "\n".join(lineas_seccion).strip())
+        for titulo, lineas_seccion in secciones
+        if "\n".join(lineas_seccion).strip()
+    )
+
+    nombre_sin_extension = Path(documento.nombre).stem
+    return [
+        Trozo(
+            id=f"{nombre_sin_extension}#{indice}",
+            documento=documento.nombre,
+            seccion=titulo,
+            texto=f"{documento.titulo} — {titulo}\n\n{contenido}",
+        )
+        for indice, (titulo, contenido) in enumerate(contenido_secciones)
+    ]
 
 
 def estadisticas(textos: list[str]) -> dict[str, float]:
     """``{"n", "media", "minimo", "maximo"}`` de las longitudes en caracteres (media con 1 decimal)."""
-    raise NotImplementedError("Completa este bloque")
+    longitudes = [len(texto) for texto in textos]
+    if not longitudes:
+        return {"n": 0, "media": 0.0, "minimo": 0, "maximo": 0}
+    return {
+        "n": len(longitudes),
+        "media": round(statistics.mean(longitudes), 1),
+        "minimo": min(longitudes),
+        "maximo": max(longitudes),
+    }
 
 
 if __name__ == "__main__":
