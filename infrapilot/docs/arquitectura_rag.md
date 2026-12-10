@@ -98,39 +98,56 @@ Las decisiones de arquitectura están justificadas en [`adr/`](adr/). Las tres e
 > Autora: Fiorella (Integración). El núcleo de contexto fijo lo decide el [ADR-002](adr/ADR-002.md) y la abstención el [ADR-003](adr/ADR-003.md).
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": false, "wrappingWidth": 260}}}%%
 flowchart TB
-    subgraph Ingesta["Ingesta · RAG"]
-        DOCS["06 · Política de infraestructura<br/>08 · Gestión de cambios<br/>02 · Seguridad de la información<br/>03 · Uso de IA<br/>10 · Procedimiento de incidencias"]
+    subgraph Ingesta["Ingesta (RAG)"]
+        DOCS["Documentos indexados
+06 Infraestructura
+08 Gestión de cambios
+02 Seguridad
+03 Uso de IA
+10 Incidencias"]
         SPLIT["Troceado por secciones"]
-        EMB["Embedding · embeddinggemma"]
+        EMB["Embeddings
+embeddinggemma"]
         IDX[("Índice vectorial")]
         DOCS --> SPLIT --> EMB --> IDX
     end
 
-    subgraph Consulta["Consulta · RAG"]
-        Q["Pregunta o petición del usuario"] --> QE["Embedding de consulta"]
-        QE --> TOPK["Búsqueda vectorial · top-k"]
-        FIJO["Contexto fijo · núcleo de reglas sin excepción<br/>~223 tokens · ADR-002"] --> PROMPT
-        TOPK --> PROMPT["Prompt: núcleo fijo + fragmentos numerados"]
-        PROMPT --> LLM["LLM"]
-        LLM --> ANSWER["Respuesta con citas<br/>o abstención justificada"]
+    subgraph Consulta["Consulta (RAG)"]
+        Q["Pregunta o petición"] --> QE["Embedding de la pregunta"]
+        QE --> TOPK["Búsqueda top-k"]
+        FIJO["Contexto fijo
+reglas sin excepción
+~223 tokens, ADR-002"] --> PROMPT
+        TOPK --> PROMPT["Prompt
+reglas + fragmentos"]
+        PROMPT --> LLM["LLM granite4:micro"]
+        LLM --> ANSWER["Respuesta con citas
+o abstención"]
     end
 
     subgraph Herramientas["Herramientas"]
-        DATOS[("Datos estructurados<br/>07 · Catálogo de módulos<br/>precios y límites de coste")]
-        TOOLS["consultar_catalogo<br/>estimar_coste<br/>validar_peticion<br/>generar_terraform<br/>registrar_solicitud_cambio"]
+        DATOS[("Datos estructurados
+07 Catálogo
+precios y límites")]
+        TOOLS["consultar_catalogo
+estimar_coste
+validar_peticion
+generar_terraform
+registrar_solicitud_cambio"]
         DATOS --> TOOLS
     end
 
     IDX --> TOPK
-    LLM -.->|llamada según necesidad| TOOLS
-    TOOLS -->|resultado de herramienta| LLM
-    TOOLS -->|HCL de generar_terraform| REVIEW["Revisión humana del Terraform"]
-    REVIEW -->|visto bueno| LLM
-    REVIEW -->|observaciones| LLM
-    LLM -.->|registrar con plan de marcha atrás| TOOLS
-    TOOLS -->|solicitud pendiente| CAB["Aprobación humana del CAB<br/>08 · Gestión de cambios"]
-    CAB -->|aprobado| PIPELINE["Pipeline autorizado<br/>(fuera del asistente)"]
+    LLM <-.->|llamada y resultado| TOOLS
+    TOOLS -->|Terraform generado| REVIEW["Persona: revisa
+el Terraform"]
+    REVIEW -->|visto bueno u observaciones| LLM
+    TOOLS -->|solicitud pendiente| CAB["Persona: aprueba
+el CAB (08)"]
+    CAB -->|aprobado| PIPELINE["Pipeline autorizado
+fuera del asistente"]
 
     classDef rag fill:#e8f4fd,stroke:#156082,color:#102a36
     classDef tool fill:#fff0d9,stroke:#b36b00,color:#382100
