@@ -12,7 +12,7 @@ Cada revisión tiene tres comentarios: un acierto, un riesgo y una pregunta.
 | Revisión | Equipo | Material revisado | Estado |
 | --- | --- | --- | --- |
 | Damos | Equipo 3 · R3 PMO Copilot | `arquitectura_rag.md` y ADR-001, ADR-002 y ADR-003 de su rama `equipo-manuel` | Enviada y respondida el 10/12/2026 |
-| Recibimos | Equipo 1 · R1 DevAssist | Nuestra [`arquitectura_rag.md`](arquitectura_rag.md) y los ADR de [`adr/`](adr/) | Recibida y respondida el 10/12/2026 ([issue #34](https://github.com/ivicenteem/curso-ia-generativa-agentic-llm-rag-alumnado/issues/34)) |
+| Recibimos | Equipo 1 · R1 DevAssist | Nuestra [`arquitectura_rag.md`](arquitectura_rag.md) y los ADR de [`adr/`](adr/) | Recibida, respondida y cerrada el 10/12/2026 ([issue #34](https://github.com/ivicenteem/curso-ia-generativa-agentic-llm-rag-alumnado/issues/34)) |
 
 ## 1. Revisión que damos al equipo 3
 
@@ -92,3 +92,5 @@ Recibida el 10/12/2026 en la [issue #34](https://github.com/ivicenteem/curso-ia-
 | ❓ **Pregunta:** ¿la prueba de concepto mide la arquitectura elegida? Usaba el prompt del ejercicio 2. ¿Siguen las abstenciones de E2-02 y E2-15 con el núcleo fijo y el ADR-003? | **No la medía, y lo hemos repetido.** Con nuestro prompt, `granite4:micro` mejora a medias E2-02 y sigue diciendo «No consta» en E2-15. `qwen3:4b` rechaza bien las dos incluso con el prompt base, y con el nuestro además propone la alternativa. **El fallo es del modelo**, como sugerían; nuestro prompt aporta cuando el modelo es capaz | Nuevo [§3.4 en `arquitectura_rag.md`](arquitectura_rag.md#34-repetición-con-el-prompt-de-la-arquitectura-elegida) con 12 ejecuciones (2 prompts × 2 modelos), código en [`rag/experimento_revision_e1.py`](../rag/experimento_revision_e1.py) y salida en [`evals/resultados/revision_e1_abstencion.jsonl`](../evals/resultados/revision_e1_abstencion.jsonl). [ADR-003](adr/ADR-003.md): riesgo comprobado y criterio de revisión activado (medir un modelo mayor en el servidor con GPU) |
 
 **Resultado:** los tres comentarios eran útiles. Dos de ellos han cambiado documentos (ADR-002 y ADR-003) y uno nos ha llevado a medir la arquitectura real en vez de la del ejercicio.
+
+**Cierre del equipo 1** (issue cerrada el 10/12/2026): «Respuesta muy completa, y el experimento contesta la pregunta mejor que cualquier opinión. Nos sirve también a nosotros: en DevAssist usamos granite4:micro y tenemos el mismo patrón de citas fallidas y abstenciones indebidas, así que tomamos nota de vuestra comparación con qwen3:4b y de lo de OLLAMA_CONTEXT_LENGTH».
