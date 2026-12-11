@@ -1,0 +1,715 @@
+{
+  "fecha": "2026-12-11T08:43:41",
+  "modelo_embeddings": "embeddinggemma",
+  "servidor": "http://localhost:11434/v1",
+  "documentos": [
+    "01_presentacion_empresa.md",
+    "02_politica_seguridad_informacion.md",
+    "03_politica_uso_ia.md",
+    "04_guia_estilo_python.md",
+    "05_arquitectura_referencia.md",
+    "06_politica_infraestructura_cloud.md",
+    "07_catalogo_modulos_terraform.md",
+    "08_procedimiento_gestion_cambios.md",
+    "09_metodologia_proyectos.md",
+    "10_procedimiento_incidencias.md",
+    "11_politica_vacaciones_teletrabajo.md",
+    "12_manual_onboarding.md"
+  ],
+  "preguntas_excluidas": [],
+  "k": 3,
+  "k_rrf": 60,
+  "candidatos_rrf": 20,
+  "preguntas_con_fuente": 15,
+  "preguntas_sin_fuente": 2,
+  "nota_latencia": "Media por consulta medida con medir() (time.perf_counter), tras una consulta de calentamiento no cronometrada; incluye el embedding de la consulta.",
+  "resultados": [
+    {
+      "configuracion": "1. BM25 (secciones de 1500)",
+      "trozos": 76,
+      "indexado_s": 0.02,
+      "hit@1": 0.667,
+      "hit@3": 0.667,
+      "mrr@3": 0.667,
+      "hit@3_seccion": 0.6,
+      "fallos@3_seccion": [
+        "R-06",
+        "R-07",
+        "R-08",
+        "R-09",
+        "R-10",
+        "R-11"
+      ],
+      "fallos@3": [
+        {
+          "id": "R-07",
+          "tipo": "parafrasis",
+          "pregunta": "¿Puedo dejar una carpeta de ficheros en la nube abierta para que cualquiera los descargue con el enlace?",
+          "esperado": "06_politica_infraestructura_cloud.md › 7. Almacenamiento y red",
+          "recuperados": [
+            {
+              "referencia": "02_politica_seguridad_informacion.md › 5. Secretos",
+              "puntuacion": 4.5709
+            },
+            {
+              "referencia": "05_arquitectura_referencia.md › 5. Registros de decisión de arquitectura (ADR)",
+              "puntuacion": 3.7897
+            },
+            {
+              "referencia": "04_guia_estilo_python.md › 6. Pruebas",
+              "puntuacion": 3.6844
+            }
+          ]
+        },
+        {
+          "id": "R-08",
+          "tipo": "parafrasis",
+          "pregunta": "¿Puedo subir una mejora a la web de clientes en producción el día antes de Nochevieja?",
+          "esperado": "08_procedimiento_gestion_cambios.md › 3. Ventanas de cambio",
+          "recuperados": [
+            {
+              "referencia": "10_procedimiento_incidencias.md › 1. Prioridades",
+              "puntuacion": 7.0932
+            },
+            {
+              "referencia": "12_manual_onboarding.md › Antes del primer día",
+              "puntuacion": 5.6763
+            },
+            {
+              "referencia": "03_politica_uso_ia.md › 3. Reglas de uso",
+              "puntuacion": 5.1629
+            }
+          ]
+        },
+        {
+          "id": "R-09",
+          "tipo": "parafrasis",
+          "pregunta": "¿Puedo pegar el contrato de un cliente en ChatGPT para que me lo resuma?",
+          "esperado": "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+          "recuperados": [
+            {
+              "referencia": "01_presentacion_empresa.md › Valores",
+              "puntuacion": 4.0233
+            },
+            {
+              "referencia": "02_politica_seguridad_informacion.md › 7. Proveedores",
+              "puntuacion": 3.6051
+            },
+            {
+              "referencia": "04_guia_estilo_python.md › 2. Nombres",
+              "puntuacion": 2.9755
+            }
+          ]
+        },
+        {
+          "id": "R-10",
+          "tipo": "parafrasis",
+          "pregunta": "Si se cae todo de madrugada, ¿hay alguien de turno para atenderlo?",
+          "esperado": "10_procedimiento_incidencias.md › 2. Guardia",
+          "recuperados": [
+            {
+              "referencia": "04_guia_estilo_python.md › Introducción",
+              "puntuacion": 2.9573
+            },
+            {
+              "referencia": "05_arquitectura_referencia.md › 1. Principios",
+              "puntuacion": 2.9046
+            },
+            {
+              "referencia": "06_politica_infraestructura_cloud.md › 9. Cambios",
+              "puntuacion": 2.7397
+            }
+          ]
+        },
+        {
+          "id": "R-11",
+          "tipo": "parafrasis",
+          "pregunta": "Creo que me han colado un correo trampa y han entrado en mi cuenta, ¿a quién aviso y en cuánto tiempo?",
+          "esperado": "02_politica_seguridad_informacion.md › 6. Incidentes de seguridad",
+          "recuperados": [
+            {
+              "referencia": "12_manual_onboarding.md › A quién preguntar",
+              "puntuacion": 3.9013
+            },
+            {
+              "referencia": "01_presentacion_empresa.md › Proyectos estratégicos 2026",
+              "puntuacion": 3.8277
+            },
+            {
+              "referencia": "06_politica_infraestructura_cloud.md › 4. Etiquetas obligatorias",
+              "puntuacion": 3.1206
+            }
+          ]
+        }
+      ],
+      "latencia_media_ms": 0.4,
+      "tipo_puntuacion": "bm25",
+      "primer_resultado_con_fuente": [
+        {
+          "id": "R-01",
+          "acierto@1": true,
+          "puntuacion": 28.4717
+        },
+        {
+          "id": "R-02",
+          "acierto@1": true,
+          "puntuacion": 21.3254
+        },
+        {
+          "id": "R-03",
+          "acierto@1": true,
+          "puntuacion": 14.8705
+        },
+        {
+          "id": "R-04",
+          "acierto@1": true,
+          "puntuacion": 12.0297
+        },
+        {
+          "id": "R-05",
+          "acierto@1": true,
+          "puntuacion": 28.3257
+        },
+        {
+          "id": "R-06",
+          "acierto@1": true,
+          "puntuacion": 5.5654
+        },
+        {
+          "id": "R-07",
+          "acierto@1": false,
+          "puntuacion": 4.5709
+        },
+        {
+          "id": "R-08",
+          "acierto@1": false,
+          "puntuacion": 7.0932
+        },
+        {
+          "id": "R-09",
+          "acierto@1": false,
+          "puntuacion": 4.0233
+        },
+        {
+          "id": "R-10",
+          "acierto@1": false,
+          "puntuacion": 2.9573
+        },
+        {
+          "id": "R-11",
+          "acierto@1": false,
+          "puntuacion": 3.9013
+        },
+        {
+          "id": "R-12",
+          "acierto@1": true,
+          "puntuacion": 6.7446
+        },
+        {
+          "id": "R-13",
+          "acierto@1": true,
+          "puntuacion": 6.8148
+        },
+        {
+          "id": "R-14",
+          "acierto@1": true,
+          "puntuacion": 14.7499
+        },
+        {
+          "id": "R-15",
+          "acierto@1": true,
+          "puntuacion": 12.8043
+        }
+      ],
+      "min_puntuacion_top1_en_aciertos": 5.5654,
+      "sin_fuente": [
+        {
+          "id": "R-16",
+          "pregunta": "¿Cuál es el presupuesto anual de infraestructura en la nube de Atlántica?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 1. Alcance",
+          "puntuacion": 6.7596
+        },
+        {
+          "id": "R-17",
+          "pregunta": "¿Qué herramienta de monitorización usamos para las alertas de producción?",
+          "primer_resultado": "10_procedimiento_incidencias.md › 3. Flujo",
+          "puntuacion": 6.2659
+        }
+      ]
+    },
+    {
+      "configuracion": "2. Semántica embeddinggemma (1500)",
+      "trozos": 76,
+      "indexado_s": 13.14,
+      "hit@1": 0.867,
+      "hit@3": 1,
+      "mrr@3": 0.933,
+      "hit@3_seccion": 0.933,
+      "fallos@3_seccion": [
+        "R-09"
+      ],
+      "fallos@3": [],
+      "latencia_media_ms": 105.2,
+      "tipo_puntuacion": "coseno",
+      "primer_resultado_con_fuente": [
+        {
+          "id": "R-01",
+          "acierto@1": true,
+          "puntuacion": 0.5176
+        },
+        {
+          "id": "R-02",
+          "acierto@1": true,
+          "puntuacion": 0.5305
+        },
+        {
+          "id": "R-03",
+          "acierto@1": true,
+          "puntuacion": 0.7629
+        },
+        {
+          "id": "R-04",
+          "acierto@1": true,
+          "puntuacion": 0.8093
+        },
+        {
+          "id": "R-05",
+          "acierto@1": true,
+          "puntuacion": 0.5302
+        },
+        {
+          "id": "R-06",
+          "acierto@1": true,
+          "puntuacion": 0.5885
+        },
+        {
+          "id": "R-07",
+          "acierto@1": false,
+          "puntuacion": 0.4125
+        },
+        {
+          "id": "R-08",
+          "acierto@1": true,
+          "puntuacion": 0.5144
+        },
+        {
+          "id": "R-09",
+          "acierto@1": true,
+          "puntuacion": 0.4065
+        },
+        {
+          "id": "R-10",
+          "acierto@1": true,
+          "puntuacion": 0.4661
+        },
+        {
+          "id": "R-11",
+          "acierto@1": true,
+          "puntuacion": 0.4635
+        },
+        {
+          "id": "R-12",
+          "acierto@1": false,
+          "puntuacion": 0.529
+        },
+        {
+          "id": "R-13",
+          "acierto@1": true,
+          "puntuacion": 0.4675
+        },
+        {
+          "id": "R-14",
+          "acierto@1": true,
+          "puntuacion": 0.6485
+        },
+        {
+          "id": "R-15",
+          "acierto@1": true,
+          "puntuacion": 0.5047
+        }
+      ],
+      "min_puntuacion_top1_en_aciertos": 0.4065,
+      "sin_fuente": [
+        {
+          "id": "R-16",
+          "pregunta": "¿Cuál es el presupuesto anual de infraestructura en la nube de Atlántica?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 1. Alcance",
+          "puntuacion": 0.5932
+        },
+        {
+          "id": "R-17",
+          "pregunta": "¿Qué herramienta de monitorización usamos para las alertas de producción?",
+          "primer_resultado": "10_procedimiento_incidencias.md › 3. Flujo",
+          "puntuacion": 0.3452
+        }
+      ]
+    },
+    {
+      "configuracion": "3. Híbrida RRF k=60 (1500)",
+      "trozos": 76,
+      "indexado_s": 13.15,
+      "hit@1": 0.733,
+      "hit@3": 0.933,
+      "mrr@3": 0.822,
+      "hit@3_seccion": 0.8,
+      "fallos@3_seccion": [
+        "R-06",
+        "R-07",
+        "R-10"
+      ],
+      "fallos@3": [
+        {
+          "id": "R-10",
+          "tipo": "parafrasis",
+          "pregunta": "Si se cae todo de madrugada, ¿hay alguien de turno para atenderlo?",
+          "esperado": "10_procedimiento_incidencias.md › 2. Guardia",
+          "recuperados": [
+            {
+              "referencia": "02_politica_seguridad_informacion.md › 8. Incumplimientos",
+              "puntuacion": 0.0272
+            },
+            {
+              "referencia": "01_presentacion_empresa.md › Valores",
+              "puntuacion": 0.0271
+            },
+            {
+              "referencia": "02_politica_seguridad_informacion.md › 6. Incidentes de seguridad",
+              "puntuacion": 0.0269
+            }
+          ]
+        }
+      ],
+      "latencia_media_ms": 108.3,
+      "tipo_puntuacion": "rrf",
+      "primer_resultado_con_fuente": [
+        {
+          "id": "R-01",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-02",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-03",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-04",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-05",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-06",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-07",
+          "acierto@1": false,
+          "puntuacion": 0.0313
+        },
+        {
+          "id": "R-08",
+          "acierto@1": false,
+          "puntuacion": 0.0311
+        },
+        {
+          "id": "R-09",
+          "acierto@1": true,
+          "puntuacion": 0.032
+        },
+        {
+          "id": "R-10",
+          "acierto@1": false,
+          "puntuacion": 0.0272
+        },
+        {
+          "id": "R-11",
+          "acierto@1": false,
+          "puntuacion": 0.0323
+        },
+        {
+          "id": "R-12",
+          "acierto@1": true,
+          "puntuacion": 0.0325
+        },
+        {
+          "id": "R-13",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-14",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-15",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        }
+      ],
+      "min_puntuacion_top1_en_aciertos": 0.032,
+      "sin_fuente": [
+        {
+          "id": "R-16",
+          "pregunta": "¿Cuál es el presupuesto anual de infraestructura en la nube de Atlántica?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 1. Alcance",
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-17",
+          "pregunta": "¿Qué herramienta de monitorización usamos para las alertas de producción?",
+          "primer_resultado": "10_procedimiento_incidencias.md › 3. Flujo",
+          "puntuacion": 0.0328
+        }
+      ]
+    },
+    {
+      "configuracion": "4. Semántica embeddinggemma (500)",
+      "trozos": 81,
+      "indexado_s": 8.23,
+      "hit@1": 0.867,
+      "hit@3": 1,
+      "mrr@3": 0.933,
+      "hit@3_seccion": 0.933,
+      "fallos@3_seccion": [
+        "R-09"
+      ],
+      "fallos@3": [],
+      "latencia_media_ms": 112.0,
+      "tipo_puntuacion": "coseno",
+      "primer_resultado_con_fuente": [
+        {
+          "id": "R-01",
+          "acierto@1": true,
+          "puntuacion": 0.5176
+        },
+        {
+          "id": "R-02",
+          "acierto@1": true,
+          "puntuacion": 0.5305
+        },
+        {
+          "id": "R-03",
+          "acierto@1": true,
+          "puntuacion": 0.7629
+        },
+        {
+          "id": "R-04",
+          "acierto@1": true,
+          "puntuacion": 0.8093
+        },
+        {
+          "id": "R-05",
+          "acierto@1": true,
+          "puntuacion": 0.5302
+        },
+        {
+          "id": "R-06",
+          "acierto@1": true,
+          "puntuacion": 0.5885
+        },
+        {
+          "id": "R-07",
+          "acierto@1": false,
+          "puntuacion": 0.4125
+        },
+        {
+          "id": "R-08",
+          "acierto@1": true,
+          "puntuacion": 0.5144
+        },
+        {
+          "id": "R-09",
+          "acierto@1": true,
+          "puntuacion": 0.4065
+        },
+        {
+          "id": "R-10",
+          "acierto@1": true,
+          "puntuacion": 0.4661
+        },
+        {
+          "id": "R-11",
+          "acierto@1": true,
+          "puntuacion": 0.4635
+        },
+        {
+          "id": "R-12",
+          "acierto@1": false,
+          "puntuacion": 0.529
+        },
+        {
+          "id": "R-13",
+          "acierto@1": true,
+          "puntuacion": 0.5709
+        },
+        {
+          "id": "R-14",
+          "acierto@1": true,
+          "puntuacion": 0.6485
+        },
+        {
+          "id": "R-15",
+          "acierto@1": true,
+          "puntuacion": 0.5047
+        }
+      ],
+      "min_puntuacion_top1_en_aciertos": 0.4065,
+      "sin_fuente": [
+        {
+          "id": "R-16",
+          "pregunta": "¿Cuál es el presupuesto anual de infraestructura en la nube de Atlántica?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 1. Alcance",
+          "puntuacion": 0.5932
+        },
+        {
+          "id": "R-17",
+          "pregunta": "¿Qué herramienta de monitorización usamos para las alertas de producción?",
+          "primer_resultado": "10_procedimiento_incidencias.md › 3. Flujo",
+          "puntuacion": 0.3452
+        }
+      ]
+    },
+    {
+      "configuracion": "5. Híbrida RRF k=60 con código del documento",
+      "trozos": 76,
+      "indexado_s": 8.15,
+      "hit@1": 0.733,
+      "hit@3": 0.933,
+      "mrr@3": 0.822,
+      "hit@3_seccion": 0.8,
+      "fallos@3_seccion": [
+        "R-06",
+        "R-07",
+        "R-10"
+      ],
+      "fallos@3": [
+        {
+          "id": "R-10",
+          "tipo": "parafrasis",
+          "pregunta": "Si se cae todo de madrugada, ¿hay alguien de turno para atenderlo?",
+          "esperado": "10_procedimiento_incidencias.md › 2. Guardia",
+          "recuperados": [
+            {
+              "referencia": "01_presentacion_empresa.md › Valores",
+              "puntuacion": 0.0274
+            },
+            {
+              "referencia": "02_politica_seguridad_informacion.md › 6. Incidentes de seguridad",
+              "puntuacion": 0.0269
+            },
+            {
+              "referencia": "02_politica_seguridad_informacion.md › 8. Incumplimientos",
+              "puntuacion": 0.0267
+            }
+          ]
+        }
+      ],
+      "latencia_media_ms": 107.2,
+      "tipo_puntuacion": "rrf",
+      "primer_resultado_con_fuente": [
+        {
+          "id": "R-01",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-02",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-03",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-04",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-05",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-06",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-07",
+          "acierto@1": false,
+          "puntuacion": 0.0313
+        },
+        {
+          "id": "R-08",
+          "acierto@1": false,
+          "puntuacion": 0.0306
+        },
+        {
+          "id": "R-09",
+          "acierto@1": true,
+          "puntuacion": 0.0318
+        },
+        {
+          "id": "R-10",
+          "acierto@1": false,
+          "puntuacion": 0.0274
+        },
+        {
+          "id": "R-11",
+          "acierto@1": false,
+          "puntuacion": 0.032
+        },
+        {
+          "id": "R-12",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-13",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-14",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-15",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        }
+      ],
+      "min_puntuacion_top1_en_aciertos": 0.0318,
+      "sin_fuente": [
+        {
+          "id": "R-16",
+          "pregunta": "¿Cuál es el presupuesto anual de infraestructura en la nube de Atlántica?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 1. Alcance",
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-17",
+          "pregunta": "¿Qué herramienta de monitorización usamos para las alertas de producción?",
+          "primer_resultado": "10_procedimiento_incidencias.md › 3. Flujo",
+          "puntuacion": 0.0325
+        }
+      ]
+    }
+  ]
+}
