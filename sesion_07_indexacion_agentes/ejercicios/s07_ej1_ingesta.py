@@ -23,7 +23,7 @@ from comun.documentos import CARPETA_DOCUMENTOS, Documento, cargar_documentos, t
 
 def huella(texto: str) -> str:
     """Primeros 16 caracteres del SHA-256 del texto (UTF-8)."""
-    raise NotImplementedError("Completa este bloque")
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()[:16]
 
 
 def clasificar_cambios(documentos: list[Documento], manifiesto: dict[str, str]) -> dict[str, list[str]]:
@@ -32,7 +32,14 @@ def clasificar_cambios(documentos: list[Documento], manifiesto: dict[str, str]) 
     Devuelve ``{"nuevos": [...], "modificados": [...], "eliminados": [...], "sin_cambios": [...]}``
     con nombres de documento ordenados alfabéticamente en cada lista.
     """
-    raise NotImplementedError("Completa este bloque")
+    actuales = {d.nombre: huella(d.texto) for d in documentos}
+    comunes = actuales.keys() & manifiesto.keys()
+    return {
+        "nuevos": sorted(actuales.keys() - manifiesto.keys()),
+        "modificados": sorted(n for n in comunes if actuales[n] != manifiesto[n]),
+        "eliminados": sorted(manifiesto.keys() - actuales.keys()),
+        "sin_cambios": sorted(n for n in comunes if actuales[n] == manifiesto[n]),
+    }
 
 
 class PipelineIngesta:
@@ -51,12 +58,22 @@ class PipelineIngesta:
 
     def borrar_documento(self, nombre: str) -> None:
         """Borra de la colección todos los trozos cuyo metadato ``documento`` es ``nombre``."""
-        raise NotImplementedError("Completa este bloque")
+        self.coleccion.delete(where={"documento": nombre})
 
     def indexar_documento(self, documento: Documento) -> int:
         """Trocea por secciones, calcula los embeddings en una llamada y hace ``upsert`` con metadatos
         ``{"documento", "seccion", "huella"}`` más los metadatos del trozo. Devuelve el número de trozos."""
-        raise NotImplementedError("Completa este bloque")
+        trozos = trocear_por_secciones(documento)
+        if not trozos:  # documento vacío: Chroma no admite un upsert sin elementos
+            return 0
+        marca = huella(documento.texto)
+        self.coleccion.upsert(
+            ids=[t.id for t in trozos],
+            documents=[t.texto for t in trozos],
+            embeddings=llm.embeddings([t.texto for t in trozos]),
+            metadatas=[{**t.metadatos, "documento": t.documento, "seccion": t.seccion, "huella": marca} for t in trozos],
+        )
+        return len(trozos)
 
     def procesar(self, carpeta: Path | str = CARPETA_DOCUMENTOS) -> dict:
         """Ejecuta una ingesta incremental y guarda el manifiesto actualizado.
@@ -67,7 +84,18 @@ class PipelineIngesta:
         Devuelve ``{"nuevos": n, "modificados": n, "eliminados": n, "sin_cambios": n,
         "trozos_indexados": n, "total": elementos de la colección}``.
         """
-        raise NotImplementedError("Completa este bloque")
+        documentos = cargar_documentos(Path(carpeta))
+        cambios = clasificar_cambios(documentos, self.leer_manifiesto())
+        # Primero se borra: si un documento modificado pierde secciones, el upsert no quitaría las sobrantes.
+        for nombre in cambios["modificados"] + cambios["eliminados"]:
+            self.borrar_documento(nombre)
+        por_nombre = {d.nombre: d for d in documentos}
+        trozos = sum(self.indexar_documento(por_nombre[n]) for n in cambios["nuevos"] + cambios["modificados"])
+        # El manifiesto se guarda al final: si la ingesta falla a medias, la siguiente vuelve a intentarlo.
+        manifiesto = {d.nombre: huella(d.texto) for d in documentos}
+        self.ruta_manifiesto.write_text(json.dumps(manifiesto, ensure_ascii=False, indent=2), encoding="utf-8")
+        return {**{tipo: len(nombres) for tipo, nombres in cambios.items()},
+                "trozos_indexados": trozos, "total": self.coleccion.count()}
 
     def buscar(self, pregunta: str, k: int = 4) -> list[tuple[str, str, float]]:
         """``(documento, seccion, similitud)`` de los ``k`` trozos más parecidos."""
