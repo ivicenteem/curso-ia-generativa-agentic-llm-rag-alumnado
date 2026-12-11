@@ -31,7 +31,7 @@ Las decisiones de arquitectura están justificadas en [`adr/`](adr/). Las tres e
 | Vía | Cuándo |
 | --- | --- |
 | **Herramienta** | Datos estructurados, con cifras o que cambian a menudo. Hay que **calcularlos o comprobarlos**, no leerlos. Ya existen en `equipos/e2_infrapilot/herramientas.py`: `consultar_catalogo`, `estimar_coste`, `validar_peticion`, `registrar_solicitud_cambio`. |
-| **Contexto fijo** | Solo las **reglas que no admiten excepción** y que tienen que estar en *todas* las respuestas, aunque la búsqueda falle. Es un núcleo de unos 223 tokens (ver ADR-002), no documentos enteros. |
+| **Contexto fijo** | Solo las **reglas que no admiten excepción** y que tienen que estar en *todas* las respuestas, aunque la búsqueda falle. Es un núcleo de unos 292 tokens (ver ADR-002; 223 hasta la revisión de la sesión 6), no documentos enteros. |
 | **RAG** | Texto normativo en prosa que se consulta según la pregunta y que hay que **citar** (documento y apartado). |
 
 ### Tabla de inventario
@@ -89,7 +89,7 @@ Las decisiones de arquitectura están justificadas en [`adr/`](adr/). Las tres e
 
 | Vía | Fuentes | Tokens por consulta |
 | --- | --- | --- |
-| Contexto fijo | Núcleo de reglas de 06 (§2, §4, §7, §8) y 08 (§5) | ~223, siempre |
+| Contexto fijo | Núcleo de reglas de 06 (§2, §4, §7, §8), 08 (§5) y, desde la sesión 6, 03 (§2) | ~292, siempre |
 | RAG | 06, 08, 02, 03 y 10 (33 secciones) | ~300 a 450 (k = 3; el trozo más largo de estas fuentes tiene 263 tokens) |
 | Herramienta | Catálogo 07, precios y costes, peticiones | Solo el resultado de la llamada (unas decenas de tokens) |
 
@@ -119,7 +119,7 @@ embeddinggemma"]
         QE --> TOPK["Búsqueda top-k"]
         FIJO["Contexto fijo
 reglas sin excepción
-~223 tokens, ADR-002"] --> PROMPT
+~292 tokens, ADR-002"] --> PROMPT
         TOPK --> PROMPT["Prompt
 reglas + fragmentos"]
         PROMPT --> LLM["LLM granite4:micro"]
