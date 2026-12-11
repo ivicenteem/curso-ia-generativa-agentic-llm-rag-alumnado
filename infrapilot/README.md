@@ -36,6 +36,27 @@ python -m evals.evaluar                                         # evaluación de
 python -m evals.evaluar --linea-base                            # guarda la línea base (sesión 13)
 ```
 
+## Índice
+
+`rag/ingesta.py` mantiene el índice que consulta `rag/busqueda.py`: una colección Chroma con las 5 fuentes del [ADR-002](docs/adr/ADR-002.md), troceadas por secciones de hasta 1500 caracteres y con vectores de `embeddinggemma` ([comparativa de la sesión 6](docs/comparativa_busqueda.md)). Se guarda en `indices/`, que no se sube a Git: cada persona lo genera en su equipo.
+
+Antes de empezar, Ollama tiene que estar en marcha y el `.env` debe tener `EMBED_MODEL=embeddinggemma`. La ingesta y la búsqueda tienen que usar el mismo modelo.
+
+**Actualizarlo** tras cambiar algún documento. Solo procesa los nuevos, los modificados y los eliminados:
+
+```bash
+python -m rag.ingesta
+```
+
+**Reconstruirlo desde cero.** Cierra antes la aplicación si está abierta, borra `indices/` y repite la ingesta:
+
+```bash
+rmdir /s /q indices               # CMD (PowerShell: Remove-Item -Recurse -Force indices; Linux/macOS: rm -rf indices)
+python -m rag.ingesta
+```
+
+La primera ingesta indexa 5 documentos (33 trozos); si se repite sin cambios, debe indicar 0 trozos indexados. El manifiesto `indices/infrapilot_manifiesto.json` guarda la huella de cada documento. Cambiar de modelo de embeddings también cambia la huella y obliga a indexarlo todo de nuevo.
+
 ## Punto de partida
 
 La plantilla funciona desde el primer día: un agente ReAct con una herramienta (`buscar_documentacion`), un registro de herramientas con validación Pydantic y confirmación humana para las acciones con efectos, un guardarraíl de entrada, una interfaz Streamlit, 7 pruebas y la evaluación de extremo a extremo.
