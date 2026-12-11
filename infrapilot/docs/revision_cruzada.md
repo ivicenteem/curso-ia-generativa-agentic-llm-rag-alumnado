@@ -11,8 +11,8 @@ Cada revisión tiene tres comentarios: un acierto, un riesgo y una pregunta.
 
 | Revisión | Equipo | Material revisado | Estado |
 | --- | --- | --- | --- |
-| Damos | Equipo 3 · R3 PMO Copilot | `arquitectura_rag.md` y ADR-001, ADR-002 y ADR-003 de su rama `equipo-manuel` | Enviada el 10/12/2026 |
-| Recibimos | Equipo 1 · R1 DevAssist | Nuestra [`arquitectura_rag.md`](arquitectura_rag.md) y los ADR de [`adr/`](adr/) | Pendiente |
+| Damos | Equipo 3 · R3 PMO Copilot | `arquitectura_rag.md` y ADR-001, ADR-002 y ADR-003 de su rama `equipo-manuel` | Enviada y respondida el 10/12/2026 |
+| Recibimos | Equipo 1 · R1 DevAssist | Nuestra [`arquitectura_rag.md`](arquitectura_rag.md) y los ADR de [`adr/`](adr/) | Recibida, respondida y cerrada el 10/12/2026 ([issue #34](https://github.com/ivicenteem/curso-ia-generativa-agentic-llm-rag-alumnado/issues/34)) |
 
 ## 1. Revisión que damos al equipo 3
 
@@ -70,14 +70,27 @@ En la §3.3 indican que la prueba de concepto **todavía no sanea** el dato de s
 
 ### Respuesta del equipo 3
 
-_Pendiente._
+Recibida el 10/12/2026. El equipo 3 aplicó los tres comentarios y documentó cada respuesta en su [`docs/revision_cruzada.md`](https://github.com/Manueehh/curso-ia-generativa-agentic-llm-rag-alumnado/blob/equipo-manuel/equipos/plantilla_proyecto/docs/revision_cruzada.md).
+
+| Comentario nuestro | Respuesta del equipo 3 | Cambio que hicieron |
+| --- | --- | --- |
+| ⚠️ El backlog no resuelve E3-07 | Comprobaron nuestras cifras: en `backlog.json` el sprint 22 suma 18 puntos y solo 3 están hechos | ADR-002 con una **regla de fuente de verdad**: para un sprint cerrado manda el acta de cierre más reciente; para el estado actual de una historia, el backlog; si discrepan, se muestran todas las cifras con su fecha. Nuevo caso **E3-17** en su conjunto dorado |
+| ⚠️ (menor) «Sin verificar» en lugar de «No consta» | En su prueba, 2 de 4 respuestas no citaban y una era correcta: sustituirlas habría dado en torno a un 25 % de abstenciones indebidas | ADR-003: la respuesta sin cita se marca «⚠️ Sin verificar» para la revisión humana y solo se bloquea en los borradores que van a dirección. Nueva métrica: **tasa de citación ≥ 80 %** |
+| ❓ ¿Cuándo se sanea el acta del 24/11? | No lo aceptan como riesgo: lo excluyen ya | La ingesta sustituye el dato de salud y se detiene si queda algún término restringido. Repitieron la prueba de concepto con el corpus saneado |
+| ✅ La abstención se decide con datos | Sin cambios: confirma su decisión del ADR-003 | — |
+
+**Resultado:** los tres comentarios llevaron a cambios concretos en su arquitectura, y el riesgo principal (cifras contradictorias que parecen fiables porque salen de código) acabó como regla de diseño y como caso de prueba.
 
 ## 2. Revisión que recibimos del equipo 1
 
-_Pendiente: el equipo 1 la dejará como issue en nuestro repositorio cuando la arquitectura esté completa._
+Recibida el 10/12/2026 en la [issue #34](https://github.com/ivicenteem/curso-ia-generativa-agentic-llm-rag-alumnado/issues/34) («Revisión cruzada P5 · Equipo 1 → Equipo 2»). Respondimos en la propia issue. Para contestar a la pregunta hicimos un experimento nuevo en lugar de opinar: [`arquitectura_rag.md` §3.4](arquitectura_rag.md#34-repetición-con-el-prompt-de-la-arquitectura-elegida).
 
 | Comentario del equipo 1 | Nuestra respuesta | Cambio realizado |
 | --- | --- | --- |
-| ✅ Acierto: _pendiente_ | | |
-| ⚠️ Riesgo: _pendiente_ | | |
-| ❓ Pregunta: _pendiente_ | | |
+| ✅ **Acierto:** el núcleo fijo de 223 tokens (comprobado por ellos con `cl100k_base`) separa lo que no puede depender de la búsqueda, y está respaldado por la Medida 1 del ADR-002 (Ollama cortó en 2.050 de 4.616 tokens sin avisar y el modelo se inventó etiquetas) | Gracias. Coincide con su propia comparación entre RAG y contexto fijo | Ninguno |
+| ⚠️ **Riesgo:** en una tarea con herramientas (E2-01) el prompt llega a unos 1.900 tokens, cerca del límite de 2.048; si se desborda se corta el **principio**, que es donde está el núcleo fijo. Proponen fijar `num_ctx` y registrar `prompt_eval_count` | **Tienen razón, y es peor de lo que parecía:** nuestro prompt real con núcleo fijo y reglas del ADR-003 ya mide ~850 tokens antes de las herramientas, y el contexto por defecto cambia con la instalación (2.048 en el portátil de Cris, 4.096 en el de Iñaki). Aceptamos sus dos propuestas | [ADR-002](adr/ADR-002.md), riesgos: nuevo riesgo «Corte silencioso en las tareas con herramientas», con la mitigación decidida (contexto fijo de 8.192 con `OLLAMA_CONTEXT_LENGTH` y registro de `llm.ultima_llamada.tokens_entrada` con aviso al 80 %). Corregida la frase «ya no hay cortes silenciosos», que solo valía para preguntas de normativa |
+| ❓ **Pregunta:** ¿la prueba de concepto mide la arquitectura elegida? Usaba el prompt del ejercicio 2. ¿Siguen las abstenciones de E2-02 y E2-15 con el núcleo fijo y el ADR-003? | **No la medía, y lo hemos repetido.** Con nuestro prompt, `granite4:micro` mejora a medias E2-02 y sigue diciendo «No consta» en E2-15. `qwen3:4b` rechaza bien las dos incluso con el prompt base, y con el nuestro además propone la alternativa. **El fallo es del modelo**, como sugerían; nuestro prompt aporta cuando el modelo es capaz | Nuevo [§3.4 en `arquitectura_rag.md`](arquitectura_rag.md#34-repetición-con-el-prompt-de-la-arquitectura-elegida) con 12 ejecuciones (2 prompts × 2 modelos), código en [`rag/experimento_revision_e1.py`](../rag/experimento_revision_e1.py) y salida en [`evals/resultados/revision_e1_abstencion.jsonl`](../evals/resultados/revision_e1_abstencion.jsonl). [ADR-003](adr/ADR-003.md): riesgo comprobado y criterio de revisión activado (medir un modelo mayor en el servidor con GPU) |
+
+**Resultado:** los tres comentarios eran útiles. Dos de ellos han cambiado documentos (ADR-002 y ADR-003) y uno nos ha llevado a medir la arquitectura real en vez de la del ejercicio.
+
+**Cierre del equipo 1** (issue cerrada el 10/12/2026): «Respuesta muy completa, y el experimento contesta la pregunta mejor que cualquier opinión. Nos sirve también a nosotros: en DevAssist usamos granite4:micro y tenemos el mismo patrón de citas fallidas y abstenciones indebidas, así que tomamos nota de vuestra comparación con qwen3:4b y de lo de OLLAMA_CONTEXT_LENGTH».
