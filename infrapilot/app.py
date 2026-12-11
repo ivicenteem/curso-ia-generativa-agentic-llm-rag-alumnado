@@ -13,8 +13,8 @@ import entorno  # noqa: F401
 from agente.asistente import responder
 from comun import llm
 
-st.set_page_config(page_title="Asistente <reto>", page_icon="🤖")
-st.title("Asistente <reto>")
+st.set_page_config(page_title="InfraPilot", page_icon="🤖")
+st.title("InfraPilot")
 st.caption("Atlántica Logística · respuestas generadas por IA con modelos locales: revisa las fuentes antes de actuar.")
 
 with st.sidebar:
