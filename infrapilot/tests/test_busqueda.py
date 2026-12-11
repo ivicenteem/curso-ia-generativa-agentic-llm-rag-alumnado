@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 import rag.busqueda as busqueda
+import rag.indice as indice
 from comun import llm
 
 ARCHIVO_PREGUNTAS = Path(__file__).resolve().parents[1] / "evals" / "preguntas_recuperacion.jsonl"
@@ -61,3 +62,30 @@ def test_no_recalcula_embeddings_de_fragmentos_ya_indexados(tmp_path: Path, monk
 
     monkeypatch.setattr(llm, "embeddings", embeddings_no_esperados)
     busqueda._indexar(coleccion, trozos)
+
+
+def test_indice_usa_busqueda_semantica_y_conserva_formatos(monkeypatch: pytest.MonkeyPatch):
+    llamadas = []
+    resultado = {
+        "fuente": "08_procedimiento_gestion_cambios.md",
+        "seccion": "2. Comité de Cambios",
+        "referencia": "08_procedimiento_gestion_cambios.md › 2. Comité de Cambios",
+        "puntuacion": 0.9,
+        "texto": "El CAB se reúne los jueves a las 10:00.",
+    }
+
+    def buscar_falso(consulta: str, k: int = 3) -> list[dict]:
+        llamadas.append((consulta, k))
+        return [resultado]
+
+    monkeypatch.setattr(busqueda, "buscar", buscar_falso)
+
+    assert indice.buscar("¿Cuándo se reúne el Comité de Cambios?", k=5) == [resultado]
+    assert indice.contexto("¿Cuándo se reúne el Comité de Cambios?", k=5) == (
+        "[1] 08_procedimiento_gestion_cambios.md › 2. Comité de Cambios\n"
+        "El CAB se reúne los jueves a las 10:00."
+    )
+    assert llamadas == [
+        ("¿Cuándo se reúne el Comité de Cambios?", 5),
+        ("¿Cuándo se reúne el Comité de Cambios?", 5),
+    ]
