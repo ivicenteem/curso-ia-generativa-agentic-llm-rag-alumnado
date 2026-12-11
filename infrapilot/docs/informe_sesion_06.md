@@ -90,5 +90,5 @@ Ninguno cambia:
 
 Pendiente:
 
-1. **Resolver R-09**, que toca un riesgo real: sacar datos de un cliente a una IA externa. Hay dos opciones: k = 5, o pasar esa regla al núcleo fijo del ADR-002.
+1. ~~**Resolver R-09**~~: resuelto con la regla de IA externa en el núcleo fijo del ADR-002 (Iñaki). Ver [`comparativa_busqueda.md` §6](comparativa_busqueda.md#6-resolución-de-r-09).
 2. **Repetir la comparativa** con más preguntas de identificadores, que es donde la híbrida podría ganar.
