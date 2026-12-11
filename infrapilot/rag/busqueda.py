@@ -1,4 +1,4 @@
-"""Búsqueda híbrida BM25 + Chroma para las fuentes de InfraPilot."""
+"""Búsqueda semántica y léxica configurable sobre Chroma para InfraPilot."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from comun.documentos import CARPETA_DOCUMENTOS, Trozo, cargar_trozos
 
 CHROMA_PATH = entorno.RAIZ_PROYECTO / "indices" / "chroma"
 NOMBRE_COLECCION = "infrapilot"
-ESTRATEGIA = "hibrida"
+ESTRATEGIA = "semantica"
 RRF_K = 60
 CANDIDATOS = 20
 TAMANO_LOTE = 64
@@ -23,13 +23,16 @@ FUENTES = (
     "02_politica_seguridad_informacion.md",
     "03_politica_uso_ia.md",
     "06_politica_infraestructura_cloud.md",
-    "07_catalogo_modulos_terraform.md",
     "08_procedimiento_gestion_cambios.md",
     "10_procedimiento_incidencias.md",
 )
-FILTRO_POLITICA_Y_CATALOGO = (
-    "06_politica_infraestructura_cloud.md",
-    "07_catalogo_modulos_terraform.md",
+FILTRO_SEGURIDAD_E_IA = (
+    "02_politica_seguridad_informacion.md",
+    "03_politica_uso_ia.md",
+)
+FILTRO_OPERACIONES = (
+    "08_procedimiento_gestion_cambios.md",
+    "10_procedimiento_incidencias.md",
 )
 FILTRO_NORMATIVA = (
     "02_politica_seguridad_informacion.md",
@@ -162,11 +165,14 @@ def buscar(
         return []
     if ESTRATEGIA not in {"bm25", "semantica", "hibrida"}:
         raise ValueError(f"Estrategia de búsqueda no reconocida: {ESTRATEGIA}")
+    documentos_activos = [fuente for fuente in FUENTES if documentos is None or fuente in documentos]
+    if not documentos_activos:
+        return []
 
     trozos = _cargar_trozos_infrapilot()
     coleccion = _crear_coleccion()
     _indexar(coleccion, trozos)
-    registros = _obtener_registros(coleccion, documentos)
+    registros = _obtener_registros(coleccion, documentos_activos)
     if not registros:
         return []
 
@@ -181,8 +187,7 @@ def buscar(
             "n_results": limite,
             "include": ["distances"],
         }
-        if documentos is not None:
-            opciones["where"] = {"documento": {"$in": documentos}}
+        opciones["where"] = {"documento": {"$in": documentos_activos}}
         resultado = coleccion.query(**opciones)
         ranking_semantico = resultado["ids"][0]
         puntuaciones_semanticas = {

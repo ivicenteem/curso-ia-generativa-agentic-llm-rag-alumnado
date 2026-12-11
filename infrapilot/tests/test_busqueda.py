@@ -11,7 +11,7 @@ import rag.busqueda as busqueda
 from comun import llm
 
 ARCHIVO_PREGUNTAS = Path(__file__).resolve().parents[1] / "evals" / "preguntas_recuperacion.jsonl"
-IDS_PRUEBA_HUMO = {"R-02", "R-03", "R-04"}
+IDS_PRUEBA_HUMO = {"R-01", "R-02", "R-03"}
 
 
 @pytest.fixture
@@ -38,16 +38,16 @@ def test_preguntas_de_evaluacion_recuperan_su_fuente():
 
 @pytest.mark.usefixtures("chroma_temporal")
 def test_filtro_restringe_los_resultados_a_los_documentos_pedidos():
-    permitidos = set(busqueda.FILTRO_POLITICA_Y_CATALOGO)
+    permitidos = set(busqueda.FILTRO_OPERACIONES)
     resultados = busqueda.buscar(
-        "¿Qué versión y coste tiene postgres_gestionado?",
-        k=10,
+        "¿Cuándo se reúne el Comité de Cambios?",
+        k=3,
         documentos=list(permitidos),
     )
 
     assert resultados
     assert {resultado["fuente"] for resultado in resultados} <= permitidos
-    assert "07_catalogo_modulos_terraform.md" in {resultado["fuente"] for resultado in resultados}
+    assert "08_procedimiento_gestion_cambios.md" in {resultado["fuente"] for resultado in resultados}
 
 
 def test_no_recalcula_embeddings_de_fragmentos_ya_indexados(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
