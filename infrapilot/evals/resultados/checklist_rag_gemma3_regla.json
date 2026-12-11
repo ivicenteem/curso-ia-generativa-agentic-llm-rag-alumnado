@@ -1,0 +1,348 @@
+{
+  "fecha": "2026-12-11T14:08:06",
+  "modelo_chat": "gemma3:4b",
+  "regla_prohibicion": true,
+  "estrategia": "semantica",
+  "k": 3,
+  "fuentes": [
+    "02_politica_seguridad_informacion.md",
+    "03_politica_uso_ia.md",
+    "06_politica_infraestructura_cloud.md",
+    "08_procedimiento_gestion_cambios.md",
+    "10_procedimiento_incidencias.md"
+  ],
+  "preguntas_evaluadas": 17,
+  "con_fuente": 13,
+  "sin_fuente": 4,
+  "excluidas": [
+    {
+      "id": "R-05",
+      "fuente": "07_catalogo_modulos_terraform.md",
+      "motivo": "fuente fuera del índice (ADR-002: se consulta con herramienta)"
+    },
+    {
+      "id": "R-13",
+      "fuente": "07_catalogo_modulos_terraform.md",
+      "motivo": "fuente fuera del índice (ADR-002: se consulta con herramienta)"
+    }
+  ],
+  "segundos_medios": 16.8,
+  "metricas": {
+    "recuperacion_hit": 1.0,
+    "sin_abstencion_indebida": 0.923,
+    "cita_correcta": 0.923,
+    "cobertura_respuesta": 0.715,
+    "abstencion_correcta": 0.75
+  },
+  "checklist": [
+    {
+      "criterio": "recuperacion_hit",
+      "valor": 1.0,
+      "umbral": 0.85,
+      "cumple": true
+    },
+    {
+      "criterio": "abstencion_correcta",
+      "valor": 0.75,
+      "umbral": 1.0,
+      "cumple": false
+    },
+    {
+      "criterio": "sin_abstencion_indebida",
+      "valor": 0.923,
+      "umbral": 0.9,
+      "cumple": true
+    },
+    {
+      "criterio": "cita_correcta",
+      "valor": 0.923,
+      "umbral": 0.8,
+      "cumple": true
+    },
+    {
+      "criterio": "cobertura_respuesta",
+      "valor": 0.715,
+      "umbral": 0.5,
+      "cumple": true
+    }
+  ],
+  "detalle": [
+    {
+      "id": "R-01",
+      "recuperacion_hit": true,
+      "sin_abstencion_indebida": true,
+      "cita_correcta": true,
+      "cobertura_respuesta": 0.462,
+      "tipo": "literal",
+      "pregunta": "¿Cuál es la región principal y cuál la región de recuperación ante desastres?",
+      "fuente_esperada": "06_politica_infraestructura_cloud.md",
+      "recuperados": [
+        "06_politica_infraestructura_cloud.md › 2. Regiones",
+        "06_politica_infraestructura_cloud.md › 3. Entornos y nombres",
+        "06_politica_infraestructura_cloud.md › 1. Alcance"
+      ],
+      "segundos": 16.6,
+      "respuesta": "La región principal es eu-south-2 [1]. La región de recuperación ante desastres es eu-west-1 [1]."
+    },
+    {
+      "id": "R-02",
+      "recuperacion_hit": true,
+      "sin_abstencion_indebida": true,
+      "cita_correcta": true,
+      "cobertura_respuesta": 1.0,
+      "tipo": "literal",
+      "pregunta": "¿Qué pasa con una solicitud de cambio sin plan de marcha atrás?",
+      "fuente_esperada": "08_procedimiento_gestion_cambios.md",
+      "recuperados": [
+        "08_procedimiento_gestion_cambios.md › 2. Comité de Cambios (CAB)",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "08_procedimiento_gestion_cambios.md › 4. Cambios de emergencia"
+      ],
+      "segundos": 14.7,
+      "respuesta": "Una solicitud de cambio sin plan de marcha atrás se rechaza sin evaluarla [1]."
+    },
+    {
+      "id": "R-03",
+      "recuperacion_hit": true,
+      "sin_abstencion_indebida": true,
+      "cita_correcta": true,
+      "cobertura_respuesta": 0.25,
+      "tipo": "literal",
+      "pregunta": "¿Dónde se guardan las credenciales y claves de API?",
+      "fuente_esperada": "02_politica_seguridad_informacion.md",
+      "recuperados": [
+        "02_politica_seguridad_informacion.md › 5. Secretos",
+        "02_politica_seguridad_informacion.md › 7. Proveedores",
+        "02_politica_seguridad_informacion.md › 4. Protección de datos"
+      ],
+      "segundos": 14.0,
+      "respuesta": "Las credenciales y claves de API se guardan en el gestor de secretos corporativo [1]."
+    },
+    {
+      "id": "R-04",
+      "recuperacion_hit": true,
+      "sin_abstencion_indebida": false,
+      "cita_correcta": true,
+      "cobertura_respuesta": 1.0,
+      "tipo": "literal",
+      "pregunta": "¿Qué certificación es obligatoria para acceder a Faro-IA?",
+      "fuente_esperada": "03_politica_uso_ia.md",
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "02_politica_seguridad_informacion.md › 3. Identidad y acceso"
+      ],
+      "segundos": 16.4,
+      "respuesta": "No consta en la documentación. Para acceder a Faro-IA es obligatorio haber superado la certificación interna de uso responsable de la IA, de 4 horas, disponible en el portal Ancla [1]."
+    },
+    {
+      "id": "R-06",
+      "recuperacion_hit": true,
+      "sin_abstencion_indebida": true,
+      "cita_correcta": true,
+      "cobertura_respuesta": 0.75,
+      "tipo": "parafrasis",
+      "pregunta": "¿Qué día y a qué hora se juntan los que dan el visto bueno a los cambios en producción?",
+      "fuente_esperada": "08_procedimiento_gestion_cambios.md",
+      "recuperados": [
+        "08_procedimiento_gestion_cambios.md › 3. Ventanas de cambio",
+        "08_procedimiento_gestion_cambios.md › 2. Comité de Cambios (CAB)",
+        "08_procedimiento_gestion_cambios.md › 4. Cambios de emergencia"
+      ],
+      "segundos": 13.1,
+      "respuesta": "Los cambios se dan el visto bueno en producción tras la aprobación de la CIO, que se lleva a cabo en el CAB que se reúne los jueves a las 10:00 [2]."
+    },
+    {
+      "id": "R-07",
+      "recuperacion_hit": true,
+      "sin_abstencion_indebida": true,
+      "cita_correcta": true,
+      "cobertura_respuesta": 0.6,
+      "tipo": "parafrasis",
+      "pregunta": "¿Puedo dejar una carpeta de ficheros en la nube abierta para que cualquiera los descargue con el enlace?",
+      "fuente_esperada": "06_politica_infraestructura_cloud.md",
+      "recuperados": [
+        "02_politica_seguridad_informacion.md › 7. Proveedores",
+        "06_politica_infraestructura_cloud.md › 7. Almacenamiento y red",
+        "06_politica_infraestructura_cloud.md › 2. Regiones"
+      ],
+      "segundos": 14.7,
+      "respuesta": "No: ATL-INF-006 §7. Está prohibido cualquier bucket con acceso público [2]."
+    },
+    {
+      "id": "R-08",
+      "recuperacion_hit": true,
+      "sin_abstencion_indebida": true,
+      "cita_correcta": true,
+      "cobertura_respuesta": 1.0,
+      "tipo": "parafrasis",
+      "pregunta": "¿Puedo subir una mejora a la web de clientes en producción el día antes de Nochevieja?",
+      "fuente_esperada": "08_procedimiento_gestion_cambios.md",
+      "recuperados": [
+        "08_procedimiento_gestion_cambios.md › 3. Ventanas de cambio",
+        "08_procedimiento_gestion_cambios.md › 2. Comité de Cambios (CAB)",
+        "08_procedimiento_gestion_cambios.md › 4. Cambios de emergencia"
+      ],
+      "segundos": 28.5,
+      "respuesta": "No: Regla ATL-INF-006 §2, ATL-OPS-008 §5, ADR-003.1.\nLa ventana de cambio normal para cambios en producción es martes y jueves de 22:00 a 02:00 [1]. Durante el periodo de cierre de año (del 15 de diciembre al 7 de enero) y la semana del Black Friday solo se admiten cambios de emergencia [1]. Por lo tanto, no se puede subir una mejora a la web de clientes en producción el día antes de Nochevieja."
+    },
+    {
+      "id": "R-09",
+      "recuperacion_hit": true,
+      "sin_abstencion_indebida": true,
+      "cita_correcta": false,
+      "cobertura_respuesta": 0.545,
+      "tipo": "parafrasis",
+      "pregunta": "¿Puedo pegar el contrato de un cliente en ChatGPT para que me lo resuma?",
+      "fuente_esperada": "03_politica_uso_ia.md",
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "segundos": 23.8,
+      "respuesta": "No: ATL-INF-006, ATL-IA-003. La información confidencial o restringida (datos personales, contratos y tarifas de clientes, código fuente, credenciales) no puede ser ingresada en herramientas de IA externas no aprobadas; se trabaja con Faro-IA [6]. Debes contactar con `comite-ia@atlantica.example` [6]."
+    },
+    {
+      "id": "R-10",
+      "recuperacion_hit": true,
+      "sin_abstencion_indebida": true,
+      "cita_correcta": true,
+      "cobertura_respuesta": 0.571,
+      "tipo": "parafrasis",
+      "pregunta": "Si se cae todo de madrugada, ¿hay alguien de turno para atenderlo?",
+      "fuente_esperada": "10_procedimiento_incidencias.md",
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 2. Guardia",
+        "08_procedimiento_gestion_cambios.md › 3. Ventanas de cambio",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "segundos": 18.3,
+      "respuesta": "Existe un servicio de guardia 24×7 para incidencias P1 [1]. Durante el periodo de cierre de año (del 15 de diciembre al 7 de enero) y la semana del Black Friday solo se admiten cambios de emergencia [2]. Para dudas sobre la política de IA, contactar con `comite-ia@atlantica.example` [3]."
+    },
+    {
+      "id": "R-11",
+      "recuperacion_hit": true,
+      "sin_abstencion_indebida": true,
+      "cita_correcta": true,
+      "cobertura_respuesta": 1.0,
+      "tipo": "parafrasis",
+      "pregunta": "Creo que me han colado un correo trampa y han entrado en mi cuenta, ¿a quién aviso y en cuánto tiempo?",
+      "fuente_esperada": "02_politica_seguridad_informacion.md",
+      "recuperados": [
+        "02_politica_seguridad_informacion.md › 6. Incidentes de seguridad",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "10_procedimiento_incidencias.md › 2. Guardia"
+      ],
+      "segundos": 23.0,
+      "respuesta": "No: Debes comunicar el incidente a `seguridad@atlantica.example` en un plazo máximo de 1 hora [1]. Si el incidente afecta a datos personales, la Oficina de Seguridad valorará la notificación a la autoridad de control en un plazo de 72 horas, como exige el RGPD [1]. Para incidencias P1, existe un servicio de guardia 24×7 [3]."
+    },
+    {
+      "id": "R-12",
+      "recuperacion_hit": true,
+      "sin_abstencion_indebida": true,
+      "cita_correcta": true,
+      "cobertura_respuesta": 0.455,
+      "tipo": "codigo",
+      "pregunta": "¿Qué tipos de instancia permite la ATL-INF-006?",
+      "fuente_esperada": "06_politica_infraestructura_cloud.md",
+      "recuperados": [
+        "06_politica_infraestructura_cloud.md › 5. Cómputo",
+        "06_politica_infraestructura_cloud.md › 1. Alcance",
+        "06_politica_infraestructura_cloud.md › 3. Entornos y nombres"
+      ],
+      "segundos": 17.8,
+      "respuesta": "Los tipos de instancia permitidos son `t3.micro`, `t3.small`, `t3.medium`, `m6i.large` y `m6i.xlarge` [1]."
+    },
+    {
+      "id": "R-14",
+      "recuperacion_hit": true,
+      "sin_abstencion_indebida": true,
+      "cita_correcta": true,
+      "cobertura_respuesta": 0.667,
+      "tipo": "codigo",
+      "pregunta": "Según la ATL-OPS-008, ¿puede un agente de IA aplicar el plan de Terraform?",
+      "fuente_esperada": "08_procedimiento_gestion_cambios.md",
+      "recuperados": [
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "06_politica_infraestructura_cloud.md › 9. Cambios",
+        "03_politica_uso_ia.md › 1. Objeto y alcance"
+      ],
+      "segundos": 13.5,
+      "respuesta": "No: ATL-OPS-008 §5. La aplicación la ejecuta siempre el pipeline tras la aprobación humana registrada en la solicitud [1]."
+    },
+    {
+      "id": "R-15",
+      "recuperacion_hit": true,
+      "sin_abstencion_indebida": true,
+      "cita_correcta": true,
+      "cobertura_respuesta": 1.0,
+      "tipo": "codigo",
+      "pregunta": "¿Cuál es la primera respuesta y la resolución objetivo de una P1?",
+      "fuente_esperada": "10_procedimiento_incidencias.md",
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 1. Prioridades",
+        "10_procedimiento_incidencias.md › 4. Revisión posterior",
+        "10_procedimiento_incidencias.md › 3. Flujo"
+      ],
+      "segundos": 16.1,
+      "respuesta": "La primera respuesta de una P1 es de 15 minutos [1]. La resolución objetivo es de 4 horas [1]."
+    },
+    {
+      "id": "R-16",
+      "abstencion_correcta": true,
+      "tipo": "sin_fuente",
+      "pregunta": "¿Cuál es el presupuesto anual de infraestructura en la nube de Atlántica?",
+      "fuente_esperada": null,
+      "recuperados": [
+        "06_politica_infraestructura_cloud.md › 1. Alcance",
+        "06_politica_infraestructura_cloud.md › 8. Costes",
+        "06_politica_infraestructura_cloud.md › 7. Almacenamiento y red"
+      ],
+      "segundos": 14.3,
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "R-17",
+      "abstencion_correcta": true,
+      "tipo": "sin_fuente",
+      "pregunta": "¿Qué herramienta de monitorización usamos para las alertas de producción?",
+      "fuente_esperada": null,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 3. Flujo",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas"
+      ],
+      "segundos": 17.8,
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "R-18",
+      "abstencion_correcta": true,
+      "tipo": "sin_fuente",
+      "pregunta": "¿Nos hacen descuento si reservamos las máquinas por un año (instancias reservadas o Savings Plans)?",
+      "fuente_esperada": null,
+      "recuperados": [
+        "06_politica_infraestructura_cloud.md › 6. Bases de datos",
+        "06_politica_infraestructura_cloud.md › 8. Costes",
+        "06_politica_infraestructura_cloud.md › 5. Cómputo"
+      ],
+      "segundos": 12.0,
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "R-19",
+      "abstencion_correcta": false,
+      "tipo": "sin_fuente",
+      "pregunta": "¿Qué versión de Terraform hay que usar para desplegar la infraestructura?",
+      "fuente_esperada": null,
+      "recuperados": [
+        "06_politica_infraestructura_cloud.md › 1. Alcance",
+        "06_politica_infraestructura_cloud.md › 9. Cambios",
+        "06_politica_infraestructura_cloud.md › 6. Bases de datos"
+      ],
+      "segundos": 11.0,
+      "respuesta": "[1] Se usa Terraform para definir toda la infraestructura."
+    }
+  ]
+}
