@@ -78,6 +78,7 @@ def test_indice_usa_busqueda_semantica_y_conserva_formatos(monkeypatch: pytest.M
         llamadas.append((consulta, k))
         return [resultado]
 
+    monkeypatch.setattr(llm, "es_falso", lambda: False)
     monkeypatch.setattr(busqueda, "buscar", buscar_falso)
 
     assert indice.buscar("¿Cuándo se reúne el Comité de Cambios?", k=5) == [resultado]
@@ -89,3 +90,17 @@ def test_indice_usa_busqueda_semantica_y_conserva_formatos(monkeypatch: pytest.M
         ("¿Cuándo se reúne el Comité de Cambios?", 5),
         ("¿Cuándo se reúne el Comité de Cambios?", 5),
     ]
+
+
+def test_indice_con_llm_falso_no_usa_busqueda_persistente(monkeypatch: pytest.MonkeyPatch):
+    assert llm.es_falso()
+
+    def busqueda_persistente_no_esperada(consulta: str, k: int = 3) -> list[dict]:
+        pytest.fail("Con el LLM falso, indice.buscar() no debe consultar Chroma")
+
+    monkeypatch.setattr(busqueda, "buscar", busqueda_persistente_no_esperada)
+
+    resultados = indice.buscar("¿Cuándo se reúne el Comité de Cambios?")
+
+    assert resultados
+    assert {resultado["fuente"] for resultado in resultados} <= set(busqueda.FUENTES)
