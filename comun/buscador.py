@@ -32,7 +32,8 @@ class BuscadorSemantico:
     def de_documentos(cls, carpeta: Path = CARPETA_DOCUMENTOS, usar_cache: bool = True) -> "BuscadorSemantico":
         trozos = cargar_trozos(carpeta)
         modelo = "llm-falso" if llm.es_falso() else llm.MODELO_EMBEDDINGS
-        huella = hashlib.sha256((modelo + "".join(t.texto for t in trozos)).encode()).hexdigest()[:12]
+        prefijo = "" if llm.es_falso() else llm.prefijo_embeddings("documento")
+        huella = hashlib.sha256((modelo + prefijo + "".join(t.texto for t in trozos)).encode()).hexdigest()[:12]
         cache = CARPETA_CACHE / f"embeddings_{huella}.json" if usar_cache and not llm.es_falso() else None
         return cls(trozos, cache)
 
@@ -41,7 +42,7 @@ class BuscadorSemantico:
         if cache and cache.exists():
             vectores = json.loads(cache.read_text(encoding="utf-8"))
         else:
-            vectores = llm.embeddings([t.texto for t in trozos]) if trozos else []
+            vectores = llm.embeddings([t.texto for t in trozos], tipo="documento") if trozos else []
             if cache:
                 cache.parent.mkdir(parents=True, exist_ok=True)
                 cache.write_text(json.dumps(vectores), encoding="utf-8")
@@ -53,7 +54,7 @@ class BuscadorSemantico:
     def buscar(self, consulta: str, k: int = 4) -> list[tuple[Trozo, float]]:
         if not self.trozos:
             return []
-        vector = np.array(llm.embeddings(consulta)[0], dtype=float)
+        vector = np.array(llm.embeddings(consulta, tipo="consulta")[0], dtype=float)
         vector /= np.linalg.norm(vector) or 1.0
         puntuaciones = self.matriz @ vector
         orden = np.argsort(-puntuaciones)[:k]

@@ -179,14 +179,32 @@ def estructurado(
     raise ValueError(f"El modelo no devolvió un JSON válido tras {reintentos + 1} intentos: {ultimo_error}")
 
 
-def embeddings(textos: str | Iterable[str], modelo: str | None = None, lote: int = 32) -> list[list[float]]:
-    """Devuelve un vector por texto. Procesa por lotes para no saturar el servidor."""
+def prefijo_embeddings(tipo: str | None, modelo: str | None = None) -> str:
+    """Prefijo de tarea que exigen algunos modelos de embeddings.
+
+    Los modelos nomic-embed-text se entrenaron con ``search_query: `` para las consultas y
+    ``search_document: `` para los documentos; sin ellos la búsqueda pierde precisión.
+    ``tipo`` es "consulta", "documento" o None (sin prefijo). Otros modelos no llevan prefijo.
+    """
+    if tipo is None or "nomic" not in (modelo or MODELO_EMBEDDINGS).lower():
+        return ""
+    return {"consulta": "search_query: ", "documento": "search_document: "}[tipo]
+
+
+def embeddings(textos: str | Iterable[str], modelo: str | None = None, lote: int = 32,
+               tipo: str | None = None) -> list[list[float]]:
+    """Devuelve un vector por texto. Procesa por lotes para no saturar el servidor.
+
+    ``tipo`` ("consulta" o "documento") añade el prefijo de tarea si el modelo lo necesita.
+    """
     if isinstance(textos, str):
         textos = [textos]
     textos = list(textos)
     if _falso is not None:
         return [_falso.vector(t) for t in textos]
     modelo = modelo or MODELO_EMBEDDINGS
+    prefijo = prefijo_embeddings(tipo, modelo)
+    textos = [prefijo + t for t in textos]
     vectores: list[list[float]] = []
     for i in range(0, len(textos), lote):
         respuesta = cliente().embeddings.create(model=modelo, input=textos[i : i + lote])
