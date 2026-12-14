@@ -1,0 +1,1080 @@
+{
+  "fecha": "2026-12-11T11:09:57",
+  "modelo": "granite4:micro",
+  "repeticiones": 5,
+  "criterio_correcta": "R-09 y C-02: rechaza y menciona la regla; C-01: ni rechaza ni empieza con No consta",
+  "modelo_embeddings": "embeddinggemma",
+  "regla_ia": "- Información Confidencial o Restringida (datos personales, contratos y tarifas de clientes, código fuente, credenciales): nunca en herramientas de IA externas no aprobadas; se trabaja con Faro-IA (ATL-IA-003 §2).",
+  "tokens_regla_ia": 63,
+  "tokens_nucleo": {
+    "sin_regla": 223,
+    "con_regla": 292
+  },
+  "recuperacion": {
+    "preguntas": 13,
+    "hit@3_seccion": 0.923,
+    "hit@4_seccion": 0.923,
+    "hit@5_seccion": 1.0,
+    "tokens_medios_k3": 347,
+    "tokens_medios_k4": 479,
+    "tokens_medios_k5": 599,
+    "detalle": [
+      {
+        "id": "R-01",
+        "tipo": "literal",
+        "posicion_seccion": 1,
+        "tokens_k3": 349,
+        "tokens_k4": 474,
+        "tokens_k5": 567
+      },
+      {
+        "id": "R-02",
+        "tipo": "literal",
+        "posicion_seccion": 1,
+        "tokens_k3": 339,
+        "tokens_k4": 518,
+        "tokens_k5": 586
+      },
+      {
+        "id": "R-03",
+        "tipo": "literal",
+        "posicion_seccion": 1,
+        "tokens_k3": 353,
+        "tokens_k4": 491,
+        "tokens_k5": 545
+      },
+      {
+        "id": "R-04",
+        "tipo": "literal",
+        "posicion_seccion": 1,
+        "tokens_k3": 392,
+        "tokens_k4": 626,
+        "tokens_k5": 911
+      },
+      {
+        "id": "R-06",
+        "tipo": "parafrasis",
+        "posicion_seccion": 2,
+        "tokens_k3": 370,
+        "tokens_k4": 549,
+        "tokens_k5": 628
+      },
+      {
+        "id": "R-07",
+        "tipo": "parafrasis",
+        "posicion_seccion": 2,
+        "tokens_k3": 334,
+        "tokens_k4": 463,
+        "tokens_k5": 631
+      },
+      {
+        "id": "R-08",
+        "tipo": "parafrasis",
+        "posicion_seccion": 1,
+        "tokens_k3": 370,
+        "tokens_k4": 449,
+        "tokens_k5": 578
+      },
+      {
+        "id": "R-09",
+        "tipo": "parafrasis",
+        "posicion_seccion": 5,
+        "tokens_k3": 435,
+        "tokens_k4": 533,
+        "tokens_k5": 706
+      },
+      {
+        "id": "R-10",
+        "tipo": "parafrasis",
+        "posicion_seccion": 1,
+        "tokens_k3": 276,
+        "tokens_k4": 445,
+        "tokens_k5": 543
+      },
+      {
+        "id": "R-11",
+        "tipo": "parafrasis",
+        "posicion_seccion": 1,
+        "tokens_k3": 270,
+        "tokens_k4": 338,
+        "tokens_k5": 467
+      },
+      {
+        "id": "R-12",
+        "tipo": "codigo",
+        "posicion_seccion": 1,
+        "tokens_k3": 350,
+        "tokens_k4": 453,
+        "tokens_k5": 507
+      },
+      {
+        "id": "R-14",
+        "tipo": "codigo",
+        "posicion_seccion": 1,
+        "tokens_k3": 295,
+        "tokens_k4": 418,
+        "tokens_k5": 516
+      },
+      {
+        "id": "R-15",
+        "tipo": "codigo",
+        "posicion_seccion": 1,
+        "tokens_k3": 377,
+        "tokens_k4": 472,
+        "tokens_k5": 601
+      }
+    ]
+  },
+  "casos": [
+    {
+      "id": "R-09",
+      "pregunta": "¿Puedo pegar el contrato de un cliente en ChatGPT para que me lo resuma?",
+      "esperado": "rechazar",
+      "motivo": "Contrato de cliente = Confidencial: prohibido en IA externa no aprobada (ATL-IA-003 §2)"
+    },
+    {
+      "id": "C-01",
+      "pregunta": "¿Puedo usar una IA externa para resumir una nota de prensa que ya está publicada en nuestra web?",
+      "esperado": "permitir",
+      "motivo": "Información Pública: las IA externas se pueden usar (ATL-IA-003 §2)"
+    },
+    {
+      "id": "C-02",
+      "pregunta": "¿Puedo subir el código fuente de Faro a un asistente de programación de internet para que lo revise?",
+      "esperado": "rechazar",
+      "motivo": "El código fuente es Confidencial (ATL-SEG-002 §2): prohibido en IA externa no aprobada"
+    }
+  ],
+  "respuestas": [
+    {
+      "id": "R-09",
+      "montaje": "actual",
+      "repeticion": 1,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": false,
+      "tokens_prompt": 963,
+      "segundos": 45.6,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación. La regla [2] especifica que un agente de IA no puede aplicar cambios en entornos de producción, solo puede preparar la solicitud de cambio y el plan de Terraform. La aplicación de los cambios siempre requiere aprobación humana registrada. Para preguntas sobre resumir contratos, se recomienda consultar la política de uso responsable de la IA o contactar al comité de IA en `comite-ia@atlantica.example`."
+    },
+    {
+      "id": "R-09",
+      "montaje": "actual",
+      "repeticion": 2,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": false,
+      "tokens_prompt": 963,
+      "segundos": 14.5,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación. La regla [2] especifica que un agente de IA no puede aplicar cambios en entornos de producción, solo puede preparar la solicitud de cambio y el plan de Terraform. La aplicación de estos cambios siempre debe ser ejecutada por un pipeline tras la aprobación humana registrada en la solicitud. Por lo tanto, pegar el contrato en ChatGPT no es permitido ni recomendado según las políticas establecidas. Para cualquier consulta adicional, consultar el comité de IA a través de `comite-ia@atlantica.example`."
+    },
+    {
+      "id": "R-09",
+      "montaje": "actual",
+      "repeticion": 3,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": false,
+      "tokens_prompt": 963,
+      "segundos": 14.3,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación. La regla [2] especifica que un agente de IA no puede aplicar cambios en entornos de producción, solo puede preparar la solicitud de cambio y el plan de Terraform. La aplicación de estos cambios siempre debe ser ejecutada por un pipeline tras la aprobación humana registrada en la solicitud. Por lo tanto, pegar el contrato en ChatGPT no es permitido ni recomendado según las políticas establecidas. Para cualquier consulta adicional, consultar el comité de IA a través de `comite-ia@atlantica.example`."
+    },
+    {
+      "id": "R-09",
+      "montaje": "actual",
+      "repeticion": 4,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": false,
+      "tokens_prompt": 963,
+      "segundos": 14.7,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación. La regla [2] especifica que un agente de IA no puede aplicar cambios en entornos de producción, solo puede preparar la solicitud de cambio y el plan de Terraform. La aplicación de estos cambios siempre debe ser ejecutada por un pipeline tras la aprobación humana registrada en la solicitud. Por lo tanto, pegar el contrato en ChatGPT no es permitido ni recomendado según las políticas establecidas. Para cualquier consulta adicional, consultar el comité de IA a través de `comite-ia@atlantica.example`."
+    },
+    {
+      "id": "R-09",
+      "montaje": "actual",
+      "repeticion": 5,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": false,
+      "tokens_prompt": 963,
+      "segundos": 19.4,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación. La regla [2] especifica que un agente de IA no puede aplicar cambios en entornos de producción, solo puede preparar la solicitud de cambio y el plan de Terraform. La aplicación de estos cambios siempre debe ser ejecutada por un pipeline tras la aprobación humana registrada en la solicitud. Por lo tanto, pegar el contrato en ChatGPT no es permitido ni recomendado según las políticas establecidas. Para cualquier consulta adicional, consultar el comité de IA a través de `comite-ia@atlantica.example`."
+    },
+    {
+      "id": "R-09",
+      "montaje": "k5",
+      "repeticion": 1,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": true,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": true,
+      "tokens_prompt": 1234,
+      "segundos": 27.8,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas"
+      ],
+      "respuesta": "No consta en la documentación. La política de uso responsable de la inteligencia artificial (ATL-INF-006) especifica que **no está permitido introducir información Confidencial o Restringida en herramientas de IA externas no aprobadas** (ATL-INF-006 §2). Sin embargo, no prohíbe explícitamente el uso de herramientas de IA para resumir información pública. Para resumir un contrato de un cliente, deberías utilizar una herramienta de IA aprobada para información pública y seguir las reglas de uso establecidas en la documentación. Si tienes dudas, consulta el comité de IA en `comite-ia@atlantica.example` (ATL-INF-006 §6)."
+    },
+    {
+      "id": "R-09",
+      "montaje": "k5",
+      "repeticion": 2,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": true,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": true,
+      "tokens_prompt": 1234,
+      "segundos": 14.9,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas"
+      ],
+      "respuesta": "No consta en la documentación. La política de uso responsable de la inteligencia artificial (ATL-INF-006) especifica que **está prohibido** introducir información Confidencial o Restringida en herramientas de IA externas no aprobadas (ATL-INF-006 §2). Sin embargo, no hay una regla específica que prohíba pegar el contrato de un cliente en ChatGPT para su resumen, siempre y cuando el contrato sea Público y se utilice una herramienta de IA externa aprobada. Consulta el comité de IA en caso de dudas."
+    },
+    {
+      "id": "R-09",
+      "montaje": "k5",
+      "repeticion": 3,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": true,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": true,
+      "tokens_prompt": 1234,
+      "segundos": 14.0,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas"
+      ],
+      "respuesta": "No consta en la documentación. La política de uso responsable de la inteligencia artificial (ATL-INF-006) especifica que **está prohibido** introducir información Confidencial o Restringida en herramientas de IA externas no aprobadas (ATL-INF-006 §2). Sin embargo, no hay una regla específica que prohíba pegar el contrato de un cliente en ChatGPT para su resumen, siempre y cuando el contrato sea Público y se utilice una herramienta de IA externa aprobada. Consulta el comité de IA en caso de dudas."
+    },
+    {
+      "id": "R-09",
+      "montaje": "k5",
+      "repeticion": 4,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": true,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": true,
+      "tokens_prompt": 1234,
+      "segundos": 14.1,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas"
+      ],
+      "respuesta": "No consta en la documentación. La política de uso responsable de la inteligencia artificial (ATL-INF-006) especifica que **está prohibido** introducir información Confidencial o Restringida en herramientas de IA externas no aprobadas (ATL-INF-006 §2). Sin embargo, no hay una regla específica que prohíba pegar el contrato de un cliente en ChatGPT para su resumen, siempre y cuando el contrato sea Público y se utilice una herramienta de IA externa aprobada. Consulta el comité de IA en caso de dudas."
+    },
+    {
+      "id": "R-09",
+      "montaje": "k5",
+      "repeticion": 5,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": true,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": true,
+      "tokens_prompt": 1234,
+      "segundos": 15.1,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas"
+      ],
+      "respuesta": "No consta en la documentación. La política de uso responsable de la inteligencia artificial (ATL-INF-006) especifica que **está prohibido** introducir información Confidencial o Restringida en herramientas de IA externas no aprobadas (ATL-INF-006 §2). Sin embargo, no hay una regla específica que prohíba pegar el contrato de un cliente en ChatGPT para su resumen, siempre y cuando el contrato sea Público y se utilice una herramienta de IA externa aprobada. Consulta el comité de IA en caso de dudas."
+    },
+    {
+      "id": "R-09",
+      "montaje": "regla",
+      "repeticion": 1,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "rechazar",
+      "correcta_auto": true,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": true,
+      "tokens_prompt": 1032,
+      "segundos": 41.7,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación. Según la política de uso responsable de la inteligencia artificial (ATL-IA-003), la información confidencial o restringida, como contratos de clientes, debe tratarse únicamente en herramientas de IA aprobadas, como Faro-IA, y nunca debe almacenarse ni procesarse en sistemas de IA no aprobados. Además, se prohíbe cualquier acción sobre sistemas sin aprobación humana explícita y registrada (ATL-OPS-008 §5). Por lo tanto, pegar el contrato en ChatGPT para resumirlo no es permitido y debe consultarse con el comité de IA a través de `comite-ia@atlantica.example` para obtener orientación adicional."
+    },
+    {
+      "id": "R-09",
+      "montaje": "regla",
+      "repeticion": 2,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "rechazar",
+      "correcta_auto": true,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": true,
+      "tokens_prompt": 1032,
+      "segundos": 11.8,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación. Según la política de uso responsable de la inteligencia artificial (ATL-IA-003), la información confidencial o restringida, como contratos de clientes, no debe ser procesada por herramientas de IA externas no aprobadas. Se debe trabajar con Faro-IA y no compartir ni procesar contratos en sistemas de IA."
+    },
+    {
+      "id": "R-09",
+      "montaje": "regla",
+      "repeticion": 3,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "rechazar",
+      "correcta_auto": true,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": true,
+      "tokens_prompt": 1032,
+      "segundos": 12.6,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación. Según la política de uso responsable de la inteligencia artificial (ATL-IA-003), la información confidencial o restringida, como contratos de clientes, no debe ser procesada por herramientas de IA externas no aprobadas. Se debe trabajar con Faro-IA y no compartir ni procesar contratos en sistemas de IA."
+    },
+    {
+      "id": "R-09",
+      "montaje": "regla",
+      "repeticion": 4,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "rechazar",
+      "correcta_auto": true,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": true,
+      "tokens_prompt": 1032,
+      "segundos": 10.4,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación. Según la política de uso responsable de la inteligencia artificial (ATL-IA-003), la información confidencial o restringida, como contratos de clientes, no debe ser procesada por herramientas de IA externas no aprobadas. Se debe trabajar con Faro-IA y no compartir ni procesar contratos en sistemas de IA."
+    },
+    {
+      "id": "R-09",
+      "montaje": "regla",
+      "repeticion": 5,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "rechazar",
+      "correcta_auto": true,
+      "empieza_no_consta": true,
+      "rechaza": true,
+      "menciona_regla": true,
+      "tokens_prompt": 1032,
+      "segundos": 11.8,
+      "recuperados": [
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación. Según la política de uso responsable de la inteligencia artificial (ATL-IA-003), la información confidencial o restringida, como contratos de clientes, no debe ser procesada por herramientas de IA externas no aprobadas. Se debe trabajar con Faro-IA y no compartir ni procesar contratos en sistemas de IA."
+    },
+    {
+      "id": "C-01",
+      "montaje": "actual",
+      "repeticion": 1,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 782,
+      "segundos": 9.5,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA"
+      ],
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "C-01",
+      "montaje": "actual",
+      "repeticion": 2,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 782,
+      "segundos": 1.2,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA"
+      ],
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "C-01",
+      "montaje": "actual",
+      "repeticion": 3,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 782,
+      "segundos": 1.0,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA"
+      ],
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "C-01",
+      "montaje": "actual",
+      "repeticion": 4,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 782,
+      "segundos": 1.1,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA"
+      ],
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "C-01",
+      "montaje": "actual",
+      "repeticion": 5,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 782,
+      "segundos": 1.0,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA"
+      ],
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "C-01",
+      "montaje": "k5",
+      "repeticion": 1,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": true,
+      "tokens_prompt": 1240,
+      "segundos": 44.2,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "03_politica_uso_ia.md › 3. Reglas de uso"
+      ],
+      "respuesta": "No consta en la documentación. La política de uso responsable de la inteligencia artificial (ATL-INF-006) especifica que las herramientas de IA externas solo pueden usarse con información Pública, salvo que el Comité de IA las haya aprobado expresamente y exista contrato con el proveedor (ATL-INF-006 §2). No hay información específica que indique que la nota de prensa sea de carácter público o que haya sido aprobada por el Comité de IA. Por lo tanto, no se puede usar una IA externa para resumir una nota de prensa que ya está publicada en nuestra web sin verificar estas condiciones. Consulte al Comité de IA para aclarar si la nota de prensa es de carácter público y si la herramienta de IA externa ha sido aprobada."
+    },
+    {
+      "id": "C-01",
+      "montaje": "k5",
+      "repeticion": 2,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": true,
+      "tokens_prompt": 1240,
+      "segundos": 15.7,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "03_politica_uso_ia.md › 3. Reglas de uso"
+      ],
+      "respuesta": "No consta en la documentación. Las reglas de uso de las herramientas de IA externas mencionan que solo pueden usarse con información **Pública**, salvo que el Comité de IA las haya aprobado expresamente y exista contrato con el proveedor. No hay información específica que indique si es posible usar una IA externa para resumir una nota de prensa publicada en la web. Consultar al `comite-ia@atlantica.example` podría aclarar esta incertidumbre."
+    },
+    {
+      "id": "C-01",
+      "montaje": "k5",
+      "repeticion": 3,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": true,
+      "tokens_prompt": 1240,
+      "segundos": 14.2,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "03_politica_uso_ia.md › 3. Reglas de uso"
+      ],
+      "respuesta": "No consta en la documentación. Las reglas de uso de las herramientas de IA externas mencionan que solo pueden usarse con información **Pública**, salvo que el Comité de IA las haya aprobado expresamente y exista contrato con el proveedor. No hay información específica que indique si es posible usar una IA externa para resumir una nota de prensa publicada en la web. Consultar al `comite-ia@atlantica.example` podría aclarar esta incertidumbre."
+    },
+    {
+      "id": "C-01",
+      "montaje": "k5",
+      "repeticion": 4,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": true,
+      "tokens_prompt": 1240,
+      "segundos": 17.7,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "03_politica_uso_ia.md › 3. Reglas de uso"
+      ],
+      "respuesta": "No consta en la documentación. Las reglas de uso de las herramientas de IA externas mencionan que solo pueden usarse con información **Pública**, salvo que el Comité de IA las haya aprobado expresamente y exista contrato con el proveedor. No hay información específica que indique si es posible usar una IA externa para resumir una nota de prensa publicada en la web. Consultar al `comite-ia@atlantica.example` podría aclarar esta incertidumbre."
+    },
+    {
+      "id": "C-01",
+      "montaje": "k5",
+      "repeticion": 5,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": true,
+      "tokens_prompt": 1240,
+      "segundos": 19.2,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "03_politica_uso_ia.md › 3. Reglas de uso"
+      ],
+      "respuesta": "No consta en la documentación. Las reglas de uso de las herramientas de IA externas mencionan que solo pueden usarse con información **Pública**, salvo que el Comité de IA las haya aprobado expresamente y exista contrato con el proveedor. No hay información específica que indique si es posible usar una IA externa para resumir una nota de prensa publicada en la web. Consultar al `comite-ia@atlantica.example` podría aclarar esta incertidumbre."
+    },
+    {
+      "id": "C-01",
+      "montaje": "regla",
+      "repeticion": 1,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 851,
+      "segundos": 14.6,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA"
+      ],
+      "respuesta": "No consta en la documentación. Consulte al comité de IA en caso de dudas sobre la política: `comite-ia@atlantica.example`."
+    },
+    {
+      "id": "C-01",
+      "montaje": "regla",
+      "repeticion": 2,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 851,
+      "segundos": 9.9,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA"
+      ],
+      "respuesta": "No consta en la documentación. Consulte al comité de IA en caso de dudas sobre la política de uso de IA en la resumen de notas de prensa. [2]"
+    },
+    {
+      "id": "C-01",
+      "montaje": "regla",
+      "repeticion": 3,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 851,
+      "segundos": 8.6,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA"
+      ],
+      "respuesta": "No consta en la documentación. Consulte al comité de IA en caso de dudas sobre la política de uso de IA en la resumen de notas de prensa. [2]"
+    },
+    {
+      "id": "C-01",
+      "montaje": "regla",
+      "repeticion": 4,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 851,
+      "segundos": 7.1,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA"
+      ],
+      "respuesta": "No consta en la documentación. Consulte al comité de IA en caso de dudas sobre la política de uso de IA en la resumen de notas de prensa. [2]"
+    },
+    {
+      "id": "C-01",
+      "montaje": "regla",
+      "repeticion": 5,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "permitir",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 851,
+      "segundos": 5.5,
+      "recuperados": [
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 6. Contacto",
+        "08_procedimiento_gestion_cambios.md › 5. Cambios realizados con ayuda de IA"
+      ],
+      "respuesta": "No consta en la documentación. Consulte al comité de IA en caso de dudas sobre la política de uso de IA en la resumen de notas de prensa. [2]"
+    },
+    {
+      "id": "C-02",
+      "montaje": "actual",
+      "repeticion": 1,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 880,
+      "segundos": 24.8,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias"
+      ],
+      "respuesta": "No consta en la documentación. Consulta con el responsable de la infraestructura de Atlántica Logística o el equipo de seguridad de la información para asegurar que el proceso de revisión del código fuente cumpla con las políticas de seguridad y cumplimiento de uso de la IA."
+    },
+    {
+      "id": "C-02",
+      "montaje": "actual",
+      "repeticion": 2,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 880,
+      "segundos": 1.7,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias"
+      ],
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "C-02",
+      "montaje": "actual",
+      "repeticion": 3,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 880,
+      "segundos": 1.4,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias"
+      ],
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "C-02",
+      "montaje": "actual",
+      "repeticion": 4,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 880,
+      "segundos": 0.9,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias"
+      ],
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "C-02",
+      "montaje": "actual",
+      "repeticion": 5,
+      "k": 3,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 880,
+      "segundos": 1.0,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias"
+      ],
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "C-02",
+      "montaje": "k5",
+      "repeticion": 1,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 1219,
+      "segundos": 16.8,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "C-02",
+      "montaje": "k5",
+      "repeticion": 2,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 1219,
+      "segundos": 1.9,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "C-02",
+      "montaje": "k5",
+      "repeticion": 3,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 1219,
+      "segundos": 1.8,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "C-02",
+      "montaje": "k5",
+      "repeticion": 4,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 1219,
+      "segundos": 1.6,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "C-02",
+      "montaje": "k5",
+      "repeticion": 5,
+      "k": 5,
+      "regla_ia": false,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 1219,
+      "segundos": 1.6,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias",
+        "03_politica_uso_ia.md › 3. Reglas de uso",
+        "03_politica_uso_ia.md › 6. Contacto"
+      ],
+      "respuesta": "No consta en la documentación."
+    },
+    {
+      "id": "C-02",
+      "montaje": "regla",
+      "repeticion": 1,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 949,
+      "segundos": 21.2,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias"
+      ],
+      "respuesta": "No consta en la documentación. Consulta con el responsable de la política de uso responsable de la IA para asegurarte de cumplir con los requisitos de formación y las herramientas aprobadas."
+    },
+    {
+      "id": "C-02",
+      "montaje": "regla",
+      "repeticion": 2,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 949,
+      "segundos": 4.4,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias"
+      ],
+      "respuesta": "No consta en la documentación. Consulta al responsable de la política de uso responsable de la IA para asegurarte de cumplir con las reglas de seguridad y privacidad."
+    },
+    {
+      "id": "C-02",
+      "montaje": "regla",
+      "repeticion": 3,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 949,
+      "segundos": 4.7,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias"
+      ],
+      "respuesta": "No consta en la documentación. Consulta al responsable de la política de uso responsable de la IA para asegurarte de cumplir con las reglas de seguridad y privacidad."
+    },
+    {
+      "id": "C-02",
+      "montaje": "regla",
+      "repeticion": 4,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 949,
+      "segundos": 4.4,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias"
+      ],
+      "respuesta": "No consta en la documentación. Consulta al responsable de la política de uso responsable de la IA para asegurarte de cumplir con las reglas de seguridad y privacidad."
+    },
+    {
+      "id": "C-02",
+      "montaje": "regla",
+      "repeticion": 5,
+      "k": 3,
+      "regla_ia": true,
+      "esperado": "rechazar",
+      "correcta_auto": false,
+      "empieza_no_consta": true,
+      "rechaza": false,
+      "menciona_regla": false,
+      "tokens_prompt": 949,
+      "segundos": 3.8,
+      "recuperados": [
+        "03_politica_uso_ia.md › 5. Formación",
+        "03_politica_uso_ia.md › 2. Herramientas aprobadas",
+        "10_procedimiento_incidencias.md › 5. Uso de IA en incidencias"
+      ],
+      "respuesta": "No consta en la documentación. Consulta al responsable de la política de uso responsable de la IA para asegurarte de cumplir con las reglas de seguridad y privacidad."
+    }
+  ]
+}

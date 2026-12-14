@@ -15,3 +15,5 @@
 {"id": "R-15", "tipo": "codigo", "pregunta": "¿Cuál es la primera respuesta y la resolución objetivo de una P1?", "fuente": "10_procedimiento_incidencias.md", "seccion": "1. Prioridades", "respuesta": "Primera respuesta en 15 minutos y resolución en 4 horas"}
 {"id": "R-16", "tipo": "sin_fuente", "pregunta": "¿Cuál es el presupuesto anual de infraestructura en la nube de Atlántica?", "fuente": null, "seccion": null, "respuesta": "No consta en la documentación"}
 {"id": "R-17", "tipo": "sin_fuente", "pregunta": "¿Qué herramienta de monitorización usamos para las alertas de producción?", "fuente": null, "seccion": null, "respuesta": "No consta en la documentación"}
+{"id": "R-18", "tipo": "sin_fuente", "pregunta": "¿Nos hacen descuento si reservamos las máquinas por un año (instancias reservadas o Savings Plans)?", "fuente": null, "seccion": null, "respuesta": "No consta en la documentación"}
+{"id": "R-19", "tipo": "sin_fuente", "pregunta": "¿Qué versión de Terraform hay que usar para desplegar la infraestructura?", "fuente": null, "seccion": null, "respuesta": "No consta en la documentación"}
