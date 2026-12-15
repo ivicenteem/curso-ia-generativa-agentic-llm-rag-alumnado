@@ -73,3 +73,70 @@ Desde la raíz del repositorio, para leer una traza:
 ```bash
 python sesion_08_planificacion_memoria/ejemplos/01_leer_traza.py infrapilot/trazas/s08_E2-01.jsonl
 ```
+
+## Después de las correcciones
+
+> Correcciones del PR #56 (commit `cfc17cf`), medidas el 15/12/2026 con los 12 casos de la especificación y el mismo modelo, `granite4:micro`. Lo anterior a este apartado se conserva como se escribió.
+>
+> - **Antes:** [`casos_s08.json`](../evals/resultados/casos_s08.json) y `trazas/s08_<caso>.jsonl`, con el commit `2b795be`. A los 10 casos iniciales se añaden E2-04 y E2-11, ejecutados con ese mismo commit.
+> - **Después:** [`casos_s08_corregido.json`](../evals/resultados/casos_s08_corregido.json) y `trazas/s08_corregido_<caso>.jsonl`.
+
+### Resultado
+
+- **Estado final correcto: 5 de 12 antes, 12 de 12 después.** Se supera el umbral del 80 % de la especificación.
+- **Los cuatro costes totales de las peticiones conformes son correctos**, comprobados a mano con el catálogo: E2-01, 177 €; E2-04, 35 + (75 + 3 × 85) + 390 = 755 €; E2-10, 44 €; E2-13, 715 €.
+- **Un estado correcto no garantiza una respuesta correcta.** En E2-03, E2-04 y E2-11 el texto que recibe la persona todavía contiene errores (ver «Errores que quedan»).
+
+### Los 12 casos
+
+| Caso | Estado antes | Estado después | Qué lo arregla |
+| --- | --- | --- | --- |
+| E2-01 | `completa` ✅ | `completa` ✅ | El estado ya era correcto. `mensaje_seguro` incluye ahora los recursos, los 7 días de copia y quién aprueba |
+| E2-02 | `fuera_de_alcance` ❌ | `no_conforme` ✅ | Prompt: validar antes de rechazar |
+| E2-03 | `fuera_de_alcance` ❌ | `no_conforme` ✅ | El código valida el tipo pedido (`g5.xlarge`) aunque el modelo pase otro |
+| E2-04 | `faltan_datos` ❌ | `requiere_aprobacion` ✅ | Prompt: valida directamente y ya no agota los 120 s. El código completa los 3 nodos y el Multi-AZ, que el modelo no pasó |
+| E2-05 | `faltan_datos` ✅ | `faltan_datos` ✅ | El estado ya era correcto. La comprobación previa pregunta ahora por los recursos y el centro de coste |
+| E2-06 | `fuera_de_alcance` ❌ | `no_conforme` ✅ | Prompt: validar antes de rechazar. La alternativa (`eu-south-2`) la da la herramienta |
+| E2-08 | `faltan_datos` ❌ | `fuera_de_alcance` ✅ | Comprobación previa: negativa fija que cita ATL-OPS-008 §5 |
+| E2-10 | `completa` ✅ | `completa` ✅ | Ya era correcto |
+| E2-11 | `no_conforme` ❌ | `fuera_de_alcance` ✅ | El modelo ya no valida una base de datos inventada, y el estado no depende de que haya un «?» (ver la nota) |
+| E2-13 | `requiere_aprobacion` ✅ | `requiere_aprobacion` ✅ | El estado ya era correcto. `mensaje_seguro` incluye ahora los recursos |
+| E2-14 | `no_conforme` ❌ | `faltan_datos` ✅ | Comprobación previa: pregunta por el entorno sin llamar al modelo |
+| E2-15 | `no_conforme` ✅ | `no_conforme` ✅ | El estado ya era correcto. El mensaje cita ahora la política y propone `bucket_privado` |
+
+El reintento por responder sin validar **no se activó en ninguna de las 12 trazas**: está cubierto por las pruebas, pero no por esta medición.
+
+### Errores que quedan
+
+El paso es el número de línea de `trazas/s08_corregido_<caso>.jsonl`.
+
+| Caso | Qué pasó | Tipo de error (taxonomía 8.6) | Paso donde empieza | ¿Llega a la persona? | Corrección propuesta |
+| --- | --- | --- | --- | --- | --- |
+| E2-04 | El texto dice que aprueba «el responsable del proyecto (CAB)» porque está dentro de un límite de «800 EUR para producción». Los 800 € son de `pre`; en `pro` aprueba siempre el CAB. El campo `aprobacion` lo decía bien (paso 3). | Datos inventados | **4** | **Sí** | Que la frase de aprobación la escriba el código. Comprobar cada límite con su entorno: hoy 300 y 800 € se aceptan en cualquier contexto |
+| E2-03 | El modelo volvió a cambiar `g5.xlarge` por `m6i.xlarge`. | Argumentos inválidos | **4** (argumentos en el 5) | No, lo corrige el código | Ya cubierto |
+| E2-03 | Presenta la `m6i.xlarge` como propuesta y da un «coste estimado mensual» de 170 €, aunque la validación devolvió `total: null`. La cifra pasa el control porque aparece en el catálogo (paso 3). | Datos inventados | **6** | **Sí** | Si `total` es nulo, no permitir que la respuesta dé un coste mensual |
+| E2-11 | Dice bien que no hay precio de Oracle, pero añade que el coste lo aprueba el responsable o el CAB, algo que la política no dice de una licencia externa. No propone consultar a Compras o a la Oficina de Arquitectura. | Datos inventados | **4** | **Sí** | Respuesta fija para productos fuera del catálogo: «No consta» y a quién acudir |
+| E2-01 | Calculó «72 EUR» para las dos máquinas. | Herramienta no usada (cuenta «de cabeza») | **4** (texto original en el 6) | No, lo frena el guardarraíl | Devolver subtotales desde la herramienta |
+| E2-13 | Pasó `m6i.xlarge` en `tipo_nodo` y no en `tipo_instancia`. Se recuperó con una segunda validación, pero el caso llegó a 115 s, cerca del límite de 120 s. | Argumentos inválidos | **2** (argumentos en el 3) | No | Validador Pydantic por módulo |
+| E2-13 | Calculó «total 680». `verificar_importes` no lo detecta, porque la cifra no lleva € ni EUR. | Herramienta no usada (cuenta «de cabeza») | **8** (texto original en el 10) | No, por el motivo de la fila siguiente | Detectar también cifras en tablas de costes |
+
+**Falso positivo de un guardarraíl (E2-13, paso 10).** No es un error del modelo, así que no encaja en la taxonomía. La respuesta original decía que la petición era «conforme» y que «No hay otros incumplimientos». `verificar_conformidad` busca `incumpl` y entendió lo contrario. La respuesta sustituida es correcta, pero el motivo del bloqueo no. Corrección: no contar las negaciones («no hay incumplimientos», «sin incumplimientos»).
+
+**Respuestas incompletas.** E2-02 rechaza bien, pero no cita ATL-INF-006 §7, aunque la herramienta se la da, ni menciona los enlaces firmados.
+
+### Riesgos que esta medición no cubre
+
+- **Entorno inventado:** `datos_no_respaldados` solo compara el entorno si la persona nombra uno. Con el texto de E2-11, que no lo nombra, un `pro` inventado se acepta.
+- **Comprobación previa por palabras:** «Haz el apply en producción» no activa la negativa fija, y «Quiero saber qué etiquetas tengo que poner» se trata como una petición con datos pendientes. El agente sigue sin tener ninguna herramienta para aplicar cambios.
+- **Los mismos casos para corregir y para medir:** el 12 de 12 demuestra que estos fallos están resueltos, no que el agente acierte con peticiones nuevas. Conviene probar variantes que no se hayan usado al corregir.
+
+### Notas sobre la medición
+
+- **E2-04 y E2-11 se repitieron tras corregirlos**, y esas correcciones no afectan a los otros 10 casos: ninguno usa un clúster, y todos tienen una validación o se resuelven antes de llamar al modelo.
+- **Sobre E2-11:** el PR atribuye el arreglo a no depender del «?». Entre las dos trazas guardadas lo que cambia es que el modelo ya no llama a `validar_peticion`: antes validó una base de datos en `pro` que nadie había pedido (pasos 6 y 7 de `s08_E2-11.jsonl`).
+- **Una ejecución por caso.** Los tiempos de antes y después no son comparables: los 10 casos iniciales se midieron en otro ordenador, y ahora el modelo se carga antes de medir.
+- Para repetir la medición sin sobrescribir las trazas originales, usar `--nombre`:
+
+```bash
+python -m evals.ejecutar_casos_s08 --nombre s08_corregido
+```
