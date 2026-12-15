@@ -6,6 +6,8 @@ Durante el curso trabajarás en uno de tres equipos sobre un cliente ficticio, *
 
 > **Apuntes en HTML:** abre [`docs/index.html`](docs/index.html) en el navegador. Cada sesión tiene apuntes, ejercicios, práctica de equipo y presentación.
 
+**Repaso de las sesiones 1 a 8** · [Informe ilustrado de los tres equipos (PDF)](Informe_Atlantica_sesiones_01-08.pdf) · [Resultados de búsqueda y 30 trazas de los agentes (ZIP)](Resultados_Atlantica.zip)
+
 <!-- resumen:inicio -->
 |  |  |
 | --- | --- |
