@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import math
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +14,8 @@ from comun import llm  # noqa: E402
 
 def tokens_aproximados(mensajes: list[dict[str, Any]]) -> int:
     """Estimación rápida: palabras de todos los contenidos × 1,5, redondeado hacia arriba (int)."""
-    raise NotImplementedError("Completa este bloque")
+    palabras = sum(len((m.get("content") or "").split()) for m in mensajes)
+    return math.ceil(palabras * 1.5)
 
 
 class MemoriaVentana:
@@ -25,12 +27,15 @@ class MemoriaVentana:
         self.mensajes: list[dict[str, Any]] = []
 
     def agregar(self, rol: str, contenido: str) -> None:
-        raise NotImplementedError("Completa este bloque")
+        self.mensajes.append({"role": rol, "content": contenido})
 
     def contexto(self) -> list[dict[str, Any]]:
         """Sistema + últimos ``max_mensajes``. Si el primero de la ventana es de rol ``assistant``,
         se descarta para que el contexto empiece siempre por un mensaje del usuario."""
-        raise NotImplementedError("Completa este bloque")
+        ventana = self.mensajes[-self.max_mensajes:] if self.max_mensajes > 0 else []
+        while ventana and ventana[0]["role"] == "assistant":
+            ventana = ventana[1:]
+        return [self.sistema, *ventana]
 
 
 class MemoriaResumen(MemoriaVentana):
@@ -48,11 +53,28 @@ class MemoriaResumen(MemoriaVentana):
         El prompt de resumen incluye el resumen anterior (si lo hay) y los mensajes antiguos
         como líneas «rol: contenido». El nuevo resumen sustituye al anterior.
         """
-        raise NotImplementedError("Completa este bloque")
+        corte = len(self.mensajes) - self.conservar
+        if corte <= 0 or tokens_aproximados(self.mensajes) <= self.umbral_tokens:
+            return False
+        partes = []
+        if self.resumen:
+            partes.append(f"Resumen anterior:\n{self.resumen}")
+        partes.append("Mensajes:\n" + "\n".join(f"{m['role']}: {m['content']}" for m in self.mensajes[:corte]))
+        self.resumen = llm.chat(
+            "\n\n".join(partes),
+            sistema=("Resume la conversación en un máximo de cinco frases. Conserva nombres, cifras, decisiones y datos "
+                     "pendientes, integra el resumen anterior si lo hay y no añadas nada que no aparezca."),
+            temperatura=0,
+        )
+        self.mensajes = self.mensajes[corte:]
+        return True
 
     def contexto(self) -> list[dict[str, Any]]:
         """Como la ventana, pero con «Resumen de la conversación anterior: …» al final del mensaje de sistema."""
-        raise NotImplementedError("Completa este bloque")
+        sistema, *ventana = super().contexto()
+        if self.resumen:
+            sistema = {**sistema, "content": f"{sistema['content']}\n\nResumen de la conversación anterior: {self.resumen}"}
+        return [sistema, *ventana]
 
 
 @dataclass
@@ -69,14 +91,31 @@ class EstadoPeticion:
 
     def faltan(self) -> list[str]:
         """Campos obligatorios vacíos (None, "" o lista vacía), en el orden de ``OBLIGATORIOS``."""
-        raise NotImplementedError("Completa este bloque")
+        return [campo for campo in self.OBLIGATORIOS if not getattr(self, campo)]
 
     def actualizar(self, **datos: Any) -> list[str]:
         """Actualiza solo los campos conocidos con valores no vacíos y devuelve los nombres actualizados.
         ``entorno`` solo admite «dev», «pre» o «pro» (si no, ``ValueError``). Los recursos se añaden
         a los existentes sin duplicar."""
-        raise NotImplementedError("Completa este bloque")
+        conocidos = {f.name for f in fields(self)}
+        validos = {k: v for k, v in datos.items() if k in conocidos and v not in (None, "", [])}
+        # Se valida antes de asignar nada para no dejar el estado a medias.
+        if "entorno" in validos and validos["entorno"] not in ("dev", "pre", "pro"):
+            raise ValueError(f"Entorno no válido: {validos['entorno']!r} (usa dev, pre o pro)")
+        for campo, valor in validos.items():
+            if campo == "recursos":
+                nuevos = [valor] if isinstance(valor, str) else valor
+                self.recursos = list(dict.fromkeys([*self.recursos, *nuevos]))
+            else:
+                setattr(self, campo, valor)
+        return list(validos)
 
     def como_texto(self) -> str:
         """Resumen para el prompt: «proyecto=faro · entorno=pre · centro_coste=? · recursos=vm_linux, red_base · aprobada=no»."""
-        raise NotImplementedError("Completa este bloque")
+        return " · ".join([
+            f"proyecto={self.proyecto or '?'}",
+            f"entorno={self.entorno or '?'}",
+            f"centro_coste={self.centro_coste or '?'}",
+            f"recursos={', '.join(self.recursos) or '?'}",
+            f"aprobada={'sí' if self.aprobada else 'no'}",
+        ])
