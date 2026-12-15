@@ -9,6 +9,8 @@ __pycache__/
 
 # Generado al trabajar
 trazas/
+# Excepción: las trazas de InfraPilot son un entregable (práctica 8).
+!infrapilot/trazas/
 indices/
 salidas/
 *.log
