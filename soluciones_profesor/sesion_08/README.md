@@ -1,5 +1,7 @@
 # Sesión 8. Planificación, memoria y guardarraíles
 
+[Práctica 8 de los tres equipos](practica/README.md) · Prototipos, especificaciones, trazas y registros de errores.
+
 Desde la raíz del curso, ejecuta las pruebas con `python -m pytest sesion_08_planificacion_memoria/tests`.
 
 1. **ReAct** (`s08_ej1_react.py`). Revisa las llamadas en `trazas/s08_react.jsonl` y contrasta los precios con el catálogo.
