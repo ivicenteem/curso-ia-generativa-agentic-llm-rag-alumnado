@@ -6,6 +6,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+import math
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from comun import llm  # noqa: E402
@@ -13,7 +14,11 @@ from comun import llm  # noqa: E402
 
 def tokens_aproximados(mensajes: list[dict[str, Any]]) -> int:
     """Estimación rápida: palabras de todos los contenidos × 1,5, redondeado hacia arriba (int)."""
-    raise NotImplementedError("Completa este bloque")
+    palabras = sum(
+        len(str(mensaje.get("content") or "").split())
+        for mensaje in mensajes
+    )
+    return math.ceil(palabras * 1.5)
 
 
 class MemoriaVentana:
@@ -25,12 +30,15 @@ class MemoriaVentana:
         self.mensajes: list[dict[str, Any]] = []
 
     def agregar(self, rol: str, contenido: str) -> None:
-        raise NotImplementedError("Completa este bloque")
+        self.mensajes.append({"role": rol, "content": contenido})
 
     def contexto(self) -> list[dict[str, Any]]:
         """Sistema + últimos ``max_mensajes``. Si el primero de la ventana es de rol ``assistant``,
         se descarta para que el contexto empiece siempre por un mensaje del usuario."""
-        raise NotImplementedError("Completa este bloque")
+        ventana = self.mensajes[-self.max_mensajes:]
+        while ventana and ventana[0]["role"] == "assistant":
+            ventana = ventana[1:]
+        return [dict(self.sistema)] + [dict(mensaje) for mensaje in ventana]
 
 
 class MemoriaResumen(MemoriaVentana):
@@ -48,11 +56,37 @@ class MemoriaResumen(MemoriaVentana):
         El prompt de resumen incluye el resumen anterior (si lo hay) y los mensajes antiguos
         como líneas «rol: contenido». El nuevo resumen sustituye al anterior.
         """
-        raise NotImplementedError("Completa este bloque")
+        if tokens_aproximados(self.mensajes) <= self.umbral_tokens:
+            return False
+
+        antiguos = self.mensajes[:-self.conservar] if self.conservar > 0 else self.mensajes
+        if not antiguos:
+            return False
+
+        historial = "\n".join(
+            f"{mensaje['role']}: {mensaje['content']}"
+            for mensaje in antiguos
+        )
+        sistema = "Resume la conversación anterior conservando hechos y datos relevantes."
+        if self.resumen:
+            sistema += f"\nResumen anterior: {self.resumen}"
+
+        self.resumen = llm.chat(historial, sistema=sistema).strip()
+        self.mensajes = self.mensajes[-self.conservar:] if self.conservar > 0 else []
+        return True
 
     def contexto(self) -> list[dict[str, Any]]:
         """Como la ventana, pero con «Resumen de la conversación anterior: …» al final del mensaje de sistema."""
-        raise NotImplementedError("Completa este bloque")
+        sistema = dict(self.sistema)
+        if self.resumen:
+            sistema["content"] = (
+                f"{sistema['content']}\nResumen de la conversación anterior: {self.resumen}"
+            )
+
+        ventana = self.mensajes[-self.max_mensajes:]
+        while ventana and ventana[0]["role"] == "assistant":
+            ventana = ventana[1:]
+        return [sistema] + [dict(mensaje) for mensaje in ventana]
 
 
 @dataclass
@@ -69,14 +103,54 @@ class EstadoPeticion:
 
     def faltan(self) -> list[str]:
         """Campos obligatorios vacíos (None, "" o lista vacía), en el orden de ``OBLIGATORIOS``."""
-        raise NotImplementedError("Completa este bloque")
+        valores = {
+            "proyecto": self.proyecto,
+            "entorno": self.entorno,
+            "centro_coste": self.centro_coste,
+            "recursos": self.recursos,
+        }
+        return [
+            campo for campo in self.OBLIGATORIOS
+            if valores[campo] is None or valores[campo] == "" or valores[campo] == []
+        ]
 
     def actualizar(self, **datos: Any) -> list[str]:
         """Actualiza solo los campos conocidos con valores no vacíos y devuelve los nombres actualizados.
         ``entorno`` solo admite «dev», «pre» o «pro» (si no, ``ValueError``). Los recursos se añaden
         a los existentes sin duplicar."""
-        raise NotImplementedError("Completa este bloque")
+        actualizados: list[str] = []
+
+        for campo, valor in datos.items():
+            if campo not in ("proyecto", "entorno", "centro_coste", "recursos", "aprobada"):
+                continue
+            if valor is None or valor == "" or valor == []:
+                continue
+
+            if campo == "entorno":
+                if valor not in ("dev", "pre", "pro"):
+                    raise ValueError("entorno debe ser dev, pre o pro")
+                setattr(self, campo, valor)
+                actualizados.append(campo)
+            elif campo == "recursos":
+                nuevos = valor if isinstance(valor, (list, tuple, set)) else [valor]
+                for recurso in nuevos:
+                    if recurso not in self.recursos:
+                        self.recursos.append(recurso)
+                actualizados.append(campo)
+            else:
+                setattr(self, campo, valor)
+                actualizados.append(campo)
+
+        return actualizados
 
     def como_texto(self) -> str:
         """Resumen para el prompt: «proyecto=faro · entorno=pre · centro_coste=? · recursos=vm_linux, red_base · aprobada=no»."""
-        raise NotImplementedError("Completa este bloque")
+        proyecto = self.proyecto or "?"
+        entorno = self.entorno or "?"
+        centro_coste = self.centro_coste or "?"
+        recursos = ", ".join(self.recursos) if self.recursos else "?"
+        aprobada = "si" if self.aprobada else "no"
+        return (
+            f"proyecto={proyecto} · entorno={entorno} · centro_coste={centro_coste} "
+            f"· recursos={recursos} · aprobada={aprobada}"
+        )
