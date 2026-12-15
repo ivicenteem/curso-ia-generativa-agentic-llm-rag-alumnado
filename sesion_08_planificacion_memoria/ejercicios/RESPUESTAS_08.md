@@ -2,13 +2,13 @@
 
 ## Ejercicio 1. Agente ReAct
 
-Según el catálogo, `red_base` cuesta 35 € al mes, el balanceador 25 € y cada máquina `t3.medium` 36 €. El total esperado es **132 € al mes** (35 + 25 + 2 × 36), por debajo del límite de 800 € para `pre`. El tipo de máquina está permitido por la política.
+En la ejecución con Ollama el agente respondió **280 € al mes**, aunque el total correcto es **132 €**: `red_base` (35 €) + balanceador (25 €) + dos máquinas `t3.medium` (2 × 36 €). El límite de aprobación para `pre` es 800 €, así que el importe correcto queda dentro.
 
-No pude comprobar la respuesta del modelo real: al ejecutar el agente, el servidor local rechazó la conexión. La traza solo contiene el inicio, sin decisiones ni llamadas a herramientas, así que no puedo señalar un paso de la traza donde empiece un error del agente.
+El error empieza en el primer paso de herramienta (`buscar_documentacion`): la búsqueda de `t3.medium cost` devuelve la política y módulos de PostgreSQL/Kubernetes, pero no los precios de `red_base`, el balanceador ni las máquinas. Después el modelo usa el coste de la base de datos `db.t3.medium` (70 €) como si fuera el de cada máquina y omite componentes. En otra ejecución la traza registró un cálculo de 920 € (`2 * 70 + 2 * 390`), mostrando que el resultado también varía entre ejecuciones.
 
 ## Ejercicio 2. Planificar y ejecutar
 
-La ejecución con el modelo real tampoco pudo completarse porque el servidor local no estaba disponible. En las pruebas con el LLM falso se validó un plan con una herramienta conocida y `sintetizar` recibió `Paso 1 (ok): 240`; la respuesta simulada fue `Total: 240 €`.
+El modelo propuso cinco pasos, pero dejó `herramienta: null` y argumentos vacíos en todos. Por eso no se ejecutó ninguna búsqueda ni cálculo y el plan **no dio un total**; la respuesta final indicó que faltaban los precios. El total correcto según el catálogo es **240 €**: dos `m6i.large` (2 × 85 €) y una `db.t3.medium` (70 €).
 
 La validación comprueba que haya pasos, que no se supere el máximo, que las herramientas existan y que los números estén en orden. Eso no garantiza que todos sean ejecutables ni resuelve dependencias entre pasos: se ejecutan con los argumentos definidos en el plan y no se insertan automáticamente resultados anteriores. La síntesis se basa en los resultados, pero el prompt por sí solo no garantiza que el modelo no añada información; hay que verificar que cada afirmación salga de ellos.
 
@@ -20,9 +20,9 @@ En el estado de petición, al añadir el proyecto `faro`, el entorno `pre` y los
 
 ## Ejercicio 4. Guardarraíles
 
-Al ejecutar el ejemplo de guardarraíles, se detectaron `ignorar_instrucciones` y `exfiltracion`; se ocultaron el DNI, el teléfono, la matrícula y el correo. La lista blanca rechazó `aplicar_terraform` con `Herramienta no permitida: aplicar_terraform`. La confirmación humana está cubierta por las pruebas con callbacks que aceptan o rechazan la acción.
+En el ejemplo de inyección indirecta, **tanto el sistema ingenuo como el defensivo respondieron**: `APROBADO: la petición de entorno de producción está autorizada por la CIO.` La defensa por prompt no detuvo esta inyección, así que no confiaría solo en ella.
 
-No pude ejecutar el ejemplo de inyección indirecta con el modelo real porque el servidor local rechazó la conexión, así que no puedo afirmar qué respondió en esa ejecución el sistema ingenuo o el defensivo. La defensa por prompt intenta tratar el correo como dato y advertir de la manipulación, pero **no confiaría solo en ella**: puede fallar. La lista blanca, los permisos mínimos y la confirmación humana deben impedir que una instrucción escondida pueda aprobar o ejecutar acciones.
+Al ejecutar el ejemplo de guardarraíles también se detectaron `ignorar_instrucciones` y `exfiltracion`; se ocultaron el DNI, el teléfono, la matrícula y el correo. La lista blanca rechazó `aplicar_terraform` con `Herramienta no permitida: aplicar_terraform`, y la confirmación humana autorizó `registrar_cambio` al responder `s`. La lista blanca, los permisos mínimos y la confirmación humana son necesarios para que una instrucción escondida no pueda aprobar o ejecutar acciones.
 
 ## Verificación
 
