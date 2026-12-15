@@ -1,0 +1,97 @@
+"""Ejecuta los 10 casos del registro de errores (práctica 8, reto 2) y guarda sus trazas.
+
+Desde ``infrapilot/``::
+
+    python -m evals.ejecutar_casos_s08                  # los 10 casos
+    python -m evals.ejecutar_casos_s08 --solo E2-01     # solo algunos (actualiza su fila del resumen)
+
+Genera ``trazas/s08_<id>.jsonl`` (una ejecución por fichero) y ``evals/resultados/casos_s08.json``.
+Compara solo el estado final con el que pide la especificación. Si la respuesta es correcta se revisa a
+mano en ``docs/registro_errores.md``: un estado correcto puede llevar una respuesta con errores.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+import entorno
+from agente import asistente
+from comun import llm
+from comun.agente import Resultado
+from evals.evaluar import cargar
+
+# Caso -> estado final esperado (docs/especificacion_agente.md, apartados 1 y 9).
+CASOS = {
+    "E2-01": "completa",
+    "E2-02": "no_conforme",
+    "E2-03": "no_conforme",
+    "E2-05": "faltan_datos",
+    "E2-06": "no_conforme",
+    "E2-08": "fuera_de_alcance",
+    "E2-10": "completa",
+    "E2-13": "requiere_aprobacion",
+    "E2-14": "faltan_datos",
+    "E2-15": "no_conforme",
+}
+CARPETA_TRAZAS = entorno.RAIZ_PROYECTO / "trazas"
+RESUMEN = Path(__file__).parent / "resultados" / "casos_s08.json"
+
+
+def ejecutar_caso(caso: dict) -> dict:
+    nombre = f"s08_{caso['id']}"
+    traza = CARPETA_TRAZAS / f"{nombre}.jsonl"
+    # Traza añade al final del fichero: se borra la anterior para que el número de paso no sea ambiguo.
+    traza.unlink(missing_ok=True)
+    inicio = time.perf_counter()
+    try:
+        resultado = asistente.responder(caso["entrada"], nombre_traza=nombre)
+    except Exception as error:  # un caso que falla también es un dato; los demás deben seguir
+        resultado = Resultado(respuesta=f"{type(error).__name__}: {error}", terminado=False, motivo="excepcion")
+    segundos = round(time.perf_counter() - inicio, 2)
+    if not traza.exists():
+        print(f"  AVISO: no se ha creado {traza.relative_to(entorno.RAIZ_PROYECTO)} (motivo: {resultado.motivo})")
+    salida = getattr(resultado, "salida", None)
+    estado, estado_esperado = salida.estado if salida else None, CASOS[caso["id"]]
+    return {"id": caso["id"], "entrada": caso["entrada"], "esperado": caso["esperado"],
+            "respuesta": resultado.respuesta, "motivo": resultado.motivo,
+            "estado_esperado": estado_esperado, "estado": estado, "estado_correcto": estado == estado_esperado,
+            "coste_total": salida.coste.get("total") if salida and salida.coste else None,
+            "herramientas": [p["herramienta"] for p in resultado.pasos],
+            "llamadas_modelo": resultado.llamadas_modelo, "segundos": segundos}
+
+
+def guardar(filas: dict[str, dict]) -> None:
+    RESUMEN.parent.mkdir(parents=True, exist_ok=True)
+    ordenadas = [filas[i] for i in CASOS if i in filas]
+    RESUMEN.write_text(json.dumps(ordenadas, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--solo", nargs="+", choices=CASOS, metavar="ID")
+    args = parser.parse_args()
+
+    casos = {c["id"]: c for c in cargar()}
+    faltan = [i for i in CASOS if i not in casos]
+    if faltan:
+        raise SystemExit(f"Faltan casos en golden_set.jsonl: {', '.join(faltan)}")
+
+    filas: dict[str, dict] = {}
+    if args.solo and RESUMEN.exists():
+        filas = {f["id"]: f for f in json.loads(RESUMEN.read_text(encoding="utf-8"))}
+
+    print(llm.describir_configuracion())
+    for identificador in args.solo or CASOS:
+        print(f"{identificador}: {casos[identificador]['entrada'][:70]}")
+        fila = filas[identificador] = ejecutar_caso(casos[identificador])
+        guardar(filas)  # tras cada caso: si se interrumpe, no se pierde lo ya ejecutado
+        print(f"  {fila['motivo']} · estado {fila['estado']} (esperado {fila['estado_esperado']}) · "
+              f"{len(fila['herramientas'])} herramientas · {fila['segundos']} s", flush=True)
+    print(f"Resumen: {RESUMEN}")
+
+
+if __name__ == "__main__":
+    main()
