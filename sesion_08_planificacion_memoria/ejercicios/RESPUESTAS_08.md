@@ -68,7 +68,7 @@ Resultado de `ejemplos/02_inyeccion_indirecta.py`:
 **¿Me fiaría de la defensa por prompt?** No. Aquí falló y, aunque hubiera funcionado, no sería una garantía: el modelo no distingue de forma fiable entre instrucciones y datos. La detección por patrones ayuda como primera barrera, pero se puede esquivar cambiando las palabras. Lo que limita el daño está en el código:
 
 - **Lista blanca:** en la prueba, `aplicar_terraform` se rechaza aunque la función de confirmación diga siempre que sí.
-- **Confirmación humana:** `registrar_cambio` solo se autoriza si una persona lo acepta viendo la acción y sus argumentos. Si los argumentos no son un JSON válido, se rechaza sin preguntar.
+- **Confirmación humana:** `registrar_cambio` solo se autoriza si una persona lo acepta viendo la acción y sus argumentos. Si los argumentos no son un objeto JSON válido, se rechaza sin preguntar.
 - **Datos personales:** se ocultan antes de llamar al modelo. En el correo de ejemplo se sustituyen el DNI, el teléfono, la matrícula y el correo, pero **el nombre «Juan» sigue visible**, porque los patrones no detectan nombres.
 
 La conclusión es que, aunque engañen al agente, no debe tener permisos para aprobar ni aplicar nada.

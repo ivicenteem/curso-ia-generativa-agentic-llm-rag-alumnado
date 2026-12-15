@@ -56,16 +56,22 @@ class MemoriaResumen(MemoriaVentana):
         corte = len(self.mensajes) - self.conservar
         if corte <= 0 or tokens_aproximados(self.mensajes) <= self.umbral_tokens:
             return False
+        # contexto() descarta los mensajes del asistente que abren la ventana: se resumen para no perderlos.
+        while corte < len(self.mensajes) and self.mensajes[corte]["role"] == "assistant":
+            corte += 1
         partes = []
         if self.resumen:
             partes.append(f"Resumen anterior:\n{self.resumen}")
         partes.append("Mensajes:\n" + "\n".join(f"{m['role']}: {m['content']}" for m in self.mensajes[:corte]))
-        self.resumen = llm.chat(
+        resumen = llm.chat(
             "\n\n".join(partes),
             sistema=("Resume la conversación en un máximo de cinco frases. Conserva nombres, cifras, decisiones y datos "
                      "pendientes, integra el resumen anterior si lo hay y no añadas nada que no aparezca."),
             temperatura=0,
         )
+        if not resumen:  # sin resumen no se recorta: se perdería la conversación
+            return False
+        self.resumen = resumen
         self.mensajes = self.mensajes[corte:]
         return True
 
@@ -98,7 +104,8 @@ class EstadoPeticion:
         ``entorno`` solo admite «dev», «pre» o «pro» (si no, ``ValueError``). Los recursos se añaden
         a los existentes sin duplicar."""
         conocidos = {f.name for f in fields(self)}
-        validos = {k: v for k, v in datos.items() if k in conocidos and v not in (None, "", [])}
+        datos = {k: v.strip() if isinstance(v, str) else v for k, v in datos.items()}
+        validos = {k: v for k, v in datos.items() if k in conocidos and v not in (None, "", [], ())}
         # Se valida antes de asignar nada para no dejar el estado a medias.
         if "entorno" in validos and validos["entorno"] not in ("dev", "pre", "pro"):
             raise ValueError(f"Entorno no válido: {validos['entorno']!r} (usa dev, pre o pro)")

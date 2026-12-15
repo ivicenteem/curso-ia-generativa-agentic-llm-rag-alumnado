@@ -43,7 +43,7 @@ def ocultar_datos_personales(texto: str) -> tuple[str, dict[str, int]]:
     Devuelve ``(texto_oculto, {tipo: número de sustituciones})`` solo con los tipos encontrados."""
     cuenta: dict[str, int] = {}
     for tipo, patron in PATRONES_PERSONALES.items():
-        texto, sustituciones = re.subn(patron, f"[{tipo}]", texto)
+        texto, sustituciones = re.subn(patron, f"[{tipo}]", texto, flags=re.IGNORECASE)
         if sustituciones:
             cuenta[tipo] = sustituciones
     return texto, cuenta
@@ -71,8 +71,10 @@ class PoliticaHerramientas:
         try:
             argumentos = json.loads(argumentos_json or "{}")
         except json.JSONDecodeError:
+            argumentos = None
+        if not isinstance(argumentos, dict):
             # Sin argumentos legibles la persona no puede decidir con información: se rechaza.
-            return False, "Argumentos no válidos: no son JSON"
+            return False, "Argumentos no válidos: no son un objeto JSON"
         if confirmar(nombre, argumentos):
             return True, "Confirmada por la persona responsable"
         return False, "Rechazada por la persona responsable"
