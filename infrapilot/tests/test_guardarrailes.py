@@ -97,3 +97,10 @@ def test_verificar_importes_acepta_punto_decimal_y_no_exige_importes():
 
     assert verificar_importes("El coste es 132,00 €.", pasos) == []
     assert verificar_importes("No se ha calculado un coste.", pasos) == []
+
+
+def test_verificar_importes_con_euro_delante_y_resultados_json():
+    # Resultado real de validar_peticion (JSON: el número va seguido de coma) y formato «€35» de granite.
+    pasos = [{"resultado": '{"conforme": true, "coste": {"total": 177, "detalle": [{"modulo": "red_base", "coste": 35}]}}'}]
+    assert verificar_importes("Red base: €35/mes. Total: **€177** (177 € al mes).", pasos) == []
+    assert verificar_importes("Total: €920", pasos) == ["€920"]
