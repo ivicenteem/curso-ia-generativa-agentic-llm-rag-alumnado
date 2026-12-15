@@ -22,6 +22,8 @@ class EstadoPeticion:
     conforme: bool | None = None
     coste_total: float | None = None
     validacion: dict[str, Any] | None = None  # última salida de validar_peticion
+    peticion: dict[str, Any] | None = None  # última petición validada (para listar los recursos con su coste)
+    errores_validacion: list[str] = field(default_factory=list)  # validaciones rechazadas por el código
 
     OBLIGATORIOS = ("proyecto", "entorno", "centro_coste", "recursos")
 

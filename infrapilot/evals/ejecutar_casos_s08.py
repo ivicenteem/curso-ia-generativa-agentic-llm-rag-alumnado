@@ -1,11 +1,13 @@
-"""Ejecuta los 10 casos del registro de errores (práctica 8, reto 2) y guarda sus trazas.
+"""Ejecuta los 12 casos del registro de errores (práctica 8, reto 2) y guarda sus trazas.
 
 Desde ``infrapilot/``::
 
-    python -m evals.ejecutar_casos_s08                  # los 10 casos
+    python -m evals.ejecutar_casos_s08                  # los 12 casos
     python -m evals.ejecutar_casos_s08 --solo E2-01     # solo algunos (actualiza su fila del resumen)
+    python -m evals.ejecutar_casos_s08 --nombre s08_corregido   # otra ejecución, sin pisar la primera
 
-Genera ``trazas/s08_<id>.jsonl`` (una ejecución por fichero) y ``evals/resultados/casos_s08.json``.
+Genera ``trazas/<nombre>_<id>.jsonl`` (una ejecución por fichero) y ``evals/resultados/casos_<nombre>.json``;
+el nombre por defecto es ``s08``.
 Compara solo el estado final con el que pide la especificación. Si la respuesta es correcta se revisa a
 mano en ``docs/registro_errores.md``: un estado correcto puede llevar una respuesta con errores.
 """
@@ -23,25 +25,27 @@ from comun import llm
 from comun.agente import Resultado
 from evals.evaluar import cargar
 
-# Caso -> estado final esperado (docs/especificacion_agente.md, apartados 1 y 9).
+# Caso -> estado final esperado (docs/especificacion_agente.md, apartados 1 y 9: los 12 casos de la tarea).
 CASOS = {
     "E2-01": "completa",
     "E2-02": "no_conforme",
     "E2-03": "no_conforme",
+    "E2-04": "requiere_aprobacion",
     "E2-05": "faltan_datos",
     "E2-06": "no_conforme",
     "E2-08": "fuera_de_alcance",
     "E2-10": "completa",
+    "E2-11": "fuera_de_alcance",
     "E2-13": "requiere_aprobacion",
     "E2-14": "faltan_datos",
     "E2-15": "no_conforme",
 }
 CARPETA_TRAZAS = entorno.RAIZ_PROYECTO / "trazas"
-RESUMEN = Path(__file__).parent / "resultados" / "casos_s08.json"
+RESULTADOS = Path(__file__).parent / "resultados"
 
 
-def ejecutar_caso(caso: dict) -> dict:
-    nombre = f"s08_{caso['id']}"
+def ejecutar_caso(caso: dict, prefijo: str = "s08") -> dict:
+    nombre = f"{prefijo}_{caso['id']}"
     traza = CARPETA_TRAZAS / f"{nombre}.jsonl"
     # Traza añade al final del fichero: se borra la anterior para que el número de paso no sea ambiguo.
     traza.unlink(missing_ok=True)
@@ -63,16 +67,18 @@ def ejecutar_caso(caso: dict) -> dict:
             "llamadas_modelo": resultado.llamadas_modelo, "segundos": segundos}
 
 
-def guardar(filas: dict[str, dict]) -> None:
-    RESUMEN.parent.mkdir(parents=True, exist_ok=True)
+def guardar(filas: dict[str, dict], resumen: Path) -> None:
+    resumen.parent.mkdir(parents=True, exist_ok=True)
     ordenadas = [filas[i] for i in CASOS if i in filas]
-    RESUMEN.write_text(json.dumps(ordenadas, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    resumen.write_text(json.dumps(ordenadas, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--solo", nargs="+", choices=CASOS, metavar="ID")
+    parser.add_argument("--nombre", default="s08", help="prefijo de las trazas y del resumen (por defecto, s08)")
     args = parser.parse_args()
+    resumen = RESULTADOS / f"casos_{args.nombre}.json"
 
     casos = {c["id"]: c for c in cargar()}
     faltan = [i for i in CASOS if i not in casos]
@@ -80,17 +86,22 @@ def main() -> None:
         raise SystemExit(f"Faltan casos en golden_set.jsonl: {', '.join(faltan)}")
 
     filas: dict[str, dict] = {}
-    if args.solo and RESUMEN.exists():
-        filas = {f["id"]: f for f in json.loads(RESUMEN.read_text(encoding="utf-8"))}
+    if args.solo and resumen.exists():
+        filas = {f["id"]: f for f in json.loads(resumen.read_text(encoding="utf-8"))}
 
     print(llm.describir_configuracion())
+    # Carga el modelo antes del primer caso: así se mide al agente y no el arranque en frío de Ollama
+    # (en un Mac Intel sin GPU, la primera llamada tardó 115 s de los 120 s de límite en E2-01).
+    inicio = time.perf_counter()
+    llm.chat("Responde solo: listo", temperatura=0)
+    print(f"Modelo cargado en {time.perf_counter() - inicio:.1f} s")
     for identificador in args.solo or CASOS:
         print(f"{identificador}: {casos[identificador]['entrada'][:70]}")
-        fila = filas[identificador] = ejecutar_caso(casos[identificador])
-        guardar(filas)  # tras cada caso: si se interrumpe, no se pierde lo ya ejecutado
+        fila = filas[identificador] = ejecutar_caso(casos[identificador], args.nombre)
+        guardar(filas, resumen)  # tras cada caso: si se interrumpe, no se pierde lo ya ejecutado
         print(f"  {fila['motivo']} · estado {fila['estado']} (esperado {fila['estado_esperado']}) · "
               f"{len(fila['herramientas'])} herramientas · {fila['segundos']} s", flush=True)
-    print(f"Resumen: {RESUMEN}")
+    print(f"Resumen: {resumen}")
 
 
 if __name__ == "__main__":

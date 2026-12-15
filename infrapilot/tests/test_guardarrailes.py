@@ -104,3 +104,9 @@ def test_verificar_importes_con_euro_delante_y_resultados_json():
     pasos = [{"resultado": '{"conforme": true, "coste": {"total": 177, "detalle": [{"modulo": "red_base", "coste": 35}]}}'}]
     assert verificar_importes("Red base: €35/mes. Total: **€177** (177 € al mes).", pasos) == []
     assert verificar_importes("Total: €920", pasos) == ["€920"]
+
+
+def test_verificar_importes_detecta_eur_en_mayusculas():  # granite escribe «40 EUR/mes»
+    pasos = [{"resultado": '{"total": 40}'}]
+    assert verificar_importes("Coste: 40 EUR/mes", pasos) == []
+    assert verificar_importes("Coste: 45 EUR/mes", pasos) == ["45 EUR"]
