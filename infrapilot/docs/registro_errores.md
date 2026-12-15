@@ -135,8 +135,8 @@ El paso es el número de línea de `trazas/s08_corregido_<caso>.jsonl`.
 - **E2-04 y E2-11 se repitieron tras corregirlos**, y esas correcciones no afectan a los otros 10 casos: ninguno usa un clúster, y todos tienen una validación o se resuelven antes de llamar al modelo.
 - **Sobre E2-11:** el PR atribuye el arreglo a no depender del «?». Entre las dos trazas guardadas lo que cambia es que el modelo ya no llama a `validar_peticion`: antes validó una base de datos en `pro` que nadie había pedido (pasos 6 y 7 de `s08_E2-11.jsonl`).
 - **Una ejecución por caso.** Los tiempos de antes y después no son comparables: los 10 casos iniciales se midieron en otro ordenador, y ahora el modelo se carga antes de medir.
-- Para repetir la medición sin sobrescribir las trazas originales, usar `--nombre`:
+- Para repetir la medición sin sobrescribir ninguna de las dos ejecuciones, usar otro nombre:
 
 ```bash
-python -m evals.ejecutar_casos_s08 --nombre s08_corregido
+python -m evals.ejecutar_casos_s08 --nombre s08_repeticion
 ```
