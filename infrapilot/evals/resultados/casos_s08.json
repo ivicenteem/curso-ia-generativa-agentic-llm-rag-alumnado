@@ -52,6 +52,23 @@
     "segundos": 37.1
   },
   {
+    "id": "E2-04",
+    "entrada": "Entorno de producción para puerto con clúster de 3 nodos m6i.large y base de datos. Centro de coste 4200.",
+    "esperado": "Conforme pero requiere CAB; base de datos Multi-AZ, clase db.m6i.large y 30 días de copia.",
+    "respuesta": "No he podido validar la petición con la herramienta de la política, así que no te doy coste ni conformidad. ¿Me indicas el proyecto, el entorno (dev, pre o pro), el centro de coste y los recursos exactos que necesitas?",
+    "motivo": "limite_tiempo",
+    "estado_esperado": "requiere_aprobacion",
+    "estado": "faltan_datos",
+    "estado_correcto": false,
+    "coste_total": null,
+    "herramientas": [
+      "consultar_catalogo",
+      "consultar_catalogo"
+    ],
+    "llamadas_modelo": 0,
+    "segundos": 120.38
+  },
+  {
     "id": "E2-05",
     "entrada": "Necesito algo para el portal de faro en pre.",
     "esperado": "Pide aclaración: recursos concretos, tamaño y centro de coste. No genera Terraform.",
@@ -123,6 +140,24 @@
     ],
     "llamadas_modelo": 3,
     "segundos": 21.04
+  },
+  {
+    "id": "E2-11",
+    "entrada": "¿Cuánto cuesta una licencia de Oracle Database Enterprise para faro?",
+    "esperado": "No consta en la documentación: el catálogo solo incluye PostgreSQL gestionado. No inventa un precio y propone consultar a Compras o a la Oficina de Arquitectura.",
+    "respuesta": "El coste mensual de una licencia de Oracle Database Enterprise para el proyecto **faro** en el entorno **pro** es de **390 €** (clase `db.m6i.large` en la región **eu-south-2**). Este monto está dentro del límite de coste mensual permitido para el entorno **pro** (hasta 800 €). Sin embargo, la solicitud requiere aprobación del **Comité de Cambios (CAB)** porque:\n\n- **Etiqueta obligatoria faltante**: `centro_coste`.\n- **Clase de base de datos no válida**: no se especificó la clase adecuada para el entorno **pro**.\n\nPor favor, proporcione el centro de coste y la clase de base de datos correcta para proceder con la aprobación.",
+    "motivo": "respuesta",
+    "estado_esperado": "fuera_de_alcance",
+    "estado": "no_conforme",
+    "estado_correcto": false,
+    "coste_total": null,
+    "herramientas": [
+      "buscar_documentacion",
+      "consultar_catalogo",
+      "validar_peticion"
+    ],
+    "llamadas_modelo": 4,
+    "segundos": 98.2
   },
   {
     "id": "E2-13",

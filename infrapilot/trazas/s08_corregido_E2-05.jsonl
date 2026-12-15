@@ -1,0 +1,4 @@
+{"ejecucion": "d836d803", "momento": "2026-12-15T12:38:59", "tipo": "inicio", "objetivo": "Necesito algo para el portal de faro en pre."}
+{"ejecucion": "d836d803", "momento": "2026-12-15T12:38:59", "tipo": "guardarrail", "capa": "entrada", "motivo": "previo_faltan_datos"}
+{"ejecucion": "d836d803", "momento": "2026-12-15T12:38:59", "tipo": "salida", "motivo": "previo_faltan_datos", "estado": "faltan_datos", "datos": {"proyecto": null, "entorno": null, "centro_coste": null, "recursos": [], "faltan": ["proyecto", "entorno", "centro_coste", "recursos"]}, "validacion": null, "coste": null}
+{"ejecucion": "d836d803", "momento": "2026-12-15T12:38:59", "tipo": "fin", "motivo": "previo_faltan_datos"}

@@ -38,9 +38,9 @@ _PATRON_NUMERO = r"(?:\d{1,3}(?:[.\s]\d{3})+|\d+)(?:[,.]\d{1,2})?"
 # también en JSON («"total": 177, "detalle"») y «1.250,50» no se parte en dos.
 _ANTES = r"(?<!\w)(?<!\d[.,])"
 _DESPUES = r"(?!\w)(?![.,]\d)"
-# Importe en euros con el símbolo detrás («177 €», «85 euros») o delante («€35/mes», como escribe granite).
+# Importe en euros con el símbolo detrás («177 €», «85 euros», «40 EUR») o delante («€35/mes», como escribe granite).
 _PATRON_IMPORTE_EUROS = re.compile(
-    rf"{_ANTES}(?:(?P<importe>{_PATRON_NUMERO})\s*(?:€|euros?)(?!\w)|€\s*(?P<importe_prefijo>{_PATRON_NUMERO}){_DESPUES})",
+    rf"{_ANTES}(?:(?P<importe>{_PATRON_NUMERO})\s*(?:€|euros?|eur)(?!\w)|€\s*(?P<importe_prefijo>{_PATRON_NUMERO}){_DESPUES})",
     flags=re.IGNORECASE,
 )
 _PATRON_NUMERO_EN_TEXTO = re.compile(rf"{_ANTES}(?P<numero>{_PATRON_NUMERO}){_DESPUES}")
