@@ -118,8 +118,8 @@ Los dos pasos de IA tienen después tres controles humanos, y todos los hace una
 
 ### Qué funciona hoy y qué falta
 
-- **La secuencia completa (pasos 2 a 6) existe en [`agente/flujo.py`](../agente/flujo.py).** El 16/12/2026 ejecutamos el caso E2-04 tres veces, confirmando el registro en un fichero de prueba. Las tres registraron una solicitud pendiente, con 755 €. Estas ejecuciones no se han guardado en el repositorio.
-- **La aplicación (`app.py`) todavía no la ofrece así.** Usa `agente/asistente.py` ([ADR-004](adr/ADR-004.md)), y la persona autoriza con una casilla *antes* de ver la validación. Con ese agente, pedir la validación y el registro en un solo mensaje falló en las dos pruebas que hicimos ese día: no validó y no registró nada.
+- **La secuencia completa (pasos 2 a 6) existe en [`agente/flujo.py`](../agente/flujo.py).** El 16/12/2026 ejecutamos el caso E2-04 tres veces, confirmando el registro en un fichero de prueba. Las tres registraron una solicitud pendiente, con 755 € (trazas [1](../trazas/s11_flujo_E2-04_registro_1.jsonl), [2](../trazas/s11_flujo_E2-04_registro_2.jsonl), [3](../trazas/s11_flujo_E2-04_registro_3.jsonl)).
+- **La aplicación (`app.py`) todavía no la ofrece así.** Usa `agente/asistente.py` ([ADR-004](adr/ADR-004.md)), y la persona autoriza con una casilla *antes* de ver la validación. Con ese agente, pedir la validación y el registro en un solo mensaje falló en las dos pruebas que hicimos ese día: repitió la misma acción, el control de bucles lo paró y no validó ni registró nada (trazas [1](../trazas/s11_asistente_E2-04_registro_1.jsonl) y [2](../trazas/s11_asistente_E2-04_registro_2.jsonl)).
 - **Para cumplir el paso 5**, la interfaz debe enseñar juntos la validación, el coste, el resumen y el plan, y pedir la confirmación después. El [servidor MCP](../mcp/README.md) ya lo hace así.
 
 ## 4. Comparación
@@ -155,7 +155,7 @@ El último escenario puede ocurrir: con los cinco casos del [ADR-004](adr/ADR-00
 
 ## 5. Supuestos
 
-1. **Tiempo de revisión humana del TO-BE: 15 minutos.** No está medido. Sale de cuatro comprobaciones de unos 4 minutos: que los recursos son los pedidos; que la validación y las etiquetas son correctas; que el coste y quién aprueba tienen sentido; y que el resumen y el plan de marcha atrás se entienden y sirven. No puede ser 0, porque el modelo se equivoca: en una de nuestras pruebas, el plan decía «Eliminar músculos de cluster_k8s» en vez de «módulos».
+1. **Tiempo de revisión humana del TO-BE: 15 minutos.** No está medido. Sale de cuatro comprobaciones de unos 4 minutos: que los recursos son los pedidos; que la validación y las etiquetas son correctas; que el coste y quién aprueba tienen sentido; y que el resumen y el plan de marcha atrás se entienden y sirven. No puede ser 0, porque el modelo se equivoca: en dos de las tres ejecuciones del flujo, el plan decía «Eliminar músculos de cluster_k8s» en vez de «módulos» (trazas [1](../trazas/s11_flujo_E2-04_registro_1.jsonl) y [3](../trazas/s11_flujo_E2-04_registro_3.jsonl)).
 2. **Quién prepara hoy la solicitud.** Los documentos no lo dicen. Suponemos que es Plataforma e infraestructura, porque lleva la nube pública ([ATL-GEN-001](../../datos/atlantica/documentos/01_presentacion_empresa.md)) y es propietaria de la política y del catálogo.
 3. **Minutos del AS-IS.** Son una estimación del equipo para una petición del tamaño de E2-04 (tres módulos), sin cronometrar a nadie. Los del CAB son lo que dura el punto en la reunión, sin multiplicar por asistentes. Suponemos que las pruebas en preproducción ya están hechas y que el CAB aprueba a la primera.
 4. **Escribir la petición cuesta 5 minutos más con InfraPilot.** La persona responde a las preguntas que hoy resuelve Plataforma en el paso 2. El asistente no recuerda el mensaje anterior, así que hay que volver a enviar la petición completa.
