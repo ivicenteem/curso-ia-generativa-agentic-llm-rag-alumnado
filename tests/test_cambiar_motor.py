@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 import sys
@@ -73,8 +74,10 @@ def test_programa_interactivo_y_modelos_personalizados(tmp_path):
     shutil.copyfile(cambiar_motor.RAIZ / "cambiar_motor.py", script)
     (tmp_path / ".env.example").write_text("LLM_TIMEOUT=42\n", encoding="utf-8")
 
+    entorno = {**os.environ, "PYTHONIOENCODING": "utf-8"}  # la consola de Windows no usa UTF-8 por defecto
     resultado = subprocess.run(
         [sys.executable, str(script)],
+        env=entorno,
         input="1\n",
         text=True,
         encoding="utf-8",
@@ -86,6 +89,7 @@ def test_programa_interactivo_y_modelos_personalizados(tmp_path):
 
     subprocess.run(
         [sys.executable, str(script), "lmstudio", "--chat", "mi-modelo", "--embeddings", "mi-embedding"],
+        env=entorno,
         text=True,
         encoding="utf-8",
         capture_output=True,
