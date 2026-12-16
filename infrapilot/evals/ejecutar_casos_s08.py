@@ -5,6 +5,7 @@ Desde ``infrapilot/``::
     python -m evals.ejecutar_casos_s08                  # los 12 casos
     python -m evals.ejecutar_casos_s08 --solo E2-01     # solo algunos (actualiza su fila del resumen)
     python -m evals.ejecutar_casos_s08 --nombre s08_corregido   # otra ejecución, sin pisar la primera
+    python -m evals.ejecutar_casos_s08 --implementacion flujo --nombre s10_langgraph   # el flujo de LangGraph
 
 Genera ``trazas/<nombre>_<id>.jsonl`` (una ejecución por fichero) y ``evals/resultados/casos_<nombre>.json``;
 el nombre por defecto es ``s08``.
@@ -44,14 +45,24 @@ CARPETA_TRAZAS = entorno.RAIZ_PROYECTO / "trazas"
 RESULTADOS = Path(__file__).parent / "resultados"
 
 
-def ejecutar_caso(caso: dict, prefijo: str = "s08") -> dict:
+def implementacion(nombre: str):
+    """El ``responder`` que se mide: el agente sin framework (``asistente``, sesiones 8 y 9) o el flujo de LangGraph
+    (``flujo``, sesión 10: ``flujo.ejecutar``). Los dos reciben el texto y el nombre de la traza y devuelven el resultado
+    con ``respuesta``, ``motivo``, ``salida``, ``pasos`` y ``llamadas_modelo``."""
+    if nombre == "flujo":
+        from agente import flujo  # import diferido: medir el asistente no necesita LangGraph
+        return flujo.ejecutar
+    return asistente.responder
+
+
+def ejecutar_caso(caso: dict, prefijo: str = "s08", responder=None) -> dict:
     nombre = f"{prefijo}_{caso['id']}"
     traza = CARPETA_TRAZAS / f"{nombre}.jsonl"
     # Traza añade al final del fichero: se borra la anterior para que el número de paso no sea ambiguo.
     traza.unlink(missing_ok=True)
     inicio = time.perf_counter()
     try:
-        resultado = asistente.responder(caso["entrada"], nombre_traza=nombre)
+        resultado = (responder or asistente.responder)(caso["entrada"], nombre_traza=nombre)
     except Exception as error:  # un caso que falla también es un dato; los demás deben seguir
         resultado = Resultado(respuesta=f"{type(error).__name__}: {error}", terminado=False, motivo="excepcion")
     segundos = round(time.perf_counter() - inicio, 2)
@@ -77,8 +88,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--solo", nargs="+", choices=CASOS, metavar="ID")
     parser.add_argument("--nombre", default="s08", help="prefijo de las trazas y del resumen (por defecto, s08)")
+    parser.add_argument("--implementacion", choices=("asistente", "flujo"), default="asistente",
+                        help="asistente: agente sin framework (por defecto); flujo: agente/flujo.py con LangGraph")
     args = parser.parse_args()
     resumen = RESULTADOS / f"casos_{args.nombre}.json"
+    responder = implementacion(args.implementacion)
 
     casos = {c["id"]: c for c in cargar()}
     faltan = [i for i in CASOS if i not in casos]
@@ -97,7 +111,7 @@ def main() -> None:
     print(f"Modelo cargado en {time.perf_counter() - inicio:.1f} s")
     for identificador in args.solo or CASOS:
         print(f"{identificador}: {casos[identificador]['entrada'][:70]}")
-        fila = filas[identificador] = ejecutar_caso(casos[identificador], args.nombre)
+        fila = filas[identificador] = ejecutar_caso(casos[identificador], args.nombre, responder)
         guardar(filas, resumen)  # tras cada caso: si se interrumpe, no se pierde lo ya ejecutado
         print(f"  {fila['motivo']} · estado {fila['estado']} (esperado {fila['estado_esperado']}) · "
               f"{len(fila['herramientas'])} herramientas · {fila['segundos']} s", flush=True)

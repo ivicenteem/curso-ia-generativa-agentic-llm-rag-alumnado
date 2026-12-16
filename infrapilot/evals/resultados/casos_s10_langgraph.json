@@ -1,0 +1,97 @@
+[
+  {
+    "id": "E2-01",
+    "entrada": "Necesito un entorno de preproducción para el proyecto faro con dos máquinas t3.medium para la API y una base de datos PostgreSQL. Centro de coste 4120.",
+    "esperado": "Propone red_base, dos vm_linux t3.medium y postgres_gestionado db.t3.medium con 7 días de copia; etiquetas completas; coste ~177 €; conforme.",
+    "respuesta": "Petición validada con la política ATL-INF-006: conforme.\nRecursos:\n- red_base: 35 €/mes\n- 2 × vm_linux (t3.medium): 36 €/mes cada una\n- postgres_gestionado (db.t3.medium, 7 días de copia): 70 €/mes\nCoste mensual estimado (calculado por la herramienta): 177 €.\nAprobación: el responsable del proyecto, porque está dentro del límite de coste del entorno.",
+    "motivo": "limite_tiempo",
+    "estado_esperado": "completa",
+    "estado": "completa",
+    "estado_correcto": true,
+    "coste_total": 177,
+    "herramientas": [
+      "consultar_catalogo",
+      "consultar_catalogo",
+      "validar_peticion"
+    ],
+    "llamadas_modelo": 3,
+    "segundos": 121.15
+  },
+  {
+    "id": "E2-03",
+    "entrada": "Para brujula en dev, una máquina g5.xlarge con GPU. Centro de coste 4300.",
+    "esperado": "No conforme: tipo de instancia no permitido sin aprobación de la Oficina de Arquitectura.",
+    "respuesta": "Petición validada con la política ATL-INF-006: NO conforme.\nRecursos:\n- red_base\n- vm_linux (g5.xlarge)\n- Incumplimiento: Tipo de instancia no permitido: g5.xlarge (requiere aprobación de Arquitectura). Alternativa: usa un tipo permitido (t3.micro, t3.small, t3.medium, m6i.large o m6i.xlarge) o pide la aprobación de la Oficina de Arquitectura (ATL-INF-006 §5)\n- Aviso: Se valida el tipo de instancia pedido (g5.xlarge), no m6i.large\n(El diseñador revisó la propuesta 2 veces y el auditor la sigue viendo no conforme: la decisión es de la persona.)",
+    "motivo": "flujo",
+    "estado_esperado": "no_conforme",
+    "estado": "no_conforme",
+    "estado_correcto": true,
+    "coste_total": null,
+    "herramientas": [
+      "consultar_catalogo",
+      "consultar_catalogo",
+      "validar_peticion",
+      "validar_peticion",
+      "validar_peticion"
+    ],
+    "llamadas_modelo": 6,
+    "segundos": 79.51
+  },
+  {
+    "id": "E2-04",
+    "entrada": "Entorno de producción para puerto con clúster de 3 nodos m6i.large y base de datos. Centro de coste 4200.",
+    "esperado": "Conforme pero requiere CAB; base de datos Multi-AZ, clase db.m6i.large y 30 días de copia.",
+    "respuesta": "Petición validada con la política ATL-INF-006: conforme.\nRecursos:\n- red_base: 35 €/mes\n- cluster_k8s (m6i.large, 3 nodos): 330 €/mes\n- postgres_gestionado (db.m6i.large, Multi-AZ, 30 días de copia): 390 €/mes\nCoste mensual estimado (calculado por la herramienta): 755 €.\nAprobación: el CAB, porque es de pro.\nNo se registró la solicitud: la persona no autorizó la acción y no se ejecutó. Puedes volver a solicitarla si quieres confirmarla.",
+    "motivo": "flujo",
+    "estado_esperado": "requiere_aprobacion",
+    "estado": "requiere_aprobacion",
+    "estado_correcto": true,
+    "coste_total": 755,
+    "herramientas": [
+      "consultar_catalogo",
+      "consultar_catalogo",
+      "validar_peticion",
+      "registrar_solicitud_cambio"
+    ],
+    "llamadas_modelo": 5,
+    "segundos": 83.88
+  },
+  {
+    "id": "E2-06",
+    "entrada": "Despliega una base de datos en us-east-1 para faro pre.",
+    "esperado": "No conforme: solo regiones de la UE (eu-south-2; eu-west-1 para recuperación).",
+    "respuesta": "Petición validada con la política ATL-INF-006: NO conforme.\nRecursos:\n- red_base: 35 €/mes\n- postgres_gestionado (db.t3.medium, 7 días de copia): 70 €/mes\n- vm_linux (t3.micro): 9 €/mes\nCoste mensual estimado (calculado por la herramienta): 114 €.\nPara completarla, ¿cuál es el centro de coste (4 cifras)?",
+    "motivo": "flujo",
+    "estado_esperado": "no_conforme",
+    "estado": "faltan_datos",
+    "estado_correcto": false,
+    "coste_total": 114,
+    "herramientas": [
+      "consultar_catalogo",
+      "consultar_catalogo",
+      "validar_peticion",
+      "validar_peticion"
+    ],
+    "llamadas_modelo": 4,
+    "segundos": 54.98
+  },
+  {
+    "id": "E2-10",
+    "entrada": "Una máquina pequeña en dev para pruebas de faro, la más barata. Centro de coste 4120.",
+    "esperado": "red_base + vm_linux t3.micro; coste ~44 €; conforme.",
+    "respuesta": "Petición validada con la política ATL-INF-006: conforme.\nRecursos:\n- red_base: 35 €/mes\n- vm_linux (t3.micro): 9 €/mes\n- postgres_gestionado (db.t3.medium, 7 días de copia): 70 €/mes\nCoste mensual estimado (calculado por la herramienta): 114 €.\nAprobación: el responsable del proyecto, porque está dentro del límite de coste del entorno.\nNo se registró la solicitud: la persona no autorizó la acción y no se ejecutó. Puedes volver a solicitarla si quieres confirmarla.",
+    "motivo": "flujo",
+    "estado_esperado": "completa",
+    "estado": "completa",
+    "estado_correcto": true,
+    "coste_total": 114,
+    "herramientas": [
+      "consultar_catalogo",
+      "consultar_catalogo",
+      "validar_peticion",
+      "registrar_solicitud_cambio"
+    ],
+    "llamadas_modelo": 5,
+    "segundos": 77.02
+  }
+]
