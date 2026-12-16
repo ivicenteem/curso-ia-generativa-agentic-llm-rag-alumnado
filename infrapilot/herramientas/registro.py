@@ -19,6 +19,7 @@ Cada herramienta declara un modelo Pydantic de argumentos. El registro:
 
 from __future__ import annotations
 
+import inspect
 import json
 from dataclasses import dataclass
 from typing import Any, Callable
@@ -56,7 +57,8 @@ class Registro:
     def herramienta(self, argumentos: type[BaseModel], *, con_efectos: bool = False, nombre: str | None = None,
                     descripcion: str | None = None) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         def decorar(funcion: Callable[..., Any]) -> Callable[..., Any]:
-            texto = descripcion or (funcion.__doc__ or "").strip()
+            # cleandoc quita la sangría del docstring: el modelo veía «\n        » en cada descripción (lo vio Cris).
+            texto = descripcion or inspect.cleandoc(funcion.__doc__ or "")
             if not texto:
                 raise ValueError(f"La herramienta {funcion.__name__} necesita una descripción para el modelo")
             self.agregar(Herramienta(nombre or funcion.__name__, texto, argumentos, funcion, con_efectos))

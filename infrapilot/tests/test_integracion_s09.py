@@ -107,3 +107,64 @@ def test_estimar_coste_con_datos_completos_sigue_calculando():
         {"modulo": "vm_linux", "cantidad": 2, "tipo_instancia": "t3.medium"},
         {"modulo": "postgres_gestionado", "clase": "db.t3.medium", "dias_copia": 7}]})))
     assert respuesta["total"] == 2 * 36 + 70
+
+
+# ------------------------------------------------------------------ E2-13: la cantidad pedida la lee el código
+E2_13 = "Para faro en dev, cuatro máquinas m6i.xlarge. Centro de coste 4120."
+
+
+def test_e2_13_se_valida_la_cantidad_pedida_aunque_el_modelo_pase_una():
+    """Llamada real de granite en la medición s09_integracion (trazas/s09_integracion_E2-13.jsonl): sin «cantidad»."""
+    registro = crear_registro(peticion_original=E2_13)
+    resultado = json.loads(registro.ejecutar("validar_peticion", json.dumps(
+        {"proyecto": "faro", "entorno": "dev", "centro_coste": "4120",
+         "recursos": [{"modulo": "vm_linux", "tipo_instancia": "m6i.xlarge"}]})))
+    assert resultado["coste"]["total"] == 35 + 4 * 170  # 715 €, no 205 €
+    assert "dirección de Sistemas" in resultado["aprobacion"]
+    assert "Se validan las 4 máquinas pedidas, no 1" in resultado["avisos"]
+
+
+@pytest.mark.parametrize("peticion, recursos", [
+    (E2_13, [{"modulo": "vm_linux", "cantidad": 4, "tipo_instancia": "m6i.xlarge"}]),        # ya coincide
+    ("Para faro en dev, dos máquinas t3.small y dos m6i.large. Centro de coste 4120.",         # dos tipos: no se toca
+     [{"modulo": "vm_linux", "cantidad": 2, "tipo_instancia": "t3.small"},
+      {"modulo": "vm_linux", "cantidad": 1, "tipo_instancia": "m6i.large"}]),
+    ("Para faro en dev, una máquina t3.small. Centro de coste 4120.",                         # no dice un número
+     [{"modulo": "vm_linux", "cantidad": 1, "tipo_instancia": "t3.small"}]),
+])
+def test_cantidad_de_maquinas_no_se_toca_si_coincide_o_es_ambigua(peticion, recursos):
+    assert asistente.maquinas_pedidas(peticion, recursos) == (recursos, None)
+
+
+# ------------------------------------------------------------------ E2-03: sin total no se da ningún importe
+E2_03 = "Para brujula en dev, una máquina g5.xlarge con GPU. Centro de coste 4300."
+
+
+def test_e2_03_sin_total_la_respuesta_no_da_importes():
+    """Respuesta real de granite en s09_integracion: presenta una m6i.large a 85 € que nadie ha pedido."""
+    from comun import llm
+    llm.usar_llm_falso([
+        {"herramienta": "validar_peticion", "argumentos": {"proyecto": "brujula", "entorno": "dev", "centro_coste": "4300",
+                                                           "recursos": [{"modulo": "vm_linux", "tipo_instancia": "g5.xlarge"}]}},
+        {"herramienta": "estimar_coste", "argumentos": {"recursos": [{"modulo": "vm_linux", "tipo_instancia": "m6i.large"}]}},
+        "Propuesta: m6i.large. Coste mensual estimado: 85 €/mes. No conforme: g5.xlarge no está permitido.",
+    ])
+    resultado = asistente.responder(E2_03)
+    assert resultado.motivo == "guardarrail_salida" and resultado.salida.estado == "no_conforme"
+    assert "€" not in resultado.respuesta and "g5.xlarge" in resultado.respuesta
+    assert "Oficina de Arquitectura" in resultado.respuesta  # la alternativa que devuelve la herramienta
+
+
+def test_con_total_los_importes_de_la_validacion_siguen_permitidos():
+    estado = asistente.EstadoPeticion()
+    estado.validacion = {"conforme": True, "coste": {"total": 44}}
+    assert asistente.verificar_coste_sin_total("Conforme: 44 €/mes.", estado) is None
+    estado.validacion = {"conforme": False, "coste": {"total": None}}
+    assert asistente.verificar_coste_sin_total("No conforme. Coste: 85 €/mes.", estado)
+    assert asistente.verificar_coste_sin_total("No conforme: g5.xlarge no está permitido.", estado) is None
+
+
+def test_las_descripciones_llegan_al_modelo_sin_la_sangria_del_docstring():
+    for esquema in crear_registro().esquemas():
+        descripcion = esquema["function"]["description"]
+        assert "\n " not in descripcion and descripcion == descripcion.strip(), esquema["function"]["name"]
