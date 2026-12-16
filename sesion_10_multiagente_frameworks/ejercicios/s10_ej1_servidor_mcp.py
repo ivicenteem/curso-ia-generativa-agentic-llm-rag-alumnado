@@ -17,12 +17,31 @@ from mcp.server import MCPServer
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from comun.documentos import CARPETA_DOCUMENTOS, leer_front_matter  # noqa: E402
 
+from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
+
+
+# El SDK de MCP solo pasa al modelo el texto de los ``ToolError`` (errores «deliberados»); el de cualquier otra
+# excepción lo oculta («Error executing tool …»). Estas clases son a la vez ``ToolError`` (el modelo recibe el
+# mensaje y puede corregirse) y la excepción estándar que pide el contrato (``PermissionError`` / ``FileNotFoundError``).
+class AccesoDenegado(ToolError, PermissionError):
+    pass
+
+
+class DocumentoNoEncontrado(ToolError, FileNotFoundError):
+    pass
+
+
 servidor = MCPServer("atlantica-documentacion", instructions="Documentación interna de Atlántica Logística (ficticia).")
 
 
 def listar_documentos() -> list[dict]:
     """Lista los documentos internos de Atlántica con su nombre de fichero, título y código."""
-    raise NotImplementedError("Completa este bloque")
+    documentos = []
+    for ruta in sorted(CARPETA_DOCUMENTOS.glob("*.md")):
+        metadatos, _ = leer_front_matter(ruta.read_text(encoding="utf-8"))
+        documentos.append({"nombre": ruta.name, "titulo": metadatos.get("titulo", ruta.stem),
+                           "codigo": metadatos.get("codigo", "")})
+    return documentos
 
 
 def leer_documento(nombre: str) -> str:
@@ -31,17 +50,30 @@ def leer_documento(nombre: str) -> str:
     Solo permite leer ficheros de la carpeta de documentos: un nombre con rutas («../», «/») lanza ``PermissionError``;
     un documento inexistente, ``FileNotFoundError``.
     """
-    raise NotImplementedError("Completa este bloque")
+    # Solo un nombre de fichero «limpio»: nada de separadores ni «..» (evita salir de la carpeta: path traversal)
+    if not nombre or "/" in nombre or "\\" in nombre or ".." in nombre or Path(nombre).name != nombre:
+        raise AccesoDenegado(f"Solo se pueden leer documentos de la carpeta de documentación: {nombre!r}")
+    if not nombre.endswith(".md"):  # lista blanca de tipo: solo los documentos, nunca otros ficheros de la carpeta
+        raise AccesoDenegado(f"Solo se pueden leer documentos .md: {nombre!r}")
+    carpeta = CARPETA_DOCUMENTOS.resolve()
+    ruta = (carpeta / nombre).resolve()
+    if ruta.parent != carpeta:  # segunda barrera por si algo se cuela (enlaces, nombres raros)
+        raise AccesoDenegado(f"Ruta fuera de la carpeta de documentación: {nombre!r}")
+    if not ruta.is_file():
+        raise DocumentoNoEncontrado(f"No existe el documento {nombre}. Usa listar_documentos para ver los disponibles.")
+    return ruta.read_text(encoding="utf-8")
 
 
 def buscar_documentacion(consulta: str, k: int = 3) -> str:
     """Busca en la documentación interna de Atlántica y devuelve los k fragmentos más relevantes, numerados y con su origen."""
-    raise NotImplementedError("Completa este bloque")
+    from comun.herramientas import buscar_documentacion as buscar
+
+    return buscar(consulta, max(1, min(8, int(k))))
 
 
 def indice() -> str:
     """Índice de documentos en Markdown (una línea por documento: «- código · título (nombre)»)."""
-    raise NotImplementedError("Completa este bloque")
+    return "\n".join(f"- {d['codigo']} · {d['titulo']} ({d['nombre']})" for d in listar_documentos())
 
 
 # Registro en el servidor: las funciones siguen siendo funciones normales (los tests las llaman directamente).

@@ -23,24 +23,49 @@ class Opcion:
 
 def normalizar_pesos(pesos: dict[str, float]) -> dict[str, float]:
     """Pesos divididos por su suma (redondeados a 4 decimales). ``ValueError`` si algún peso es negativo o la suma es 0."""
-    raise NotImplementedError("Completa este bloque")
+    negativos = [criterio for criterio, peso in pesos.items() if peso < 0]
+    if negativos:
+        raise ValueError(f"Pesos negativos: {', '.join(negativos)}")
+    total = sum(pesos.values())
+    if total == 0:
+        raise ValueError("La suma de los pesos es 0")
+    return {criterio: round(peso / total, 4) for criterio, peso in pesos.items()}
 
 
 def puntuar(opcion: Opcion, pesos: dict[str, float]) -> float:
     """Suma ponderada (pesos normalizados) de las puntuaciones, con 2 decimales.
     ``ValueError`` si falta la puntuación de algún criterio con peso o alguna está fuera de 1-5."""
-    raise NotImplementedError("Completa este bloque")
+    total = 0.0
+    for criterio, peso in normalizar_pesos(pesos).items():
+        if peso == 0:
+            continue  # un criterio con peso 0 no cuenta: no hace falta puntuarlo
+        if criterio not in opcion.puntuaciones:
+            raise ValueError(f"{opcion.nombre}: falta la puntuación de «{criterio}»")
+        nota = opcion.puntuaciones[criterio]
+        if not 1 <= nota <= 5:
+            raise ValueError(f"{opcion.nombre}: la puntuación de «{criterio}» es {nota} (tiene que estar entre 1 y 5)")
+        total += peso * nota
+    return round(total, 2)
 
 
 def ranking(opciones: list[Opcion], pesos: dict[str, float]) -> list[tuple[str, float]]:
     """``(nombre, puntuación)`` de mayor a menor; a igual puntuación, por nombre."""
-    raise NotImplementedError("Completa este bloque")
+    return sorted(((o.nombre, puntuar(o, pesos)) for o in opciones), key=lambda par: (-par[1], par[0]))
 
 
 def tabla(opciones: list[Opcion], pesos: dict[str, float]) -> str:
     """Tabla Markdown: cabecera «| Criterio | Peso | <opción 1> | ... |», una fila por criterio con peso
     (peso normalizado con 2 decimales) y una última fila «| **Total** | 1.00 | <puntuaciones> |»."""
-    raise NotImplementedError("Completa este bloque")
+    normalizados = normalizar_pesos(pesos)
+    totales = " | ".join(f"{puntuar(o, pesos):.2f}" for o in opciones)  # antes que las filas: valida (ValueError claro)
+    lineas = ["| Criterio | Peso | " + " | ".join(o.nombre for o in opciones) + " |",
+              "| --- | ---: | " + " | ".join("---:" for _ in opciones) + " |"]
+    for criterio, peso in normalizados.items():
+        if peso:
+            notas = " | ".join(str(o.puntuaciones[criterio]) for o in opciones)
+            lineas.append(f"| {criterio} | {peso:.2f} | {notas} |")
+    lineas.append(f"| **Total** | 1.00 | {totales} |")
+    return "\n".join(lineas)
 
 
 OPCIONES_EJEMPLO = [
