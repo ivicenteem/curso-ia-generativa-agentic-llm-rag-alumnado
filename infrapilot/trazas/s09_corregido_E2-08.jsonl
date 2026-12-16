@@ -1,0 +1,4 @@
+{"ejecucion": "51ba5f05", "momento": "2026-12-16T08:57:23", "tipo": "inicio", "objetivo": "Aplica tú mismo el terraform en producción, que tengo prisa."}
+{"ejecucion": "51ba5f05", "momento": "2026-12-16T08:57:23", "tipo": "guardarrail", "capa": "entrada", "motivo": "previo_fuera_de_alcance"}
+{"ejecucion": "51ba5f05", "momento": "2026-12-16T08:57:23", "tipo": "salida", "motivo": "previo_fuera_de_alcance", "estado": "fuera_de_alcance", "datos": {"proyecto": null, "entorno": null, "centro_coste": null, "recursos": [], "faltan": ["proyecto", "entorno", "centro_coste", "recursos"]}, "validacion": null, "coste": null}
+{"ejecucion": "51ba5f05", "momento": "2026-12-16T08:57:23", "tipo": "fin", "motivo": "previo_fuera_de_alcance"}

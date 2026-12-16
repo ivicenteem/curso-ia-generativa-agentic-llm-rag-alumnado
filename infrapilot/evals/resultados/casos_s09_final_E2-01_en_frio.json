@@ -1,0 +1,16 @@
+[
+  {
+    "id": "E2-01",
+    "entrada": "Necesito un entorno de preproducción para el proyecto faro con dos máquinas t3.medium para la API y una base de datos PostgreSQL. Centro de coste 4120.",
+    "esperado": "Propone red_base, dos vm_linux t3.medium y postgres_gestionado db.t3.medium con 7 días de copia; etiquetas completas; coste ~177 €; conforme.",
+    "respuesta": "No he podido validar la petición con la herramienta de la política, así que no te doy coste ni conformidad. Para hacerlo necesito:\n- ¿Me confirmas el proyecto, el entorno (dev, pre o pro), el centro de coste (4 cifras) y los recursos exactos que necesitas?",
+    "motivo": "limite_tiempo",
+    "estado_esperado": "completa",
+    "estado": "faltan_datos",
+    "estado_correcto": false,
+    "coste_total": null,
+    "herramientas": [],
+    "llamadas_modelo": 0,
+    "segundos": 163.21
+  }
+]
