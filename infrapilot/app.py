@@ -1,47 +1,262 @@
-"""Interfaz del asistente del equipo: ``streamlit run app.py``.
+"""InfraPilot · interfaz de la sesión 11 (primer incremento: historias H01, H02 y H10 del backlog).
 
-Muestra la respuesta, las fuentes y los pasos del agente. Las acciones con
-efectos solo se ejecutan si la persona activa la casilla de autorización
-(en la sesión 11 podéis sustituirlo por una confirmación acción a acción).
+Ejecutar desde ``infrapilot/``:  streamlit run app.py
+
+- H01: bienvenida que dice qué hace y qué no hace, RAG y herramientas del agente, y las fuentes de cada respuesta.
+- H02: supervisión humana acción a acción. El agente nunca registra nada por su cuenta. Si propone registrar una
+  solicitud de cambio, la acción se aplaza y se guarda en ``st.session_state`` con todo lo necesario para decidir.
+  La persona pulsa «Aprobar» o «Rechazar», y cada aprobación vale para una sola acción.
+- H10: panel lateral con los mensajes en memoria y las herramientas del último turno. Se dibuja al final del
+  script, así no va un turno por detrás (lo vimos en el ejercicio 3 de la sesión 11).
 """
 
 from __future__ import annotations
 
+import json
+import re
+from typing import Any
+
 import streamlit as st
 
-import entorno  # noqa: F401
-from agente.asistente import responder
+import entorno  # noqa: F401  (configura sys.path)
+from agente.asistente import (
+    CARPETA_TRAZAS,
+    MENSAJE_ACCION_RECHAZADA,
+    crear_registro,
+    describir_recurso,
+    mensaje_seguro,
+    quien_aprueba,
+    responder,
+)
+from agente.estado import EstadoPeticion
 from comun import llm
+from comun.trazas import Traza
+from equipos.e2_infrapilot import herramientas as sistema
+
+ACCION = "registrar_solicitud_cambio"
+SIN_RESPONSABLE = "por_confirmar"
+NOMBRE_TRAZA = "app_s11"
+
+BIENVENIDA = (
+    "Hola, soy **InfraPilot**, el asistente de infraestructura de Atlántica Logística.\n\n"
+    "**Qué hago:** respondo dudas de la normativa interna con las fuentes, y valido tus peticiones de entorno "
+    "contra la política ATL-INF-006 con el coste calculado por una herramienta. Si me lo pides, también preparo la "
+    "solicitud de cambio con su plan de marcha atrás.\n\n"
+    "**Qué no hago:** no aplico cambios. Solo registro una solicitud *pendiente de aprobación*, y únicamente si tú "
+    "pulsas «Aprobar». Lo aplica el pipeline después de la aprobación humana (ATL-OPS-008 §5).\n\n"
+    "Uso modelos locales y puedo equivocarme: revisa las fuentes antes de actuar. Cada mensaje se responde por "
+    "separado, así que repite en cada mensaje todos los datos de tu petición."
+)
+
+ETIQUETAS_HERRAMIENTA = {
+    "validar_peticion": "Política ATL-INF-006 (`06_politica_infraestructura_cloud.md`), aplicada por la herramienta validar_peticion",
+    "estimar_coste": "Catálogo de módulos Terraform (`07_catalogo_modulos_terraform.md`), precios de la herramienta estimar_coste",
+    "consultar_catalogo": "Catálogo de módulos Terraform (`07_catalogo_modulos_terraform.md`), herramienta consultar_catalogo",
+}
+
+
+# ------------------------------------------------------------------ lógica (sin Streamlit, para poder probarla)
+def fuentes(pasos: list[dict[str, Any]]) -> list[str]:
+    """Fuentes de una respuesta: los fragmentos ``[n] documento › sección`` que devolvió el RAG y las herramientas
+    que dieron datos (validación y coste). Los pasos con error no cuentan como fuente."""
+    vistas: list[str] = []
+    for paso in pasos:
+        if paso["resultado"].startswith("ERROR"):
+            continue
+        if paso["herramienta"] == "buscar_documentacion":
+            nuevas = [f"[{n}] {ref}" for n, ref in re.findall(r"^\[(\d+)\] (.+)$", paso["resultado"], flags=re.M)]
+        else:
+            nuevas = [ETIQUETAS_HERRAMIENTA[paso["herramienta"]]] if paso["herramienta"] in ETIQUETAS_HERRAMIENTA else []
+        vistas += [f for f in nuevas if f not in vistas]
+    return vistas
+
+
+def turno(pregunta: str, responsable: str) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """Ejecuta el agente sin permitir acciones con efectos. Devuelve el mensaje del asistente y, si el agente
+    propuso registrar una solicitud de una petición conforme, la acción pendiente de decisión humana."""
+    propuestas: list[tuple[str, dict[str, Any]]] = []
+
+    def aplazar(nombre: str, argumentos: dict[str, Any]) -> bool:
+        propuestas.append((nombre, dict(argumentos)))  # se guarda para la persona; al agente se le dice que no
+        return False
+
+    estado = EstadoPeticion()
+    resultado = responder(pregunta, confirmador=aplazar, nombre_traza=NOMBRE_TRAZA, responsable=responsable,
+                          estado=estado)
+    texto, pendiente = resultado.respuesta, None
+    propuesta = next((args for nombre, args in reversed(propuestas) if nombre == ACCION), None)
+    if propuesta is not None and resultado.motivo == "accion_rechazada":
+        # La respuesta del agente sería «la persona no autorizó». Pero aquí aún no ha decidido nadie. Se responde
+        # con lo que dieron las herramientas y se deja la decisión en manos de la persona.
+        texto = mensaje_seguro(estado, pregunta)
+        if estado.validacion and estado.validacion.get("conforme") is True and estado.peticion:
+            pendiente = {"argumentos": propuesta, "estado": estado, "pregunta": pregunta,
+                         "responsable": responsable, "decision": "pendiente"}
+            texto += ("\n\nHe preparado la solicitud de cambio, pero **no la he registrado**. Revisa el resumen y "
+                      "pulsa «Aprobar» o «Rechazar».")
+        else:
+            texto += "\n\nNo se puede registrar ninguna solicitud: la petición no es conforme con la política."
+    mensaje = {"rol": "assistant", "texto": texto, "fuentes": fuentes(resultado.pasos),
+               "herramientas": [p["herramienta"] for p in resultado.pasos], "segundos": round(resultado.segundos, 1),
+               "pasos": [{**p, "resultado": p["resultado"][:1500]} for p in resultado.pasos]}
+    return mensaje, pendiente
+
+
+def resumen_decision(pendiente: dict[str, Any]) -> dict[str, Any]:
+    """Todo lo que la persona necesita para decidir. Sale de la validación (código), no del modelo."""
+    estado: EstadoPeticion = pendiente["estado"]
+    validacion, peticion = estado.validacion, estado.peticion
+    detalle = validacion["coste"].get("detalle", [])
+    recursos = []
+    for posicion, recurso in enumerate(peticion["recursos"]):
+        coste = detalle[posicion]["coste"] if posicion < len(detalle) and detalle[posicion]["modulo"] == recurso["modulo"] else None
+        recursos.append(describir_recurso(recurso) + ("" if coste is None else f": {coste:g} €/mes"))
+    return {
+        "proyecto": peticion["proyecto"], "entorno": peticion["entorno"], "region": peticion["region"],
+        "etiquetas": peticion["etiquetas"], "recursos": recursos, "coste_total": validacion["coste"].get("total"),
+        "avisos": validacion["avisos"], "requiere_cab": validacion["requiere_cab"], "aprueba": quien_aprueba(validacion),
+        "resumen": pendiente["argumentos"]["resumen"], "plan_marcha_atras": pendiente["argumentos"]["plan_marcha_atras"],
+        "terraform": sistema.generar_terraform(peticion), "solicitante": pendiente["responsable"],
+    }
+
+
+def ejecutar_aprobada(pendiente: dict[str, Any]) -> str:
+    """Registra la solicitud que la persona ha aprobado. El confirmador solo dice que sí una vez, y solo a esta
+    acción con estos argumentos: la aprobación no vale para ninguna otra (H02, criterio 4)."""
+    usada: list[str] = []
+
+    def confirmar_una_vez(nombre: str, argumentos: dict[str, Any]) -> bool:
+        valida = nombre == ACCION and argumentos == pendiente["argumentos"] and not usada
+        usada.append(nombre)
+        return valida
+
+    registro = crear_registro(confirmar_una_vez, pendiente["estado"], pendiente["pregunta"], pendiente["responsable"])
+    return registro.ejecutar(ACCION, json.dumps(pendiente["argumentos"], ensure_ascii=False))
+
+
+def anotar_decision(pendiente: dict[str, Any], decision: str, resultado: str | None = None) -> None:
+    """Deja la decisión humana en la traza de la app. Con el LLM falso no se anota, para no ensuciar las trazas."""
+    if llm.es_falso():
+        return
+    Traza(NOMBRE_TRAZA, carpeta=CARPETA_TRAZAS).registrar(
+        "decision_humana", accion=ACCION, decision=decision, responsable=pendiente["responsable"],
+        argumentos=pendiente["argumentos"], coste=pendiente["estado"].coste_total, resultado=resultado)
+
+
+# ------------------------------------------------------------------ botones (callbacks)
+def aprobar() -> None:
+    pendiente = st.session_state.pendiente
+    salida = ejecutar_aprobada(pendiente)
+    if salida.startswith("ERROR"):
+        pendiente["decision"] = "error"
+        texto = f"No se ha registrado la solicitud: {salida}"
+    else:
+        solicitud = json.loads(salida)
+        pendiente["decision"] = "aprobada"
+        texto = (f"Solicitud **{solicitud['id']}** registrada en estado `{solicitud['estado']}` a nombre de "
+                 f"{pendiente['responsable']}. No se ha aplicado nada. Ahora la tiene que aprobar "
+                 f"{quien_aprueba(pendiente['estado'].validacion)}, y después la aplica el pipeline (ATL-OPS-008).")
+    anotar_decision(pendiente, pendiente["decision"], salida)
+    cerrar_pendiente(texto)
+
+
+def rechazar() -> None:
+    pendiente = st.session_state.pendiente
+    pendiente["decision"] = "rechazada"
+    anotar_decision(pendiente, "rechazada")
+    cerrar_pendiente(MENSAJE_ACCION_RECHAZADA)
+
+
+def cerrar_pendiente(texto: str) -> None:
+    decision = st.session_state.pendiente["decision"]
+    st.session_state.decisiones.append(decision)
+    st.session_state.historial.append({"rol": "assistant", "texto": texto, "decision": decision})
+    st.session_state.pendiente = None
+
+
+def nueva_conversacion() -> None:
+    st.session_state.historial, st.session_state.pendiente, st.session_state.ultimo_turno = [], None, []
+
+
+# ------------------------------------------------------------------ interfaz
+def pintar_mensaje(mensaje: dict[str, Any]) -> None:
+    with st.chat_message(mensaje["rol"]):
+        st.markdown(mensaje["texto"])
+        if mensaje.get("fuentes"):
+            st.caption("Fuentes: " + " · ".join(mensaje["fuentes"]))
+        if mensaje.get("pasos"):
+            with st.expander(f"Herramientas usadas: {', '.join(mensaje['herramientas'])} · {mensaje['segundos']} s"):
+                for paso in mensaje["pasos"]:
+                    st.markdown(f"**{paso['herramienta']}** `{json.dumps(paso['argumentos'], ensure_ascii=False)}`")
+                    st.code(paso["resultado"])
+
+
+def pintar_pendiente(pendiente: dict[str, Any]) -> None:
+    datos = resumen_decision(pendiente)
+    with st.container(border=True):
+        st.subheader("Solicitud de cambio pendiente de tu decisión")
+        st.markdown(f"**Proyecto:** {datos['proyecto']} · **Entorno:** {datos['entorno']} · "
+                    f"**Región:** {datos['region']} · **Centro de coste:** {datos['etiquetas']['centro_coste']}")
+        st.markdown("**Recursos validados:**\n" + "\n".join(f"- {r}" for r in datos["recursos"]))
+        st.markdown(f"**Coste mensual estimado (calculado por la herramienta):** {datos['coste_total']:g} €")
+        for aviso in datos["avisos"]:
+            st.warning(aviso)
+        st.markdown(f"**Quién la aprueba después:** {datos['aprueba']}.")
+        st.markdown(f"**Resumen (lo propone el modelo):** {datos['resumen']}")
+        st.markdown(f"**Plan de marcha atrás (lo propone el modelo):** {datos['plan_marcha_atras']}")
+        with st.expander("Terraform que se adjunta (lo genera el código a partir de la petición validada)"):
+            st.code(datos["terraform"], language="hcl")
+        st.info(f"«Aprobar» registra **una** solicitud en estado *pendiente de aprobación* a nombre de "
+                f"**{datos['solicitante']}**. No aplica nada. «Rechazar» no registra nada.")
+        sin_nombre = datos["solicitante"] == SIN_RESPONSABLE
+        if sin_nombre:
+            st.caption("Para aprobar, escribe tu usuario en el panel lateral y vuelve a hacer la petición. "
+                       "No se registra nada a nombre de «por_confirmar».")
+        izquierda, derecha = st.columns(2)
+        izquierda.button("Aprobar", key="aprobar", type="primary", on_click=aprobar, disabled=sin_nombre)
+        derecha.button("Rechazar", key="rechazar", on_click=rechazar)
+
 
 st.set_page_config(page_title="InfraPilot", page_icon="🤖")
 st.title("InfraPilot")
 st.caption("Atlántica Logística · respuestas generadas por IA con modelos locales: revisa las fuentes antes de actuar.")
+for clave, inicial in (("historial", []), ("pendiente", None), ("ultimo_turno", []), ("decisiones", [])):
+    if clave not in st.session_state:
+        st.session_state[clave] = inicial
 
 with st.sidebar:
+    responsable = st.text_input("Tu usuario (va en la etiqueta «responsable»)", key="responsable").strip()
+
+with st.chat_message("assistant"):
+    st.markdown(BIENVENIDA)
+for mensaje in st.session_state.historial:
+    pintar_mensaje(mensaje)
+if st.session_state.pendiente:
+    pintar_pendiente(st.session_state.pendiente)
+
+pregunta = st.chat_input("Decide primero sobre la solicitud pendiente" if st.session_state.pendiente
+                         else "Escribe tu duda o tu petición de entorno",
+                         disabled=st.session_state.pendiente is not None)
+if pregunta:
+    usuario = {"rol": "user", "texto": pregunta}
+    st.session_state.historial.append(usuario)
+    pintar_mensaje(usuario)
+    with st.spinner("InfraPilot está trabajando (con modelos locales puede tardar más de un minuto)…"):
+        mensaje, pendiente = turno(pregunta, responsable or SIN_RESPONSABLE)
+    st.session_state.historial.append(mensaje)
+    st.session_state.ultimo_turno = mensaje["herramientas"]
+    st.session_state.pendiente = pendiente
+    st.rerun()  # se vuelve a pintar con el estado nuevo: panel de decisión, chat bloqueado y panel lateral al día
+
+# El panel lateral se dibuja al final, con el estado ya actualizado por este turno (H10).
+with st.sidebar:
+    st.subheader("Panel")
+    st.metric("Mensajes en memoria", len(st.session_state.historial))
+    st.markdown("**Herramientas del último turno:** " + (", ".join(st.session_state.ultimo_turno) or "ninguna"))
+    if st.session_state.pendiente:
+        st.markdown("**Acción pendiente:** registrar la solicitud de cambio (esperando tu decisión)")
+    if st.session_state.decisiones:
+        st.markdown("**Decisiones tomadas:** " + ", ".join(st.session_state.decisiones))
+    st.button("Nueva conversación", key="nueva", on_click=nueva_conversacion)
     st.subheader("Configuración")
     st.write(llm.describir_configuracion())
-    autorizar = st.checkbox("Autorizo las acciones con efectos de la próxima consulta", value=False)
-    if st.button("Nueva conversación"):
-        st.session_state.historial = []
-
-st.session_state.setdefault("historial", [])
-
-for turno in st.session_state.historial:
-    with st.chat_message(turno["rol"]):
-        st.markdown(turno["texto"])
-
-pregunta = st.chat_input("Escribe tu consulta")
-if pregunta:
-    st.session_state.historial.append({"rol": "user", "texto": pregunta})
-    with st.chat_message("user"):
-        st.markdown(pregunta)
-    with st.chat_message("assistant"):
-        with st.spinner("Consultando..."):
-            resultado = responder(pregunta, confirmador=lambda nombre, argumentos: autorizar)
-        st.markdown(resultado.respuesta)
-        if resultado.pasos:
-            with st.expander(f"Pasos del agente ({len(resultado.pasos)}) · {resultado.segundos:.1f} s"):
-                for paso in resultado.pasos:
-                    st.markdown(f"**{paso['herramienta']}** `{paso['argumentos']}`")
-                    st.code(paso["resultado"][:1500])
-    st.session_state.historial.append({"rol": "assistant", "texto": resultado.respuesta})

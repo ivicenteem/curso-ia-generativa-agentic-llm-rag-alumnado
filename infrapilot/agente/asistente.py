@@ -721,10 +721,13 @@ def _accion_rechazada(pasos: list[dict[str, Any]]) -> bool:
 
 
 def responder(pregunta: str, confirmador: Confirmador = denegar_siempre, nombre_traza: str = "asistente",
-              responsable: str = "por_confirmar") -> ResultadoInfraPilot:
+              responsable: str = "por_confirmar", estado: EstadoPeticion | None = None) -> ResultadoInfraPilot:
     """Punto de entrada: guardarraíles de entrada, comprobación previa, agente ReAct con límites, guardarraíles
-    de salida, salida estructurada y estado en la traza."""
-    estado = EstadoPeticion()
+    de salida, salida estructurada y estado en la traza.
+
+    ``estado`` lo pasa la interfaz (sesión 11) para quedarse con la petición validada: si la persona aprueba la
+    acción pendiente, la solicitud se registra con esa misma validación, sin volver a llamar al modelo."""
+    estado = estado if estado is not None else EstadoPeticion()
     texto, datos_ocultos = ocultar_datos_personales(pregunta)  # capa de entrada: el modelo no ve datos personales
     agente = crear_agente(confirmador, nombre_traza, estado, peticion_original=texto, responsable=responsable)
     traza = agente.traza
