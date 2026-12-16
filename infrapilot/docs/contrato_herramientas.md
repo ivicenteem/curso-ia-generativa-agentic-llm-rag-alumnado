@@ -2,14 +2,21 @@
 
 > Sesión 9 (Práctica 9, reto 2.1). Una ficha por cada herramienta que registra el agente: las tres del reto (`validar_peticion`, `estimar_coste` y `registrar_solicitud_cambio`, apartados 2 a 4) y las dos auxiliares de lectura (`buscar_documentacion` y `consultar_catalogo`, apartados 5 y 6). La descripción y los argumentos son **lo que ve el modelo**.
 >
-> **De dónde sale cada dato.** Todo lo de este documento sale del código de `origin/inaki` (commit `a954c9c`, que incluye los modelos Pydantic con tipos cerrados y patrones y la robustez de la búsqueda del PR #61, la comprobación contra el catálogo de `estimar_coste` del PR #62 y las pruebas de Alex del PR #63):
+> **De dónde sale cada dato.** Todo lo de este documento sale del código de `origin/inaki` (commit `1ed5cc4`). Incluye:
+>
+> - del PR #61, los modelos Pydantic con tipos cerrados y patrones, y la robustez de la búsqueda;
+> - del PR #62, la comprobación contra el catálogo de `estimar_coste`;
+> - del PR #63, las pruebas de Alex;
+> - del PR #65, las descripciones sin sangría, la cantidad de máquinas pedida y la respuesta sin importes cuando no hay total.
+>
+> Los ficheros de los que sale:
 >
 > - `equipos/e2_infrapilot/herramientas.py`: los sistemas del cliente;
 > - `infrapilot/agente/asistente.py`: cómo las registra y envuelve el agente;
 > - `infrapilot/herramientas/registro.py`: la validación, la confirmación y los mensajes de error;
 > - `infrapilot/agente/guardarrailes.py`: la lista blanca y los límites.
 >
-> **Cómo se ha comprobado.** Los esquemas son la salida de `crear_registro().esquemas()`. Los mensajes de error se obtuvieron ejecutando cada herramienta con argumentos malos a través del registro real del agente, con el LLM falso (`comun.llm.usar_llm_falso`), y se copian tal cual. Los fallos de servicio y el timeout de `buscar_documentacion` se probaron con sus valores reales (15 s y 2 reintentos). Los tests de `infrapilot/tests` pasan: 97 de 97.
+> **Cómo se ha comprobado.** Los esquemas son la salida de `crear_registro().esquemas()`. Los mensajes de error se obtuvieron ejecutando cada herramienta con argumentos malos a través del registro real del agente, con el LLM falso (`comun.llm.usar_llm_falso`), y se copian tal cual. Los fallos de servicio y el timeout de `buscar_documentacion` se probaron con sus valores reales (15 s y 2 reintentos). Los tests de `infrapilot/tests` pasan: 104 de 104.
 >
 > **Pendiente.** Lo que todavía no está en el código se marca como «**Pendiente**», con quién lo hace (resumen en el apartado 8).
 
@@ -26,6 +33,7 @@ Cada llamada del modelo pasa por cuatro filtros en orden. Si uno falla, la herra
 
 - **Pruebas del bucle del agente** (PR #63): secuencia correcta de herramientas, `tests/test_herramientas.py::test_bucle_con_la_secuencia_correcta_de_herramientas`; recuperación cuando una herramienta falla, `tests/test_herramientas.py::test_bucle_se_recupera_si_una_herramienta_falla`.
 - **Pruebas de los filtros:** lista blanca, `tests/test_asistente.py::test_lista_blanca_impide_herramientas_no_permitidas`; límite de tiempo, `tests/test_asistente.py::test_limite_de_tiempo_corta_el_agente`; valores y motivos de los límites, `tests/test_guardarrailes.py::test_limites_respetan_valores_y_motivos_de_parada`; herramienta inexistente, `tests/test_asistente.py::test_herramienta_inexistente`.
+- **Descripciones sin sangría** (#65): `tests/test_integracion_s09.py::test_las_descripciones_llegan_al_modelo_sin_la_sangria_del_docstring`.
 - **Errores como texto, nunca como excepción.** Cualquier excepción de la función llega al modelo como `ERROR: <TipoDeExcepción>: <mensaje>`, y el agente sigue funcionando.
 - **Resultado.** Los diccionarios se devuelven como JSON (`json.dumps(..., ensure_ascii=False)`).
 - **Confirmación por defecto.** El confirmador por defecto es `denegar_siempre`: sin una persona que confirme, nada con efectos se ejecuta.
@@ -42,23 +50,24 @@ Cada llamada del modelo pasa por cuatro filtros en orden. Si uno falla, la herra
 | Timeout y reintentos | **Sin timeout ni reintentos propios, por decisión de diseño.** Es una función local y determinista, sin red. `herramientas/robustez.py` (timeout y reintentos con espera exponencial) se aplica solo a `buscar_documentacion`, que depende de Ollama, porque las herramientas del catálogo y de la política «no se reintentan, porque repetirlas da el mismo resultado». Le aplican los límites globales: 120 s y 8 llamadas (filtro 3). **Reintento por parte del modelo:** si recibe `ERROR`, la regla 4 del prompt le pide corregir y volver a llamar. Además, si el agente responde sin haber validado, el código le da **un único** reintento (`REINTENTO`, motivo `respuesta_sin_validar`) |
 | Modo degradado | Si no hay validación (la herramienta falla, se agotan los límites o se repite), el código **no deja que el modelo dé coste ni conformidad**. Responde con `mensaje_seguro`; ver «Errores», fila «Servicio no disponible» |
 
-Descripción tal como la ve el modelo (es el docstring: el `Registro` solo quita los espacios de los extremos, así que el modelo ve también los saltos de línea y la sangría. **Pendiente (Iñaki):** limpiarla con `inspect.cleandoc`; vale para las cinco fichas):
+Descripción tal como la ve el modelo. Es el docstring limpiado con `inspect.cleandoc` en el `Registro` (**hecho, #65**): conserva los saltos de línea, pero ya no la sangría (`\n        `) que veía antes el modelo. Vale para las cinco fichas, y todas están regeneradas con `crear_registro().esquemas()`:
 
 ```text
 Valida una petición completa contra la política ATL-INF-006 (regiones, etiquetas, recursos públicos,
-        tipos permitidos, base de datos) y devuelve conformidad, incumplimientos, avisos (incluido el límite de
-        coste), coste total y si requiere CAB. Llámala cuando sepas el entorno y algún recurso concreto, aunque falte
-        el centro de coste: así se detectan antes los incumplimientos.
+tipos permitidos, base de datos) y devuelve conformidad, incumplimientos, avisos (incluido el límite de
+coste), coste total y si requiere CAB. Llámala cuando sepas el entorno y algún recurso concreto, aunque falte
+el centro de coste: así se detectan antes los incumplimientos.
 ```
 
 **Lo que hace el envoltorio en código antes y después de llamar al sistema del cliente.** El modelo no lo decide:
 
 1. `nodos_del_cluster`: si la petición dice «N nodos» y el modelo no los pasa, los pone el código.
 2. `tipo_pedido`: si la persona pidió un tipo de instancia y el modelo pasa otro, se valida el pedido y se añade un aviso.
-3. `datos_no_respaldados`: el proyecto, el entorno, el centro de coste y los tipos tienen que salir del texto de la persona. Si no, devuelve `ERROR` sin validar.
-4. `completar_base_de_datos`: clase, Multi-AZ y días de copia de `postgres_gestionado` según el entorno (ATL-INF-006 §6).
-5. Añade `red_base` salvo que `red_existente=true`. La etiqueta `responsable` la pone la sesión (por ahora `por_confirmar`), nunca el modelo.
-6. Añade a la salida `alternativas` y `aprobacion`, calculadas en código.
+3. `maquinas_pedidas` (#65, E2-13): si la persona pide «N máquinas» y el modelo pasa otra cantidad, se valida la cantidad pedida y se añade un aviso. Solo si hay un único recurso `vm_linux`. Comprobado: con «cuatro máquinas m6i.xlarge» y el modelo pasando una, sale `"total": 715` y `"avisos": ["Se validan las 4 máquinas pedidas, no 1"]`.
+4. `datos_no_respaldados`: el proyecto, el entorno, el centro de coste y los tipos tienen que salir del texto de la persona. Si no, devuelve `ERROR` sin validar.
+5. `completar_base_de_datos`: clase, Multi-AZ y días de copia de `postgres_gestionado` según el entorno (ATL-INF-006 §6).
+6. Añade `red_base` salvo que `red_existente=true`. La etiqueta `responsable` la pone la sesión (por ahora `por_confirmar`), nunca el modelo.
+7. Añade a la salida `alternativas` y `aprobacion`, calculadas en código.
 
 ### Argumentos
 
@@ -91,7 +100,7 @@ Campos de cada `Recurso`:
 | `publico` | `bool \| None` | No | | true si la persona pide acceso público |
 
 ```python
-# infrapilot/agente/asistente.py (copiado del código, commit a954c9c)
+# infrapilot/agente/asistente.py (copiado del código, commit 1ed5cc4)
 Entorno = Literal["dev", "pre", "pro"]
 FORMATO_TIPO = r"^[A-Za-z0-9]+\.[A-Za-z0-9]+$"  # t3.medium, m6i.xlarge, g5.xlarge…
 
@@ -166,7 +175,7 @@ Todos los mensajes son salidas reales de `crear_registro().ejecutar("validar_pet
 | Formato malo (`pattern`) | `postgres_gestionado` con `"clase": "t3.medium"` | `ERROR: argumentos no válidos: recursos.0.clase: String should match pattern '^db\.[A-Za-z0-9]+\.[A-Za-z0-9]+$'. Corrígelos y vuelve a intentarlo.` | Corregir (`db.t3.medium`) u omitirla para que la ponga el código |
 | Recurso no encontrado (módulo fuera del catálogo) | `"modulo": "gpu_cluster"` | No es `ERROR`: `"incumplimientos": ["Módulo fuera del catálogo aprobado: gpu_cluster"]`, `"alternativas": ["elige un módulo del catálogo aprobado (ATL-INF-007)"]` | Explicar el incumplimiento y la alternativa |
 | Bien formado pero no permitido por la política | `"region": "us-east-1"` | No es `ERROR` (abierta a propósito): `"incumplimientos": ["Región no permitida: us-east-1 (solo eu-south-2; eu-west-1 para recuperación)"]`, `"alternativas": ["usa eu-south-2 (España), la región principal; eu-west-1 es solo para copias y réplicas de producción (ATL-INF-006 §2)"]` | Explicar el incumplimiento y la alternativa |
-| Bien formado pero no permitido por la política | `vm_linux` con `"tipo_instancia": "g5.xlarge"` | No es `ERROR` (abierto a propósito, E2-03): `"incumplimientos": ["Tipo de instancia no permitido: g5.xlarge (requiere aprobación de Arquitectura)"]`, `"coste": {"total": null, "detalle": [], "error": "'g5.xlarge'"}`, `"alternativas": ["usa un tipo permitido (t3.micro, t3.small, t3.medium, m6i.large o m6i.xlarge) o pide la aprobación de la Oficina de Arquitectura (ATL-INF-006 §5)"]` | Explicar el incumplimiento y la alternativa. **No dar coste:** el total es `null` porque el tipo no tiene precio en el catálogo. **Pendiente (Iñaki, próxima PR):** comprobación en código de que la respuesta no da coste en este caso |
+| Bien formado pero no permitido por la política | `vm_linux` con `"tipo_instancia": "g5.xlarge"` | No es `ERROR` (abierto a propósito, E2-03): `"incumplimientos": ["Tipo de instancia no permitido: g5.xlarge (requiere aprobación de Arquitectura)"]`, `"coste": {"total": null, "detalle": [], "error": "'g5.xlarge'"}`, `"alternativas": ["usa un tipo permitido (t3.micro, t3.small, t3.medium, m6i.large o m6i.xlarge) o pide la aprobación de la Oficina de Arquitectura (ATL-INF-006 §5)"]` | Explicar el incumplimiento y la alternativa. **No dar coste:** el total es `null` porque el tipo no tiene precio en el catálogo. **Hecho (#65):** si `validar_peticion` no da total, `verificar_coste_sin_total` sustituye cualquier respuesta con importes por `mensaje_seguro`. Comprobado con el LLM falso: el modelo consultó el catálogo, validó la `g5.xlarge` y respondió «Te propongo una m6i.large: coste mensual 85 €». `verificar_importes` no vio nada (el 85 sale del catálogo), pero `verificar_coste_sin_total` devolvió «da un importe, pero validar_peticion no ha podido calcular el coste de lo pedido», y la persona recibió `mensaje_seguro` sin ningún importe (motivo `guardarrail_salida`, estado `no_conforme`) |
 | Servicio no disponible | `sistema.validar_peticion` sustituido por una función que lanza `ConnectionError` (prueba con `responder()` completo y LLM falso) | Herramienta: `ERROR: ConnectionError: el validador de la política no responde`. A la 3.ª llamada idéntica el agente para (`bucle`) y la persona recibe: «No he podido validar la petición con la herramienta de la política, así que no te doy coste ni conformidad. Para hacerlo necesito: - ¿Me confirmas el proyecto, el entorno (dev, pre o pro), el centro de coste (4 cifras) y los recursos exactos que necesitas?» (estado final `faltan_datos`, coste `null`) | Informar sin inventar: **no da coste ni conformidad**. **Pendiente (Fio):** el mensaje no distingue «servicio caído» de «faltan datos» y vuelve a pedir datos que la persona ya dio. Fio lo sustituye por un mensaje fijo de modo degradado |
 | Acción no autorizada | No aplica: es de lectura y está en la lista blanca | | |
 
@@ -180,6 +189,10 @@ Todos los mensajes son salidas reales de `crear_registro().ejecutar("validar_pet
 | Tipo cambiado por el modelo → se valida el pedido | `tests/test_asistente.py::test_tipo_cambiado_por_el_modelo_se_valida_el_pedido` |
 | Dato inventado → `ERROR` y el agente vuelve a validar sin él | `tests/test_asistente.py::test_agente_con_dato_inventado_recibe_error_y_valida_sin_el` |
 | Argumentos rechazados: `Literal` y patrones (`entorno` «produccion», `centro_coste` «41200», `proyecto` «proyecto faro», `region` «Irlanda») | `tests/test_integracion_s09.py::test_contrato_rechaza_valores_fuera_de_formato` (4 casos parametrizados) |
+| E2-13: se valida la cantidad pedida aunque el modelo pase una | `tests/test_integracion_s09.py::test_e2_13_se_valida_la_cantidad_pedida_aunque_el_modelo_pase_una` |
+| La cantidad no se toca si coincide o es ambigua | `tests/test_integracion_s09.py::test_cantidad_de_maquinas_no_se_toca_si_coincide_o_es_ambigua` (parametrizado) |
+| E2-03: sin total, la respuesta no da importes | `tests/test_integracion_s09.py::test_e2_03_sin_total_la_respuesta_no_da_importes` |
+| Con total, los importes de la validación siguen permitidos | `tests/test_integracion_s09.py::test_con_total_los_importes_de_la_validacion_siguen_permitidos` |
 | Bien formado pero no permitido → lo explica la política | `tests/test_integracion_s09.py::test_tipo_no_permitido_pasa_el_contrato_y_lo_explica_la_politica` |
 | Argumentos rechazados: tipo malo (`nodos: "tres"`) | `tests/test_herramientas.py::test_rechaza_un_tipo_incorrecto` |
 | Argumentos rechazados: fuera de rango (`cantidad` 0 y 21, `dias_copia` 36, `gb` 0) | `tests/test_herramientas.py::test_rechaza_un_valor_fuera_de_rango` (4 casos parametrizados) |
@@ -206,7 +219,7 @@ Descripción tal como la ve el modelo:
 
 ```text
 Calcula el coste mensual estimado (EUR/mes) de una lista de recursos del catálogo, con el detalle
-        por recurso. Úsala para cualquier importe: nunca calcules tú.
+por recurso. Úsala para cualquier importe: nunca calcules tú.
 ```
 
 ### Argumentos
@@ -218,7 +231,7 @@ Modelo `ArgsCoste` (`extra="forbid"`). Los recursos usan el mismo `Recurso` del 
 | `recursos` | `list[Recurso]` | Sí | `min_length=1`. Cada recurso con `extra="forbid"`, `cantidad` 1–20, `gb ≥ 1`, `nodos` 1–20, `dias_copia` 1–35 y los patrones de `tipo_instancia`, `tipo_nodo` y `clase` | (sin descripción; los campos de `Recurso` sí la tienen) |
 
 ```python
-# infrapilot/agente/asistente.py (copiado del código, commit a954c9c)
+# infrapilot/agente/asistente.py (copiado del código, commit 1ed5cc4)
 class ArgsCoste(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -295,12 +308,12 @@ Salidas reales de `crear_registro().ejecutar("estimar_coste", ...)`:
 | Timeout y reintentos | **Sin timeout propio** (escritura en un fichero local). **Sin reintentos automáticos, a propósito:** no es idempotente, y reintentar podría duplicar la solicitud. Le aplican los límites globales de 120 s y 8 llamadas |
 | Modo degradado | Si la escritura falla o se deniega, no hay solicitud registrada: el agente tiene que decirlo y **no dar un `id` de solicitud**. **Pendiente (Fio):** mensaje fijo de modo degradado y test de que, si la persona deniega, la herramienta no se ejecuta |
 
-Descripción que vería el modelo con el docstring actual (`__doc__.strip()`, comprobado):
+Descripción que vería el modelo con el docstring actual (`inspect.cleandoc`, como hace el `Registro` desde el #65; comprobado):
 
 ```text
 Registra una solicitud de cambio PENDIENTE de aprobación (nunca aplica nada).
 
-    Requiere plan de marcha atrás (el CAB rechaza las solicitudes sin él).
+Requiere plan de marcha atrás (el CAB rechaza las solicitudes sin él).
 ```
 
 ### Argumentos
@@ -370,12 +383,12 @@ Orden comprobado: con la persona denegando, **también** se rechaza la llamada c
 | Timeout y reintentos | **Timeout de 15 s por intento** (`TIMEOUT_BUSQUEDA = 15.0`, con `con_timeout`). **2 reintentos** (`REINTENTOS_BUSQUEDA = 2`, con `reintentar`), con **espera exponencial de 0,5 s y 1 s**, **solo para errores transitorios**: `ConnectionError`, `TimeoutError`, `httpx.TransportError` y los de conexión, límite de peticiones y servidor del cliente `openai`. Cualquier otro error sale al momento, sin reintentar. En el peor caso, 3 × 15 s + 1,5 s = 46,5 s (medido: 46,5 s), dentro de los 120 s del agente |
 | Modo degradado | Agotados los reintentos, lanza `ServicioNoDisponible` y el `Registro` se lo devuelve al modelo como `ERROR` (ver «Errores»). El modelo tiene que responder **sin citar fragmentos que no ha recibido**. El modo degradado del agente lo decide la capa de Fio (comentario del código). **Pendiente (Fio):** mensaje fijo |
 
-Descripción tal como la ve el modelo (con la sangría del docstring, igual que las demás; la limpia Iñaki con `inspect.cleandoc`):
+Descripción tal como la ve el modelo (sin sangría desde el #65):
 
 ```text
 Busca en la documentación interna de Atlántica Logística (políticas de infraestructura, seguridad, IA,
-        cambios e incidencias) y devuelve los fragmentos más relevantes numerados [n]. Úsala para dudas de
-        normativa; NO para precios ni para validar una petición.
+cambios e incidencias) y devuelve los fragmentos más relevantes numerados [n]. Úsala para dudas de
+normativa; NO para precios ni para validar una petición.
 ```
 
 **Cómo se envuelve** (`agente/asistente.py`):
@@ -390,14 +403,14 @@ return reintentar(lambda: con_timeout(indice.contexto, consulta, k=3, segundos=T
 
 ### Argumentos
 
-Modelo `ArgsBuscar` (**sin** `extra="forbid"`).
+Modelo `ArgsBuscar`. Hoy, **sin** `extra="forbid"`: se añade en la próxima PR de Iñaki.
 
 | Nombre | Tipo | Obligatorio | Restricciones | Descripción para el modelo |
 | --- | --- | --- | --- | --- |
 | `consulta` | `str` | Sí | `min_length=3`, `max_length=300` | Qué buscar, con las palabras del tema |
 
 ```python
-# infrapilot/agente/asistente.py (copiado del código, commit a954c9c)
+# infrapilot/agente/asistente.py (copiado del código, commit 1ed5cc4)
 class ArgsBuscar(BaseModel):
     consulta: str = Field(min_length=3, max_length=300, description="Qué buscar, con las palabras del tema")
 ```
@@ -435,7 +448,7 @@ Los de argumentos y el JSON salen de `crear_registro().ejecutar("buscar_document
 | Falta la consulta | `{}` | `ERROR: argumentos no válidos: consulta: Field required. Corrígelos y vuelve a intentarlo.` | Corregir |
 | Tipo malo | `"consulta": 42` | `ERROR: argumentos no válidos: consulta: Input should be a valid string. Corrígelos y vuelve a intentarlo.` | Corregir |
 | JSON inválido | `{consulta: regiones` | `ERROR: los argumentos no son un JSON válido` | Reenviar con JSON válido |
-| Campo que no existe | `"k": 10` | **No es `ERROR`:** sin `extra="forbid"`, el campo se descarta y la búsqueda devuelve los 3 fragmentos de siempre | Nada. **Mejora propuesta:** `extra="forbid"`, como en `validar_peticion` y `estimar_coste` |
+| Campo que no existe | `"k": 10` | **Hecho (próxima PR de Iñaki):** con `extra="forbid"`, el mensaje será `ERROR: argumentos no válidos: k: Extra inputs are not permitted. Corrígelos y vuelve a intentarlo.` (lo da Iñaki; se comprobará al mergearse). **Hoy, en `inaki` (`1ed5cc4`)**, todavía no es `ERROR`: el campo se descarta y la búsqueda devuelve los 3 fragmentos de siempre (ejecutado) | Quitar el campo |
 | **Servicio no disponible** (error transitorio) | `httpx.ConnectError("Ollama no responde")` en cada intento | `ERROR: ServicioNoDisponible: ConnectError: Ollama no responde (tras 3 intentos)`. Comprobado: 3 intentos, esperas de 0,5 s y 1,0 s, 1,5 s en total | Responder sin fragmentos y sin inventar normativa. Si la pregunta era una petición, seguir con `validar_peticion`, que no depende de Ollama |
 | **Timeout** | Cada intento tarda 20 s (límite real de 15 s) | `ERROR: ServicioNoDisponible: TimeoutError: sin respuesta en 15 s (tras 3 intentos)`. Comprobado: 3 intentos y 46,5 s en total | Igual que el anterior |
 | Error definitivo (no transitorio) | `ValueError("índice corrupto")` | `ERROR: ValueError: índice corrupto`. Comprobado: **1 intento**, sin esperas, porque reintentarlo no lo arregla | Informar sin inventar |
@@ -470,19 +483,19 @@ Descripción tal como la ve el modelo:
 
 ```text
 Devuelve la ficha de un módulo del catálogo aprobado de Terraform (versión, precios por tamaño,
-        descripción) o el catálogo completo. Úsala si no sabes qué módulo o tamaño corresponde.
+descripción) o el catálogo completo. Úsala si no sabes qué módulo o tamaño corresponde.
 ```
 
 ### Argumentos
 
-Modelo `ArgsCatalogo` (**sin** `extra="forbid"`). Aquí el módulo **sí** es `Literal`: se consulta un módulo, no se valida una petición, así que un valor fuera de la lista no tiene sentido (criterio del apartado 2).
+Modelo `ArgsCatalogo`. Hoy, **sin** `extra="forbid"`: se añade en la próxima PR de Iñaki. Aquí el módulo **sí** es `Literal`: se consulta un módulo, no se valida una petición, así que un valor fuera de la lista no tiene sentido (criterio del apartado 2).
 
 | Nombre | Tipo | Obligatorio | Restricciones | Descripción para el modelo |
 | --- | --- | --- | --- | --- |
 | `modulo` | `Literal["red_base", "vm_linux", "postgres_gestionado", "bucket_privado", "balanceador", "cluster_k8s"] \| None` | No (`null`) | Valores cerrados (`enum` en el esquema). `null` = catálogo completo | Módulo concreto (por ejemplo, vm_linux) o null para todo el catálogo |
 
 ```python
-# infrapilot/agente/asistente.py (copiado del código, commit a954c9c)
+# infrapilot/agente/asistente.py (copiado del código, commit 1ed5cc4)
 Modulo = Literal["red_base", "vm_linux", "postgres_gestionado", "bucket_privado", "balanceador", "cluster_k8s"]
 
 
@@ -511,7 +524,7 @@ Salidas reales de `crear_registro().ejecutar("consultar_catalogo", ...)`:
 | Módulo fuera de la lista (`Literal`) | `"modulo": "eks_cluster"` | `ERROR: argumentos no válidos: modulo: Input should be 'red_base', 'vm_linux', 'postgres_gestionado', 'bucket_privado', 'balanceador' or 'cluster_k8s'. Corrígelos y vuelve a intentarlo.` | Elegir uno de la lista, o llamar con `null` para ver el catálogo |
 | Tipo malo | `"modulo": 5` | Mismo mensaje que el anterior | Igual |
 | JSON inválido | `{modulo: vm_linux` | `ERROR: los argumentos no son un JSON válido` | Reenviar con JSON válido |
-| Campo que no existe | `"version": "v9"` | **No es `ERROR`:** sin `extra="forbid"`, el campo se descarta y devuelve la ficha de `red_base` | Nada. **Mejora propuesta:** `extra="forbid"` |
+| Campo que no existe | `"version": "v9"` | **Hecho (próxima PR de Iñaki):** con `extra="forbid"`, será un `ERROR: argumentos no válidos: version: Extra inputs are not permitted. …`, con el mismo formato que el de `buscar_documentacion`; se comprobará al mergearse. **Hoy, en `inaki` (`1ed5cc4`)**, todavía no es `ERROR`: el campo se descarta y devuelve la ficha de `red_base` (ejecutado) | Quitar el campo |
 | Recurso no encontrado | No se puede dar: el `Literal` lo impide antes de llamar a la función, que tiene su propio `KeyError` | | |
 | Servicio no disponible | No aplica: no hay servicio externo | | |
 | Acción no autorizada | No aplica: es de lectura y está en la lista blanca | | |
@@ -540,9 +553,13 @@ Salidas reales de `crear_registro().ejecutar("consultar_catalogo", ...)`:
 | --- | --- | --- |
 | Registrar `registrar_solicitud_cambio` en el agente con el diseño acordado (modelo, descripción, confirmación humana, `ERROR` sin validación conforme) | Fio | Apartado 4: copiar su modelo, su descripción y sus mensajes de error reales |
 | Mensaje fijo de modo degradado | Fio | Apartados 2, 4 y 5, «Modo degradado» |
-| Limpiar la sangría de las descripciones (`\n        `) con `inspect.cleandoc` en el `Registro` | Iñaki | «Descripción» de los apartados 2, 3, 5 y 6 |
-| Comprobación en código de que, si `validar_peticion` da `"total": null` (E2-03), la respuesta no da coste | Iñaki (próxima PR) | Apartado 2, «Errores», fila `g5.xlarge` |
-| Mejora propuesta: `extra="forbid"` en `ArgsBuscar` y `ArgsCatalogo`. Hoy un campo que no existe se descarta en silencio | Sin asignar | Apartados 5 y 6, «Errores» |
+| `extra="forbid"` en `ArgsBuscar` y `ArgsCatalogo`: **hecho (próxima PR de Iñaki)**. Al mergearse, se ejecuta y se copia el mensaje real | Iñaki | Apartados 5 y 6: «Argumentos», modelo copiado y «Errores» |
+
+**Hecho con el PR #65 (Iñaki):**
+
+- las descripciones sin sangría (`inspect.cleandoc`), regeneradas con `crear_registro().esquemas()`;
+- E2-03, sin importes cuando no hay total (`verificar_coste_sin_total` → `mensaje_seguro`), comprobado ejecutándolo;
+- E2-13, la cantidad de máquinas pedida (`maquinas_pedidas`), comprobado ejecutándolo.
 
 **Hecho con el PR #63 (Alex):** las pruebas de argumentos rechazados, casos límite y bucle del agente que estaban como «Pendiente (Alex)». Se citan en «Pruebas» de los apartados 2, 3 y 5.
 
@@ -570,5 +587,5 @@ Salidas reales de `crear_registro().ejecutar("consultar_catalogo", ...)`:
 | --- | --- | --- |
 | **Contrato** | «Completo, con errores, efectos e idempotencia» | **Completo:** una ficha por cada una de las cinco herramientas que registra el agente, con todos los campos de la plantilla. **Errores:** «Errores» de cada ficha, con los mensajes copiados de la ejecución con argumentos malos. **Efectos:** filas «Efectos» y «Nivel de permiso», y el filtro 4 del apartado 1. **Idempotencia:** fila «Idempotente» y apartado 7 |
 | Integración | Dos o más herramientas validadas, con permisos y recuperación ante fallos | Cuatro herramientas validadas con Pydantic (apartados 2, 3, 5 y 6); permisos (apartado 1: lista blanca y confirmación); recuperación (filas «Modo degradado» y reintentos de `buscar_documentacion`). Integrar `registrar_solicitud_cambio`, pendiente (Fio, con el diseño acordado del apartado 4) |
-| Pruebas | 10 o más deterministas que cubren herramientas, validación, bucle y política | «Pruebas» de cada ficha y del apartado 1. 97 tests en verde, incluidos los de `tests/test_herramientas.py` (Alex) y `tests/test_integracion_s09.py` (Iñaki). La de confirmación con la herramienta real, pendiente (Fio) |
+| Pruebas | 10 o más deterministas que cubren herramientas, validación, bucle y política | «Pruebas» de cada ficha y del apartado 1. 104 tests en verde, incluidos los de `tests/test_herramientas.py` (Alex) y `tests/test_integracion_s09.py` (Iñaki). La de confirmación con la herramienta real, pendiente (Fio) |
 | Robustez | El agente se recupera de un error de herramienta y degrada sin inventar | Apartado 5: búsqueda caída → 3 intentos y `ServicioNoDisponible` (ejecutado), y el agente sigue y valida (`test_bucle_se_recupera_si_una_herramienta_falla`). Apartado 2, fila «Servicio no disponible»: con el validador caído, el agente no da coste ni conformidad (ejecutado) |
