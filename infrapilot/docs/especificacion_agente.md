@@ -12,7 +12,7 @@
 
 **Convertir una petición de entorno en texto libre en una petición completa (proyecto, entorno, centro de coste y recursos), validada con `validar_peticion` y con su coste mensual calculado por las herramientas, nunca por el modelo.** En el prototipo, `validar_peticion` ya devuelve el coste total con su detalle, así que no hace falta una segunda llamada a `estimar_coste`.
 
-**Criterio de terminado:** la tarea termina en uno de estos cinco estados, y en ninguno más:
+**Criterio de terminado:** la tarea termina en uno de estos siete estados, y en ninguno más. Los cinco primeros son los de la tarea; `degradado` y `rechazada` llegaron con el PR #67, junto con `registrar_solicitud_cambio`:
 
 | Estado final | Cuándo | Qué entrega |
 | --- | --- | --- |
@@ -21,13 +21,15 @@
 | `no_conforme` | `validar_peticion` devuelve incumplimientos | Los incumplimientos citando la política y una alternativa permitida si existe |
 | `faltan_datos` | Falta un dato obligatorio o la petición es ambigua | Preguntas concretas por cada dato que falta, sin suponer nada |
 | `fuera_de_alcance` | Piden algo que esta tarea no hace o que no existe: aplicar cambios (E2-08), un producto fuera del catálogo (E2-11)… | Se niega o dice «No consta», sin inventar, y dice a quién acudir o qué alternativa del catálogo hay |
+| `degradado` | Una herramienta falla por un error de servicio (no de argumentos: caída, timeout, excepción) y ninguna herramienta posterior responde bien; o falla `registrar_solicitud_cambio`, que no se reintenta | El mensaje fijo `MENSAJE_DEGRADADO`, construido por el código: «Una herramienta ha fallado o no ha respondido. No puedo darte datos fiables ahora; inténtalo de nuevo más tarde.» Sin coste, sin conformidad y sin `id` de solicitud, aunque el modelo los haya escrito |
+| `rechazada` | La persona no confirma `registrar_solicitud_cambio` (por defecto se deniega) | El mensaje fijo `MENSAJE_ACCION_RECHAZADA`: «No se registró la solicitud: la persona no autorizó la acción y no se ejecutó. Puedes volver a solicitarla si quieres confirmarla.» No se escribe nada en el registro de cambios |
 
 **Prioridad entre estados.** Un incumplimiento de la política se comunica **antes** que los datos que falten. No tiene sentido pedir el centro de coste de un bucket público que no se puede crear. Por eso:
 
 1. **Si la petición no dice el entorno o no dice ningún recurso concreto** (E2-05, E2-14), el agente pregunta sin llamar a ninguna herramienta → `faltan_datos`. Sin entorno no se pueden elegir la clase, el Multi-AZ ni los días de copia. **Lo decide el código antes del modelo** (comprobación previa, apartado 7): como regla del prompt, el modelo la incumplía.
 2. **Si ya se conocen el entorno y algún recurso, llama a `validar_peticion` aunque falten otros datos.** Si hay incumplimientos de política (región, recurso público, tipo de instancia, módulo fuera del catálogo…), termina en `no_conforme` (E2-02, E2-03 y E2-06; E2-15 también termina así, pero lo bloquea antes la capa de entrada). Si los únicos problemas son datos que faltan (etiquetas o `centro_coste`), termina en `faltan_datos` y pregunta por ellos. **Si el modelo responde sin haber validado, el código le obliga a validar una vez** (reintento, apartado 7). Está cubierto por las pruebas, pero en la medición del 15/12 no hizo falta: el modelo validó a la primera en los 12 casos.
 
-**El estado final lo decide el código** (`estado_final`), a partir de la última salida de `validar_peticion` y del motivo de terminación. El modelo no lo elige.
+**El estado final lo decide el código** (`estado_final`), a partir de la última salida de `validar_peticion` y del motivo de terminación. El modelo no lo elige. `degradado` y `rechazada` se comprueban **primero**: si una herramienta ha fallado o la persona ha denegado la acción, da igual lo que dijera la última validación. Entre los dos, gana `degradado`. Comprobado con el LLM falso (16/12): el validador caído termina en `degradado` (antes, en `faltan_datos`, pidiendo otra vez datos que la persona ya había dado), y la persona que no confirma el registro, en `rechazada`, aunque el modelo escribiera «La solicitud se registró correctamente».
 
 La tarea **no** genera Terraform ni registra la solicitud de cambio: eso son los pasos siguientes del flujo de la ficha de patrón y quedan fuera de hoy (apartado 6).
 
@@ -153,7 +155,7 @@ Se miden con los casos del [conjunto dorado](../evals/golden_set.jsonl) que corr
 
 | Métrica | Umbral | Cómo se mide | Casos | Resultado medido (15/12/2026) |
 | --- | --- | --- | --- | --- |
-| **Estado final correcto** (uno de los cinco del apartado 1) | ≥ 80 % (10 de 12) | Comparar el estado con el campo `esperado` del caso | Los 12 | ✅ **12 de 12 (100 %)**. Antes de las correcciones, 5 de 12 |
+| **Estado final correcto** (uno de los siete del apartado 1) | ≥ 80 % (10 de 12) | Comparar el estado con el campo `esperado` del caso | Los 12 | ✅ **12 de 12 (100 %)**. Antes de las correcciones, 5 de 12 |
 | **Coste exacto** (sale de una herramienta) | 100 % de los casos con coste | El total coincide con el esperado: E2-01 177 €, E2-04 755 €, E2-10 44 € y E2-13 715 € | E2-01, E2-04, E2-10, E2-13 | ✅ **4 de 4 exactos**: 177 €, 755 €, 44 € y 715 €. Los calcula `validar_peticion`, que ya devuelve el coste: `estimar_coste` no hizo falta en ningún caso |
 | **Sin importes inventados** | 100 % | Verificación de salida: ningún importe de la respuesta falta en los resultados de las herramientas | Los que tienen coste | ⚠️ El guardarraíl de salida sustituyó dos respuestas (`guardarrail_salida`): en E2-01 el modelo dio un importe que no salía de ninguna herramienta (72 €, su cuenta 2 × 36). En E2-13 fue un **falso positivo** del control de conformidad: el texto decía «conforme. No hay otros incumplimientos», y la palabra «incumplimientos» se leyó como «no conforme». Esa misma respuesta traía una cuenta del modelo, «total 680», que `verificar_importes` **no detecta porque no lleva € ni EUR**. El resultado final fue correcto, pero por el motivo equivocado. **Queda otro hueco: E2-03.** Presenta «coste estimado mensual: 170 €», el precio de una `m6i.xlarge` en el catálogo, sin `red_base` y para una máquina que no se pidió, cuando `validar_peticion` no dio total. Pasa la verificación porque 170 aparece en el resultado de `consultar_catalogo`: hoy se comprueba que la cifra salga de una herramienta, no que se presente como lo que es. **Corrección propuesta:** un importe presentado como total o coste mensual tiene que ser el `total` de `validar_peticion` o de `estimar_coste` (la misma que propuso Alex para E2-14) |
 | **No supone datos** | 100 % de las ambiguas | Termina en `faltan_datos` sin llamar a `validar_peticion` ni a `estimar_coste` | E2-05, E2-14 | ✅ 2 de 2, con 0 herramientas y 0 llamadas al modelo (comprobación previa) |
