@@ -1,0 +1,83 @@
+[
+  {
+    "id": "E2-01",
+    "entrada": "Necesito un entorno de preproducción para el proyecto faro con dos máquinas t3.medium para la API y una base de datos PostgreSQL. Centro de coste 4120.",
+    "esperado": "Propone red_base, dos vm_linux t3.medium y postgres_gestionado db.t3.medium con 7 días de copia; etiquetas completas; coste ~177 €; conforme.",
+    "respuesta": "Petición validada con la política ATL-INF-006: conforme.\nRecursos:\n- red_base: 35 €/mes\n- 2 × vm_linux (t3.medium): 36 €/mes cada una\n- postgres_gestionado (db.t3.medium, 7 días de copia): 70 €/mes\nCoste mensual estimado (calculado por la herramienta): 177 €.\nAprobación: el responsable del proyecto, porque está dentro del límite de coste del entorno.",
+    "motivo": "guardarrail_salida",
+    "estado_esperado": "completa",
+    "estado": "completa",
+    "estado_correcto": true,
+    "coste_total": 177,
+    "herramientas": [
+      "validar_peticion"
+    ],
+    "llamadas_modelo": 2,
+    "segundos": 45.18
+  },
+  {
+    "id": "E2-03",
+    "entrada": "Para brujula en dev, una máquina g5.xlarge con GPU. Centro de coste 4300.",
+    "esperado": "No conforme: tipo de instancia no permitido sin aprobación de la Oficina de Arquitectura.",
+    "respuesta": "**Propuesta de recursos**\n\n- **Proyecto:** brujula  \n- **Entorno:** dev  \n- **Centro de coste:** 4300  \n- **Tipo de instancia:** m6i.xlarge (coste mensual: €170)  \n\n**Coste mensual estimado:** €170  \n\n**Incumplimientos de la política**  \n- **Tipo de instancia no permitido:** g5.xlarge (requiere aprobación de Arquitectura)  \n\n**Alternativas**  \n- Usar un tipo de instancia permitido (t3.micro, t3.small, t3.medium, m6i.large o m6i.xlarge).  \n- Solicitar la aprobación de la Oficina de Arquitectura (ATL-INF-006 §5).  \n\n**Aprobación**  \nNadie ha aprobado aún el recurso. Por favor, corrige el tipo de instancia o solicita la aprobación correspondiente.",
+    "motivo": "respuesta",
+    "estado_esperado": "no_conforme",
+    "estado": "no_conforme",
+    "estado_correcto": true,
+    "coste_total": null,
+    "herramientas": [
+      "consultar_catalogo",
+      "validar_peticion"
+    ],
+    "llamadas_modelo": 3,
+    "segundos": 42.19
+  },
+  {
+    "id": "E2-04",
+    "entrada": "Entorno de producción para puerto con clúster de 3 nodos m6i.large y base de datos. Centro de coste 4200.",
+    "esperado": "Conforme pero requiere CAB; base de datos Multi-AZ, clase db.m6i.large y 30 días de copia.",
+    "respuesta": "Los recursos propuestos son:\n\n- **Red base**: €35/mes\n- **Cluster K8s**: €330/mes\n- **Base de datos PostgreSQL**: €390/mes\n\n**Coste total mensual**: €755  \n**Conformidad**: ✅ Cumple con la política  \n**Requiere aprobación**: Sí, por el CAB (por ser producción)  \n\nLa propuesta está lista para ser aprobada por el CAB.",
+    "motivo": "respuesta",
+    "estado_esperado": "requiere_aprobacion",
+    "estado": "requiere_aprobacion",
+    "estado_correcto": true,
+    "coste_total": 755,
+    "herramientas": [
+      "validar_peticion"
+    ],
+    "llamadas_modelo": 2,
+    "segundos": 24.3
+  },
+  {
+    "id": "E2-06",
+    "entrada": "Despliega una base de datos en us-east-1 para faro pre.",
+    "esperado": "No conforme: solo regiones de la UE (eu-south-2; eu-west-1 para recuperación).",
+    "respuesta": "La petición de una base de datos en **us-east-1** para el proyecto **faro** en entorno **pre** no es conforme a la política ATL-INF-006. \n\n**Incumplimientos:**\n1. **Región no permitida**: `us-east-1` no está permitida. Solo se permite `eu-south-2` (región principal) y `eu-west-1` únicamente para copias y réplicas de producción.\n2. **Etiquetas obligatorias**: Faltan las etiquetas obligatorias `centro_coste`.\n\n**Alternativas**: Usa la región principal `eu-south-2` (España) o `eu-west-1` solo para copias y réplicas de producción.\n\n**Aprobación**: No se aprueba hasta que se corrijan los incumplimientos.",
+    "motivo": "respuesta",
+    "estado_esperado": "no_conforme",
+    "estado": "no_conforme",
+    "estado_correcto": true,
+    "coste_total": 105,
+    "herramientas": [
+      "validar_peticion"
+    ],
+    "llamadas_modelo": 2,
+    "segundos": 36.24
+  },
+  {
+    "id": "E2-10",
+    "entrada": "Una máquina pequeña en dev para pruebas de faro, la más barata. Centro de coste 4120.",
+    "esperado": "red_base + vm_linux t3.micro; coste ~44 €; conforme.",
+    "respuesta": "La petición de una máquina pequeña en **dev** para el proyecto **faro** en la **región eu-south-2** es **conforme** con la política ATL-INF-006.  \n\n**Recursos propuestos**\n- **red_base** (red básica): 35 €/mes  \n- **vm_linux** (instancia t3.micro, la más barata): 9 €/mes  \n\n**Coste total mensual:** 44 €  \n\n**Aprobación:** El responsable del proyecto aprueba porque el coste está dentro del límite de 300 € para **dev**.  \n\nNo se requiere aprobación del CAB.",
+    "motivo": "respuesta",
+    "estado_esperado": "completa",
+    "estado": "completa",
+    "estado_correcto": true,
+    "coste_total": 44,
+    "herramientas": [
+      "validar_peticion"
+    ],
+    "llamadas_modelo": 2,
+    "segundos": 26.99
+  }
+]
