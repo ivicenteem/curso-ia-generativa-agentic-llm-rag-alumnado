@@ -6,10 +6,15 @@ import json
 
 from pydantic import BaseModel, Field
 
-from agente.asistente import crear_registro, responder
+from agente.asistente import (
+    MENSAJE_ACCION_RECHAZADA,
+    MENSAJE_DEGRADADO,
+    crear_registro,
+    responder,
+)
 from agente.guardarrailes import revisar_entrada
 from comun import llm
-from herramientas.registro import Registro
+from herramientas.registro import Registro, denegar_siempre
 
 
 class ArgsAccion(BaseModel):
@@ -83,8 +88,16 @@ PETICION_E2_01 = {"proyecto": "faro", "entorno": "pre", "centro_coste": "4120",
 
 def test_herramientas_del_reto_registradas():
     nombres = [e["function"]["name"] for e in crear_registro().esquemas()]
-    assert nombres == ["buscar_documentacion", "consultar_catalogo", "estimar_coste", "validar_peticion"]
-    assert "registrar_solicitud_cambio" not in nombres  # fuera de la tarea acotada de hoy
+    assert nombres == [
+        "buscar_documentacion",
+        "consultar_catalogo",
+        "estimar_coste",
+        "validar_peticion",
+        "registrar_solicitud_cambio",
+    ]
+    accion = crear_registro().herramientas["registrar_solicitud_cambio"]
+    assert accion.con_efectos is True
+    assert "requiere confirmación humana" in accion.esquema()["function"]["description"]
 
 
 def test_validar_peticion_anade_red_base_y_calcula_en_codigo():
@@ -93,6 +106,70 @@ def test_validar_peticion_anade_red_base_y_calcula_en_codigo():
     assert salida["conforme"] is True
     assert salida["coste"]["total"] == 177  # 35 red_base + 2 × 36 + 70, como espera E2-01
     assert estado.faltan() == [] and estado.coste_total == 177
+
+
+def test_registro_rechazado_no_se_ejecuta_y_se_explica(monkeypatch):
+    ejecuciones = []
+    monkeypatch.setattr(
+        "agente.asistente.sistema.registrar_solicitud_cambio",
+        lambda **argumentos: ejecuciones.append(argumentos),
+    )
+    falso = llm.usar_llm_falso([
+        {
+            "herramienta": "registrar_solicitud_cambio",
+            "argumentos": {
+                "resumen": "Actualizar el entorno del proyecto faro",
+                "plan_marcha_atras": "Restaurar la versión anterior del despliegue.",
+            },
+        },
+        "La solicitud se registró correctamente.",
+    ])
+
+    resultado = responder(
+        "¿Puedes registrar una solicitud de cambio para actualizar el entorno de faro?",
+        confirmador=denegar_siempre,
+    )
+
+    assert ejecuciones == []
+    assert "ERROR: acción no autorizada" in falso.recibidos[1][-1]["content"]
+    assert resultado.respuesta == MENSAJE_ACCION_RECHAZADA
+    assert resultado.salida.estado == "rechazada"
+
+
+def test_fallo_de_herramienta_devuelve_modo_degradado_sin_inventar(monkeypatch):
+    llamadas_servicio = []
+
+    def servicio_sin_respuesta(**argumentos):
+        llamadas_servicio.append(argumentos)
+        raise ConnectionError("Servicio de cambios sin respuesta")
+
+    monkeypatch.setattr("agente.asistente.sistema.registrar_solicitud_cambio", servicio_sin_respuesta)
+    llamada = {
+        "herramienta": "registrar_solicitud_cambio",
+        "argumentos": {
+            "resumen": "Actualizar el entorno del proyecto faro",
+            "plan_marcha_atras": "Restaurar la versión anterior del despliegue.",
+        },
+    }
+    validar = {"herramienta": "validar_peticion",  # el registro exige antes una validación conforme
+               "argumentos": {"proyecto": "faro", "entorno": "dev", "centro_coste": "4120",
+                              "recursos": [{"modulo": "vm_linux", "tipo_instancia": "t3.micro"}]}}
+    llm.usar_llm_falso([
+        validar,
+        llamada,
+        llamada,
+        "Se registró CHG-999 por 900 €.",
+    ])
+
+    resultado = responder(
+        "Para faro en dev, una máquina t3.micro. Centro de coste 4120. Regístralo como solicitud de cambio.",
+        confirmador=lambda nombre, argumentos: True,
+    )
+
+    assert len(llamadas_servicio) == 1
+    assert resultado.respuesta == MENSAJE_DEGRADADO
+    assert "CHG-999" not in resultado.respuesta and "900 €" not in resultado.respuesta
+    assert resultado.salida.estado == "degradado"
 
 
 def test_validar_peticion_respeta_red_existente():
@@ -346,3 +423,53 @@ def test_respuesta_sin_validar_con_interrogacion_es_fuera_de_alcance():  # E2-11
                         "PostgreSQL gestionado."])
     resultado = responder("¿Cuánto cuesta una licencia de Oracle Database Enterprise para faro?")
     assert resultado.salida.estado == "fuera_de_alcance"
+
+
+# ------------------------------------------------------------------ revisión de Iñaki (#67): diseño acordado del registro
+from agente import asistente  # noqa: E402
+from agente.asistente import ERROR_SIN_VALIDACION, _es_fallo_operativo  # noqa: E402
+
+ACEPTA = lambda nombre, argumentos: True  # noqa: E731
+SOLICITUD = {"resumen": "Entorno dev para el proyecto faro", "plan_marcha_atras": "terraform destroy de los módulos creados"}
+VALIDA = {"proyecto": "faro", "entorno": "dev", "centro_coste": "4120",
+          "recursos": [{"modulo": "vm_linux", "tipo_instancia": "t3.micro"}]}
+
+
+def registro_temporal(monkeypatch, tmp_path):
+    fichero = tmp_path / "cambios.jsonl"
+    monkeypatch.setattr(asistente.sistema, "REGISTRO_CAMBIOS", fichero)
+    estado = EstadoPeticion()
+    return crear_registro(confirmador=ACEPTA, estado=estado, peticion_original="Para faro en dev, una máquina t3.micro. "
+                          "Centro de coste 4120.", responsable="ana@atlantica.example"), fichero
+
+
+def test_registro_sin_validacion_conforme_no_registra_nada(monkeypatch, tmp_path):
+    registro, fichero = registro_temporal(monkeypatch, tmp_path)
+    assert registro.ejecutar("registrar_solicitud_cambio", json.dumps(SOLICITUD)) == ERROR_SIN_VALIDACION
+    assert not fichero.exists()
+
+
+def test_registro_con_validacion_usa_el_terraform_del_codigo(monkeypatch, tmp_path):
+    registro, fichero = registro_temporal(monkeypatch, tmp_path)
+    assert json.loads(registro.ejecutar("validar_peticion", json.dumps(VALIDA)))["conforme"] is True
+    assert json.loads(registro.ejecutar("registrar_solicitud_cambio", json.dumps(SOLICITUD))) == {
+        "id": "CHG-1001", "estado": "pendiente_aprobacion"}
+    guardada = json.loads(fichero.read_text(encoding="utf-8").splitlines()[-1])
+    assert "vm_linux" in guardada["terraform"] and 'proyecto  = "faro"' in guardada["terraform"]  # de generar_terraform
+    assert guardada["solicitante"] == "ana@atlantica.example"  # de la sesión, no del modelo
+
+
+def test_el_modelo_no_puede_pasar_su_propio_terraform(monkeypatch, tmp_path):
+    registro, fichero = registro_temporal(monkeypatch, tmp_path)
+    publico = {**SOLICITUD, "terraform": 'resource "aws_s3_bucket" "x" { acl = "public-read" }'}  # riesgo R1
+    respuesta = registro.ejecutar("registrar_solicitud_cambio", json.dumps(publico))
+    assert respuesta.startswith("ERROR: argumentos no válidos: terraform: Extra inputs are not permitted")
+    assert not fichero.exists()
+
+
+def test_errores_que_el_modelo_puede_corregir_no_activan_el_modo_degradado():
+    falta_tipo = crear_registro().ejecutar("estimar_coste", json.dumps({"recursos": [{"modulo": "vm_linux"}]}))
+    assert falta_tipo.startswith("ERROR: no se puede calcular el coste")
+    for error in (falta_tipo, ERROR_SIN_VALIDACION, crear_registro().ejecutar("no_existe", "{}")):
+        assert _es_fallo_operativo(error) is False
+    assert _es_fallo_operativo("ERROR: ServicioNoDisponible: ConnectError: Ollama no responde (tras 3 intentos)") is True
