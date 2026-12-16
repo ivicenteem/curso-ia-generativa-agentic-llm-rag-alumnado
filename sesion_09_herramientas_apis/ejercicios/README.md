@@ -1,6 +1,6 @@
 # Sesión 9. Laboratorio guiado
 
-Completa cada fichero sustituyendo los `raise NotImplementedError` por tu código. Comprueba tu trabajo con:
+Los tres ejercicios incluyen la solución del profesor. Guarda una copia de tu trabajo antes de actualizar y compárala con la versión publicada. Comprueba tu trabajo con:
 
 ```bash
 pytest sesion_09_herramientas_apis -v
