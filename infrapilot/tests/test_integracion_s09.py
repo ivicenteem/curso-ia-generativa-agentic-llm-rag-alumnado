@@ -85,3 +85,25 @@ def test_tipo_no_permitido_pasa_el_contrato_y_lo_explica_la_politica():
     peticion = {**PETICION, "recursos": [{"modulo": "vm_linux", "tipo_instancia": "g5.xlarge"}]}
     salida = json.loads(crear_registro().ejecutar("validar_peticion", json.dumps(peticion)))
     assert salida["conforme"] is False and any("Arquitectura" in a for a in salida["alternativas"])
+
+
+# ------------------------------------------------------------------ errores claros de estimar_coste
+@pytest.mark.parametrize("recurso, explicacion", [
+    ({"modulo": "vm_linux"}, "vm_linux necesita «tipo_instancia» (uno de: t3.micro"),
+    ({"modulo": "vm_linux", "tipo_instancia": "t3.large"}, "tipo_instancia 't3.large' no tiene precio"),
+    ({"modulo": "eks_cluster"}, "el módulo 'eks_cluster' no está en el catálogo"),
+    ({"modulo": "cluster_k8s", "tipo_nodo": "m6i.large"}, "cluster_k8s necesita «nodos»"),
+    ({"modulo": "postgres_gestionado"}, "postgres_gestionado necesita «clase» (uno de: db.t3.medium"),
+])
+def test_estimar_coste_explica_que_falta_en_vez_de_keyerror(recurso, explicacion):
+    respuesta = crear_registro().ejecutar("estimar_coste", json.dumps({"recursos": [recurso]}))
+    assert respuesta.startswith("ERROR: no se puede calcular el coste")
+    assert explicacion in respuesta
+    assert "KeyError" not in respuesta
+
+
+def test_estimar_coste_con_datos_completos_sigue_calculando():
+    respuesta = json.loads(crear_registro().ejecutar("estimar_coste", json.dumps({"recursos": [
+        {"modulo": "vm_linux", "cantidad": 2, "tipo_instancia": "t3.medium"},
+        {"modulo": "postgres_gestionado", "clase": "db.t3.medium", "dias_copia": 7}]})))
+    assert respuesta["total"] == 2 * 36 + 70
