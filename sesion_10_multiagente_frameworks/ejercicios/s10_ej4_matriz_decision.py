@@ -23,24 +23,50 @@ class Opcion:
 
 def normalizar_pesos(pesos: dict[str, float]) -> dict[str, float]:
     """Pesos divididos por su suma (redondeados a 4 decimales). ``ValueError`` si algún peso es negativo o la suma es 0."""
-    raise NotImplementedError("Completa este bloque")
+    if any(peso < 0 for peso in pesos.values()):
+        raise ValueError("Los pesos no pueden ser negativos")
+    total = sum(pesos.values())
+    if total == 0:
+        raise ValueError("La suma de los pesos debe ser mayor que 0")
+    return {criterio: round(peso / total, 4) for criterio, peso in pesos.items()}
 
 
 def puntuar(opcion: Opcion, pesos: dict[str, float]) -> float:
     """Suma ponderada (pesos normalizados) de las puntuaciones, con 2 decimales.
     ``ValueError`` si falta la puntuación de algún criterio con peso o alguna está fuera de 1-5."""
-    raise NotImplementedError("Completa este bloque")
+    pesos_normalizados = normalizar_pesos(pesos)
+    total = 0.0
+    for criterio, peso in pesos_normalizados.items():
+        if criterio not in opcion.puntuaciones:
+            raise ValueError(f"Falta la puntuación del criterio {criterio!r}")
+        puntuacion = opcion.puntuaciones[criterio]
+        if not 1 <= puntuacion <= 5:
+            raise ValueError(f"La puntuación de {criterio!r} debe estar entre 1 y 5")
+        total += peso * puntuacion
+    return round(total, 2)
 
 
 def ranking(opciones: list[Opcion], pesos: dict[str, float]) -> list[tuple[str, float]]:
     """``(nombre, puntuación)`` de mayor a menor; a igual puntuación, por nombre."""
-    raise NotImplementedError("Completa este bloque")
+    return sorted(((opcion.nombre, puntuar(opcion, pesos)) for opcion in opciones), key=lambda item: (-item[1], item[0]))
 
 
 def tabla(opciones: list[Opcion], pesos: dict[str, float]) -> str:
     """Tabla Markdown: cabecera «| Criterio | Peso | <opción 1> | ... |», una fila por criterio con peso
     (peso normalizado con 2 decimales) y una última fila «| **Total** | 1.00 | <puntuaciones> |»."""
-    raise NotImplementedError("Completa este bloque")
+    pesos_normalizados = normalizar_pesos(pesos)
+    totales = [puntuar(opcion, pesos_normalizados) for opcion in opciones]
+    lineas = [
+        "| Criterio | Peso | " + " | ".join(opcion.nombre for opcion in opciones) + " |",
+        "| --- | ---: | " + " | ".join("---:" for _ in opciones) + " |",
+    ]
+    for criterio, peso in pesos_normalizados.items():
+        puntuaciones = [opcion.puntuaciones[criterio] for opcion in opciones]
+        if any(not 1 <= puntuacion <= 5 for puntuacion in puntuaciones):
+            raise ValueError(f"La puntuación de {criterio!r} debe estar entre 1 y 5")
+        lineas.append(f"| {criterio} | {peso:.2f} | " + " | ".join(str(puntuacion) for puntuacion in puntuaciones) + " |")
+    lineas.append("| **Total** | 1.00 | " + " | ".join(f"{total:.2f}" for total in totales) + " |")
+    return "\n".join(lineas)
 
 
 OPCIONES_EJEMPLO = [
