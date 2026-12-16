@@ -28,7 +28,7 @@ class ErrorAPI(Exception):
 
 def espera_exponencial(intento: int, base: float = 0.5, maximo: float = 8.0) -> float:
     """Segundos de espera antes del reintento ``intento`` (1, 2, 3…): base × 2^(intento−1), sin superar ``maximo``."""
-    raise NotImplementedError("Completa este bloque")
+    return min(maximo, base * 2 ** (intento - 1))
 
 
 class ClienteBacklog:
@@ -42,25 +42,55 @@ class ClienteBacklog:
     def _peticion(self, metodo: str, ruta: str, **opciones: Any) -> Any:
         """Hace la petición con reintentos y devuelve el JSON.
 
-        - Respuesta 2xx → devuelve ``respuesta.json()``.
+        - Respuesta 2xx → devuelve ``respuesta.json()`` (``ErrorAPI`` si el cuerpo no es JSON).
         - Código transitorio (``CODIGOS_TRANSITORIOS``) o ``httpx.TransportError`` (incluye timeouts):
           reintenta hasta ``reintentos`` veces, esperando ``espera_exponencial(n)`` con ``self.dormir``.
           Si se agotan, lanza ``ErrorAPI`` con el último código (None si fue de transporte).
         - Otro código 4xx/5xx → ``ErrorAPI`` inmediato con el campo «error» del JSON (o el texto).
         ``self.intentos_realizados`` cuenta todas las peticiones enviadas.
         """
-        raise NotImplementedError("Completa este bloque")
+        codigo, detalle = None, "Sin respuesta"
+        for intento in range(self.reintentos + 1):
+            self.intentos_realizados += 1
+            try:
+                respuesta = self.http.request(metodo, ruta, **opciones)
+            except httpx.TransportError as error:  # conexión rechazada, timeout…: transitorio
+                codigo, detalle = None, f"{type(error).__name__}: {error}"
+            else:
+                if respuesta.is_success:
+                    try:
+                        return respuesta.json() if respuesta.content else None
+                    except ValueError:  # 2xx que no es JSON (proxy, portal, URL equivocada): no es nuestra API
+                        raise ErrorAPI(respuesta.status_code, "La respuesta no es JSON") from None
+                codigo, detalle = respuesta.status_code, self._detalle(respuesta)
+                if codigo not in CODIGOS_TRANSITORIOS:
+                    raise ErrorAPI(codigo, detalle)  # definitivo: reintentar no lo arregla
+            if intento < self.reintentos:
+                self.dormir(espera_exponencial(intento + 1))
+        raise ErrorAPI(codigo, detalle)
+
+    @staticmethod
+    def _detalle(respuesta: httpx.Response) -> str:
+        """Campo «error» del JSON de la respuesta o, si no lo hay, su texto."""
+        try:
+            cuerpo = respuesta.json()
+        except ValueError:
+            return respuesta.text
+        if isinstance(cuerpo, dict) and cuerpo.get("error"):
+            return str(cuerpo["error"])
+        return respuesta.text
 
     def listar(self, estado: str | None = None, sprint: int | None = None) -> list[dict]:
         """``GET /historias`` con los filtros que no sean None como parámetros de consulta."""
-        raise NotImplementedError("Completa este bloque")
+        filtros = {"estado": estado, "sprint": sprint}
+        return self._peticion("GET", "/historias", params={k: v for k, v in filtros.items() if v is not None})
 
     def obtener(self, identificador: str) -> dict:
-        raise NotImplementedError("Completa este bloque")
+        return self._peticion("GET", f"/historias/{identificador}")
 
     def actualizar_estado(self, identificador: str, estado: str) -> dict:
         """``PATCH /historias/<id>`` con el cuerpo JSON ``{"estado": estado}``."""
-        raise NotImplementedError("Completa este bloque")
+        return self._peticion("PATCH", f"/historias/{identificador}", json={"estado": estado})
 
 
 if __name__ == "__main__":
