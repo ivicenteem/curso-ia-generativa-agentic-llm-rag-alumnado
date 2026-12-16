@@ -28,13 +28,19 @@ def parametros_servidor(ruta: Path | str = SERVIDOR) -> StdioServerParameters:
 def mcp_a_openai(herramienta: Any) -> dict:
     """Convierte una herramienta MCP (``name``, ``description``, ``input_schema``) al formato de herramienta
     de la API de OpenAI. Al esquema se le quita la clave ``title`` (también la de cada propiedad)."""
-    raise NotImplementedError("Completa este bloque")
+    esquema = {clave: valor for clave, valor in dict(herramienta.input_schema).items() if clave != "title"}
+    if "properties" in esquema:
+        esquema["properties"] = {nombre: {c: v for c, v in propiedad.items() if c != "title"}
+                                 for nombre, propiedad in esquema["properties"].items()}
+    return {"type": "function", "function": {"name": herramienta.name, "description": herramienta.description or "",
+                                             "parameters": esquema}}
 
 
 def texto_resultado(resultado: Any) -> str:
     """Texto de un ``CallToolResult``: los ``text`` de su ``content`` unidos con saltos de línea.
     Si ``is_error`` es verdadero, el texto empieza por «ERROR: »."""
-    raise NotImplementedError("Completa este bloque")
+    texto = "\n".join(c.text for c in resultado.content if getattr(c, "text", None) is not None)
+    return f"ERROR: {texto}" if resultado.is_error else texto
 
 
 async def listar_herramientas(ruta: Path | str = SERVIDOR) -> list[str]:
@@ -52,7 +58,27 @@ async def agente_mcp(objetivo: str, ruta: Path | str = SERVIDOR, max_pasos: int 
     se resuelve con ``await sesion.call_tool(nombre, argumentos)`` y ``texto_resultado``.
     Devuelve ``{"respuesta", "pasos": [{"herramienta", "argumentos", "resultado"}], "terminado"}``.
     """
-    raise NotImplementedError("Completa este bloque")
+    pasos: list[dict] = []
+    async with stdio_client(parametros_servidor(ruta)) as (lectura, escritura):
+        async with ClientSession(lectura, escritura) as sesion:
+            await sesion.initialize()
+            herramientas = [mcp_a_openai(h) for h in (await sesion.list_tools()).tools]
+            mensajes = llm.como_mensajes(objetivo, sistema)
+            for _ in range(max_pasos):
+                mensaje = llm.chat_completo(mensajes, herramientas=herramientas).choices[0].message
+                if not mensaje.tool_calls:
+                    return {"respuesta": (mensaje.content or "").strip(), "pasos": pasos, "terminado": True}
+                mensajes.append(mensaje.model_dump(exclude_none=True))
+                for llamada in mensaje.tool_calls:
+                    nombre = llamada.function.name
+                    try:
+                        argumentos = json.loads(llamada.function.arguments or "{}")
+                        resultado = texto_resultado(await sesion.call_tool(nombre, argumentos))
+                    except Exception as error:  # argumentos que no son JSON o fallo del transporte: vuelve al modelo
+                        argumentos, resultado = {}, f"ERROR: {type(error).__name__}: {error}"
+                    pasos.append({"herramienta": nombre, "argumentos": argumentos, "resultado": resultado})
+                    mensajes.append({"role": "tool", "tool_call_id": llamada.id, "content": resultado})
+    return {"respuesta": "No he podido terminar en el número máximo de pasos.", "pasos": pasos, "terminado": False}
 
 
 if __name__ == "__main__":
