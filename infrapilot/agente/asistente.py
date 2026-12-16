@@ -143,7 +143,8 @@ class ArgsPeticion(BaseModel):
 
 
 class ArgsSolicitudCambio(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # str_strip_whitespace: un plan de solo espacios pasaba min_length y acababa en modo degradado (lo vio Cris).
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     resumen: str = Field(min_length=10, max_length=500, description="Resumen del cambio solicitado")
     plan_marcha_atras: str = Field(min_length=10, max_length=2000, description="Pasos para revertir el cambio (obligatorio, ATL-OPS-008)")

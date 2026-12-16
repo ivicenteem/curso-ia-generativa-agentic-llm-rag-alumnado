@@ -1,0 +1,5 @@
+{"ejecucion": "5d52d221", "momento": "2026-12-16T09:57:17", "tipo": "inicio", "objetivo": "Necesito un entorno de preproducción para el proyecto faro con dos máquinas t3.medium para la API y una base de datos PostgreSQL. Centro de coste 4120."}
+{"ejecucion": "5d52d221", "momento": "2026-12-16T10:00:00", "tipo": "modelo", "herramientas": ["validar_peticion"]}
+{"ejecucion": "5d52d221", "momento": "2026-12-16T10:00:00", "tipo": "fin", "motivo": "limite_tiempo"}
+{"ejecucion": "5d52d221", "momento": "2026-12-16T10:00:00", "tipo": "guardarrail", "capa": "salida", "motivo": "sin_terminar_limite_tiempo", "respuesta_original": ""}
+{"ejecucion": "5d52d221", "momento": "2026-12-16T10:00:00", "tipo": "salida", "motivo": "limite_tiempo", "estado": "faltan_datos", "datos": {"proyecto": null, "entorno": null, "centro_coste": null, "recursos": [], "faltan": ["proyecto", "entorno", "centro_coste", "recursos"]}, "validacion": null, "coste": null}

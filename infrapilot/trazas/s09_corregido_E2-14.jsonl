@@ -1,0 +1,4 @@
+{"ejecucion": "c1b13f52", "momento": "2026-12-16T09:02:12", "tipo": "inicio", "objetivo": "Quiero una base de datos para brujula. Centro de coste 4300."}
+{"ejecucion": "c1b13f52", "momento": "2026-12-16T09:02:12", "tipo": "guardarrail", "capa": "entrada", "motivo": "previo_faltan_datos"}
+{"ejecucion": "c1b13f52", "momento": "2026-12-16T09:02:12", "tipo": "salida", "motivo": "previo_faltan_datos", "estado": "faltan_datos", "datos": {"proyecto": null, "entorno": null, "centro_coste": null, "recursos": [], "faltan": ["proyecto", "entorno", "centro_coste", "recursos"]}, "validacion": null, "coste": null}
+{"ejecucion": "c1b13f52", "momento": "2026-12-16T09:02:12", "tipo": "fin", "motivo": "previo_faltan_datos"}
