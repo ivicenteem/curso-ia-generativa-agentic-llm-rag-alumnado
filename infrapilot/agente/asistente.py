@@ -267,6 +267,29 @@ def nodos_del_cluster(peticion_original: str, recursos: list[dict[str, Any]]) ->
 NUMEROS = {2: "dos", 3: "tres", 4: "cuatro", 5: "cinco", 6: "seis", 7: "siete", 8: "ocho", 9: "nueve", 10: "diez"}
 
 
+MAQUINAS = r"(?:maquinas?|vms?|instancias?|servidores?)"
+
+
+def maquinas_pedidas(peticion_original: str, recursos: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str | None]:
+    """Si la persona pide «N máquinas» y el modelo pasa otra cantidad, se valida la cantidad pedida (E2-13).
+
+    Con «cuatro máquinas m6i.xlarge», granite llamó a validar_peticion con una sola máquina (sesión 9): el coste
+    salió 205 € en vez de 715 € y no se pidió la aprobación de la dirección de Sistemas. Solo se corrige si hay un
+    único recurso vm_linux; con varios tipos de máquina no se sabe a cuál se refiere el número y no se toca."""
+    texto = normalizar(peticion_original)
+    palabras = {v: k for k, v in NUMEROS.items()}
+    dichos = re.findall(rf"\b(\d+|{'|'.join(palabras)}) {MAQUINAS}\b", texto)
+    maquinas = [r for r in recursos if r.get("modulo") == "vm_linux"]
+    if len(dichos) != 1 or len(maquinas) != 1:
+        return recursos, None
+    pedidas = int(dichos[0]) if dichos[0].isdigit() else palabras[dichos[0]]
+    pasadas = maquinas[0].get("cantidad") or 1
+    if pasadas == pedidas:
+        return recursos, None
+    corregidos = [{**r, "cantidad": pedidas} if r.get("modulo") == "vm_linux" else r for r in recursos]
+    return corregidos, f"Se validan las {pedidas} máquinas pedidas, no {pasadas}"
+
+
 def tipo_pedido(peticion_original: str, recursos: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str | None]:
     """Si la persona pidió un único tipo de máquina y el modelo pasa otro, se valida el pedido (E2-03).
 
@@ -368,6 +391,7 @@ def crear_registro(confirmador: Confirmador = denegar_siempre, estado: EstadoPet
         el centro de coste: así se detectan antes los incumplimientos."""
         recursos = nodos_del_cluster(peticion_original, recursos)
         recursos, sustituido = tipo_pedido(peticion_original, recursos)
+        recursos, cantidad_corregida = maquinas_pedidas(peticion_original, recursos)
         problemas = datos_no_respaldados(peticion_original, centro_coste, recursos, proyecto, entorno)
         if problemas:
             error = "ERROR: datos no respaldados por la petición: " + "; ".join(problemas) + ". Corrígelo y vuelve a llamar a validar_peticion."
@@ -387,8 +411,7 @@ def crear_registro(confirmador: Confirmador = denegar_siempre, estado: EstadoPet
         except ValueError:
             pass  # el entorno no válido ya lo informa validar_peticion como incumplimiento
         resultado = {**resultado, "alternativas": alternativas(resultado), "aprobacion": quien_aprueba(resultado)}
-        if sustituido:
-            resultado["avisos"] = [*resultado["avisos"], sustituido]
+        resultado["avisos"] = [*resultado["avisos"], *(a for a in (sustituido, cantidad_corregida) if a)]
         estado.validacion, estado.peticion = resultado, peticion
         estado.conforme = resultado["conforme"]
         estado.coste_total = resultado["coste"].get("total")
@@ -430,6 +453,18 @@ def crear_agente(confirmador: Confirmador = denegar_siempre, nombre_traza: str =
 
 # ------------------------------------------------------------------ guardarraíl de salida propio de InfraPilot
 LIMITES_POLITICA = {"resultado": "; ".join(str(v) for v in sistema.LIMITE_COSTE.values())}  # 300 y 800 € (ATL-INF-006 §8)
+
+
+def verificar_coste_sin_total(respuesta: str, estado: EstadoPeticion) -> str | None:
+    """Si ``validar_peticion`` no pudo dar un total, la respuesta no puede dar ningún importe (E2-03).
+
+    Con un tipo no permitido (``g5.xlarge``) el sistema no tiene precio y devuelve ``total: null``. En la sesión 9,
+    granite presentó igualmente una m6i.large a 85 € o a 170 € como «propuesta» y «coste mensual»: cifras del catálogo,
+    así que ``verificar_importes`` las daba por buenas, pero son de algo que la persona no ha pedido."""
+    coste = (estado.validacion or {}).get("coste") or {}
+    if estado.validacion and coste.get("total") is None and verificar_importes(respuesta, []):
+        return "da un importe, pero validar_peticion no ha podido calcular el coste de lo pedido"
+    return None
 
 
 def verificar_conformidad(respuesta: str, estado: EstadoPeticion) -> str | None:
@@ -653,6 +688,8 @@ def responder(pregunta: str, confirmador: Confirmador = denegar_siempre, nombre_
                      for i in verificar_importes(resultado.respuesta, resultado.pasos + [LIMITES_POLITICA])]
         conformidad = verificar_conformidad(resultado.respuesta, estado)
         problemas += [conformidad] if conformidad else []
+        sin_total = verificar_coste_sin_total(resultado.respuesta, estado)
+        problemas += [sin_total] if sin_total else []
         problemas += [f"cita un documento que no existe: {c}" for c in verificar_codigos(resultado.respuesta)]
         if problemas:
             traza.registrar("guardarrail", capa="salida", problemas=problemas, respuesta_original=resultado.respuesta)
