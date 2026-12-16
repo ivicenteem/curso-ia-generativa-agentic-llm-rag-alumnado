@@ -10,10 +10,13 @@ from __future__ import annotations
 
 import os
 import time
+from pathlib import Path
 from typing import Any, Callable
 
 import httpx
+from dotenv import load_dotenv
 
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")  # API_BACKLOG_URL y API_BACKLOG_CLAVE, si están definidas
 URL_API = os.getenv("API_BACKLOG_URL", "http://127.0.0.1:8765")
 CODIGOS_TRANSITORIOS = {429, 500, 502, 503, 504}
 
@@ -72,3 +75,6 @@ if __name__ == "__main__":
         cliente.obtener("FARO-999")
     except ErrorAPI as error:
         print("ErrorAPI:", error.codigo, error.detalle)
+        if error.codigo is None:
+            print(f"¿Está arrancada la API en {URL_API}? En otra terminal, desde la raíz del repositorio:\n"
+                  "    python -m comun.api_backlog --fallos 0.3")

@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from comun.agente import AgenteReAct  # noqa: E402
 from s09_ej1_herramientas import Registro  # noqa: E402
-from s09_ej2_cliente_api import ClienteBacklog, ErrorAPI  # noqa: E402
+from s09_ej2_cliente_api import URL_API, ClienteBacklog, ErrorAPI  # noqa: E402
 
 Estado = Literal["Por hacer", "En curso", "En revisión", "Hecho"]
 
@@ -61,8 +61,13 @@ def responder(pregunta: str, cliente: ClienteBacklog, max_pasos: int = 5) -> str
 
 if __name__ == "__main__":
     cliente = ClienteBacklog()
+    respuestas = []
     for pregunta in ["¿Qué historias hay en el sprint 23 y cuántos puntos suman?",
                      "¿En qué estado está FARO-141 y quién es responsable?",
                      "¿Qué pasa con la historia FARO-999?"]:
-        print(f"\n### {pregunta}\n{responder(pregunta, cliente)}")
+        respuestas.append(responder(pregunta, cliente))
+        print(f"\n### {pregunta}\n{respuestas[-1]}")
     print(f"\nPeticiones HTTP realizadas (incluidos reintentos): {cliente.intentos_realizados}")
+    if MENSAJE_DEGRADADO in respuestas:
+        print(f"¿Está arrancada la API en {URL_API}? En otra terminal, desde la raíz del repositorio:\n"
+              "    python -m comun.api_backlog --fallos 0.3")

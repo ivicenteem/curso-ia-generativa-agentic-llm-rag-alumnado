@@ -10,13 +10,15 @@ Todas las pruebas de hoy son deterministas: ni el modelo ni la API real son nece
 
 ## Preparación: la API simulada del backlog
 
-Abre una segunda terminal (con el entorno virtual activado) y arranca la API:
+Abre una segunda terminal (con el entorno virtual activado), sitúate en la **raíz del repositorio** y arranca la API:
 
 ```bash
 python -m comun.api_backlog --reiniciar
 ```
 
 Prueba en el navegador `http://127.0.0.1:8765/historias?sprint=23`. Para el ejercicio 2 la arrancarás con fallos simulados: `python -m comun.api_backlog --fallos 0.3`.
+
+La API es un programa aparte: deja esa terminal abierta mientras trabajas. Si el ejercicio 2 muestra `ErrorAPI: None Sin respuesta del servidor (ConnectError)`, o el 3 responde siempre que el sistema «no responde en este momento», la API no está arrancada.
 
 ## Ejercicio 1. Herramientas con contrato validado (laboratorio, 70 min)
 

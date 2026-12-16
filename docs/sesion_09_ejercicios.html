@@ -370,11 +370,12 @@ pre.mermaid { background: var(--panel); text-align: center; }
 
 <p>Todas las pruebas de hoy son deterministas: ni el modelo ni la API real son necesarios para ponerlas en verde.</p>
 <h2 id="preparacion-la-api-simulada-del-backlog">Preparación: la API simulada del backlog</h2>
-<p>Abre una segunda terminal (con el entorno virtual activado) y arranca la API:</p>
+<p>Abre una segunda terminal (con el entorno virtual activado), sitúate en la <strong>raíz del repositorio</strong> y arranca la API:</p>
 <div class="codehilite"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>comun.api_backlog<span class="w"> </span>--reiniciar
 </code></pre></div>
 
 <p>Prueba en el navegador <code>http://127.0.0.1:8765/historias?sprint=23</code>. Para el ejercicio 2 la arrancarás con fallos simulados: <code>python -m comun.api_backlog --fallos 0.3</code>.</p>
+<p>La API es un programa aparte: deja esa terminal abierta mientras trabajas. Si el ejercicio 2 muestra <code>ErrorAPI: None Sin respuesta del servidor (ConnectError)</code>, o el 3 responde siempre que el sistema «no responde en este momento», la API no está arrancada.</p>
 <h2 id="ejercicio-1-herramientas-con-contrato-validado-laboratorio-70-min">Ejercicio 1. Herramientas con contrato validado (laboratorio, 70 min)</h2>
 <p>Fichero: <code>s09_ej1_herramientas.py</code></p>
 <ol>
