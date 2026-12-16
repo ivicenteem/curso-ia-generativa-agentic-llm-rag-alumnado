@@ -1,15 +1,18 @@
-"""Agente InfraPilot · prototipo de la sesión 8.
+"""Agente InfraPilot · prototipo de las sesiones 8 y 9.
 
 Tarea acotada: «Recoge los datos de una petición de entorno, valídalos contra la
 política y estima el coste» (ver ``docs/especificacion_agente.md``).
 
 - Patrón ReAct (``comun.agente.AgenteReAct``): el siguiente paso depende de lo que
   encuentra (si falta un dato pregunta; si incumple, rechaza y propone alternativa).
-- Herramientas, todas de solo lectura:
-  ``buscar_documentacion`` (índice RAG de la sesión 7), ``consultar_catalogo``,
+- Herramientas con contrato Pydantic (``docs/contrato_herramientas.md``):
+  de solo lectura ``buscar_documentacion`` (índice RAG de la sesión 7), ``consultar_catalogo``,
   ``validar_peticion`` y ``estimar_coste`` (sistemas del cliente en
   ``equipos/e2_infrapilot/herramientas.py``, deterministas: el modelo no calcula
   costes ni decide la conformidad).
+- Robustez (sesión 9, ``herramientas/robustez.py``): la búsqueda, que depende de los embeddings de
+  Ollama, tiene timeout y reintentos con espera exponencial; si se agotan, lanza ``ServicioNoDisponible``
+  y el registro se lo devuelve al modelo como ``ERROR`` (el modo degradado lo decide la capa de Fio).
 - Estado de trabajo (``agente/estado.py``) y trazas en ``infrapilot/trazas/``.
 - Guardarraíles en capas (``agente/guardarrailes.py`` y este fichero), todos en código:
   1. entrada: bloqueo de inyecciones y ocultación de datos personales;
@@ -43,12 +46,15 @@ from comun.agente import AgenteReAct, Resultado
 from comun.trazas import Traza
 from equipos.e2_infrapilot import herramientas as sistema
 from herramientas.registro import Confirmador, Registro, denegar_siempre
+from herramientas.robustez import con_timeout, reintentar
 from rag import indice
 
 RAIZ = Path(__file__).resolve().parents[1]
 CARPETA_TRAZAS = RAIZ / "trazas"
 MAX_PASOS = LIMITES.max_pasos
 MAX_REPETICIONES = 2
+TIMEOUT_BUSQUEDA = 15.0  # s por intento; con 2 reintentos, como mucho ~47 s de los 120 s del agente
+REINTENTOS_BUSQUEDA = 2
 
 TAREA = """Eres InfraPilot, el asistente de infraestructura de Atlántica Logística. Tu tarea: recoger los datos de una petición de entorno, validarla contra la política y estimar su coste. Preparas propuestas; nunca aplicas cambios.
 
@@ -75,12 +81,21 @@ SISTEMA = TAREA + "\n\n" + nucleo_fijo()
 
 
 # ------------------------------------------------------------------ contratos de las herramientas
+# Tipos cerrados (Literal) donde un valor fuera de la lista no tiene sentido: el entorno y el módulo que se consulta.
+# El módulo, el tipo de instancia, la clase y la región de una PETICIÓN se dejan abiertos a propósito (con un patrón
+# de formato): si Pydantic rechazara «g5.xlarge» o «us-east-1», el modelo los cambiaría por otros sin decírselo a la
+# persona (E2-03). Tiene que verlos la política, que explica el incumplimiento con su alternativa.
+Entorno = Literal["dev", "pre", "pro"]
+Modulo = Literal["red_base", "vm_linux", "postgres_gestionado", "bucket_privado", "balanceador", "cluster_k8s"]
+FORMATO_TIPO = r"^[A-Za-z0-9]+\.[A-Za-z0-9]+$"  # t3.medium, m6i.xlarge, g5.xlarge…
+
+
 class ArgsBuscar(BaseModel):
     consulta: str = Field(min_length=3, max_length=300, description="Qué buscar, con las palabras del tema")
 
 
 class ArgsCatalogo(BaseModel):
-    modulo: str | None = Field(default=None, description="Módulo concreto (por ejemplo, vm_linux) o null para todo el catálogo")
+    modulo: Modulo | None = Field(default=None, description="Módulo concreto (por ejemplo, vm_linux) o null para todo el catálogo")
 
 
 class Recurso(BaseModel):
@@ -90,13 +105,13 @@ class Recurso(BaseModel):
                                     "balanceador o cluster_k8s")
     cantidad: int = Field(default=1, ge=1, le=20, description="Cuántos recursos iguales. Los nodos de un clúster van en "
                                                                  "«nodos», no aquí: un clúster de 3 nodos es cantidad 1 y nodos 3")
-    tipo_instancia: str | None = Field(default=None, description="Solo vm_linux: t3.micro, t3.small, t3.medium, "
+    tipo_instancia: str | None = Field(default=None, pattern=FORMATO_TIPO, description="Solo vm_linux: t3.micro, t3.small, t3.medium, "
                                                                  "m6i.large o m6i.xlarge (o el que pida la persona)")
-    clase: str | None = Field(default=None, description="Solo postgres_gestionado: db.t3.medium (dev y pre) o db.m6i.large (pro)")
+    clase: str | None = Field(default=None, pattern=r"^db\.[A-Za-z0-9]+\.[A-Za-z0-9]+$", description="Solo postgres_gestionado: db.t3.medium (dev y pre) o db.m6i.large (pro)")
     multi_az: bool | None = Field(default=None, description="Solo postgres_gestionado: obligatorio true en pro")
     dias_copia: int | None = Field(default=None, ge=1, le=35, description="Solo postgres_gestionado: 7 en dev y pre; 30 en pro")
     nodos: int | None = Field(default=None, ge=1, le=20, description="Solo cluster_k8s: entre 2 y 10")
-    tipo_nodo: str | None = Field(default=None, description="Solo cluster_k8s: m6i.large o m6i.xlarge")
+    tipo_nodo: str | None = Field(default=None, pattern=FORMATO_TIPO, description="Solo cluster_k8s: m6i.large o m6i.xlarge")
     gb: int | None = Field(default=None, ge=1, description="Solo bucket_privado: tamaño en GB")
     publico: bool | None = Field(default=None, description="true si la persona pide acceso público")
 
@@ -110,10 +125,13 @@ class ArgsCoste(BaseModel):
 class ArgsPeticion(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    proyecto: str = Field(min_length=2, max_length=40, description="Proyecto, por ejemplo faro, brujula o puerto")
-    entorno: str = Field(description="dev, pre o pro (preproducción es pre; producción es pro)")
-    centro_coste: str = Field(default="", description="Centro de coste de 4 cifras tal como lo dice la persona; vacío si no lo dice")
-    region: str = Field(default="eu-south-2", description="Región pedida; por defecto eu-south-2")
+    proyecto: str = Field(min_length=2, max_length=40, pattern=r"^[A-Za-z][A-Za-z0-9_-]+$",
+                          description="Proyecto, una palabra: por ejemplo faro, brujula o puerto")
+    entorno: Entorno = Field(description="dev, pre o pro (preproducción es pre; producción es pro)")
+    centro_coste: str = Field(default="", pattern=r"^(\d{4})?$",
+                              description="Centro de coste de 4 cifras tal como lo dice la persona; vacío si no lo dice")
+    region: str = Field(default="eu-south-2", pattern=r"^[a-z]{2}-[a-z]+-\d$",
+                        description="Región pedida tal cual (por ejemplo eu-south-2 o us-east-1); por defecto eu-south-2")
     red_existente: bool = Field(default=False, description="true solo si la persona dice que la red del proyecto ya existe")
     recursos: list[Recurso] = Field(min_length=1)
 
@@ -290,7 +308,10 @@ def crear_registro(confirmador: Confirmador = denegar_siempre, estado: EstadoPet
         """Busca en la documentación interna de Atlántica Logística (políticas de infraestructura, seguridad, IA,
         cambios e incidencias) y devuelve los fragmentos más relevantes numerados [n]. Úsala para dudas de
         normativa; NO para precios ni para validar una petición."""
-        return indice.contexto(consulta, k=3)
+        # Depende de los embeddings de Ollama: timeout por intento y reintentos con espera exponencial. Si se agotan,
+        # ServicioNoDisponible llega al modelo como «ERROR: ServicioNoDisponible: …» (lo captura el registro).
+        return reintentar(lambda: con_timeout(indice.contexto, consulta, k=3, segundos=TIMEOUT_BUSQUEDA),
+                          reintentos=REINTENTOS_BUSQUEDA)
 
     @registro.herramienta(ArgsCatalogo)
     def consultar_catalogo(modulo: str | None = None) -> dict[str, Any]:
