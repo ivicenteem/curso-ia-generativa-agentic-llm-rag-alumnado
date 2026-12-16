@@ -188,6 +188,35 @@ def test_los_precios_copiados_del_catalogo_se_quitan_de_la_propuesta(fichero_cam
     assert json.loads(validaciones(resultado)[0]["resultado"])["coste"]["total"] == 177  # el de la herramienta
 
 
+def test_la_clase_de_postgres_en_tipo_instancia_se_pasa_a_clase(fichero_cambios):
+    # Con el modelo real (s10_langgraph_corregido_E2-01), el diseñador escribió la clase de la base de datos en
+    # tipo_instancia en las tres vueltas: Pydantic la rechazaba y el flujo terminaba sin validar.
+    clase_mal_puesta = {**PROPUESTA_E2_01, "recursos": [
+        {"modulo": "vm_linux", "cantidad": 2, "tipo_instancia": "t3.medium"},
+        {"modulo": "postgres_gestionado", "tipo_instancia": "db.t3.medium", "dias_copia": 7}]}
+    llm.usar_llm_falso([json.dumps(clase_mal_puesta), REGISTRAR, "No registrada."])
+
+    resultado = flujo.ejecutar(E2_01)
+
+    assert resultado.vueltas == 0 and resultado.salida.estado == "completa"
+    postgres = json.loads(validaciones(resultado)[0]["argumentos"])["recursos"][1]
+    assert postgres["clase"] == "db.t3.medium" and "tipo_instancia" not in postgres
+    assert json.loads(validaciones(resultado)[0]["resultado"])["coste"]["total"] == 177
+
+
+def test_sin_region_en_la_peticion_no_se_valida_una_inventada(fichero_cambios):
+    # Con el modelo real, el diseñador propuso eu-west-1 sin que la persona nombrara ninguna región. La política la
+    # admite, así que habría pasado la validación: se usa la región principal.
+    region_inventada = {**PROPUESTA_E2_01, "region": "eu-west-1"}
+    llm.usar_llm_falso([json.dumps(region_inventada), REGISTRAR, "No registrada."])
+
+    resultado = flujo.ejecutar(E2_01)
+
+    assert json.loads(validaciones(resultado)[0]["argumentos"])["region"] == "eu-south-2"
+    # Si la persona sí la nombra, se respeta (E2-06 sigue terminando en no_conforme por us-east-1).
+    assert flujo.ajustar_a_la_peticion({"region": "us-east-1"}, E2_06) == ({"region": "us-east-1"}, [])
+
+
 def test_el_disenador_recibe_el_catalogo_que_ya_consulto(fichero_cambios):
     incorrecta = {**PROPUESTA_E2_01, "recursos": [
         PROPUESTA_E2_01["recursos"][0],

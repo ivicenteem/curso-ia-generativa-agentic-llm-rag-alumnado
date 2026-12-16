@@ -190,18 +190,52 @@ def quitar_campos_del_catalogo(datos: Any) -> tuple[Any, list[str]]:
     return {**datos, "recursos": recursos}, quitados
 
 
-def leer_propuesta(texto: str) -> tuple[dict[str, Any] | None, str | None, list[str]]:
+REGION_POR_DEFECTO = ArgsPeticion.model_fields["region"].default  # eu-south-2, la región principal (ATL-INF-006 §2)
+
+
+def ajustar_a_la_peticion(datos: Any, peticion: str) -> tuple[Any, list[str]]:
+    """Corrige en código dos errores de forma del diseñador que con el modelo real se repetían en cada vuelta:
+
+    - la clase de PostgreSQL (``db.*``) escrita en ``tipo_instancia`` en vez de en ``clase``: Pydantic la rechaza y el
+      flujo se quedaba sin propuesta válida (E2-01, medición ``s10_langgraph_corregido``);
+    - una región que la persona no ha pedido (``eu-west-1``): la política la admite, así que pasaba la validación
+      sin que nadie la hubiera pedido. Si la petición no nombra ninguna región, se usa la principal.
+
+    Devuelve los datos ajustados y la lista de ajustes, que va a la traza."""
+    if not isinstance(datos, dict):
+        return datos, []
+    ajustes: list[str] = []
+    recursos = []
+    for posicion, recurso in enumerate(datos.get("recursos") or []):
+        if (isinstance(recurso, dict) and recurso.get("modulo") == "postgres_gestionado"
+                and str(recurso.get("tipo_instancia") or "").lower().startswith("db.")):
+            recurso = {c: v for c, v in recurso.items() if c != "tipo_instancia"}
+            if not recurso.get("clase"):
+                recurso["clase"] = datos["recursos"][posicion]["tipo_instancia"]
+            ajustes.append(f"recursos.{posicion}: la clase de PostgreSQL va en «clase», no en «tipo_instancia»")
+        recursos.append(recurso)
+    if isinstance(datos.get("recursos"), list):
+        datos = {**datos, "recursos": recursos}
+    if not REGION_TEXTO.findall(normalizar(peticion)) and datos.get("region") != REGION_POR_DEFECTO:
+        ajustes.append(f"region: la persona no pidió ninguna; se usa {REGION_POR_DEFECTO} en vez de {datos.get('region')!r}")
+        datos = {**datos, "region": REGION_POR_DEFECTO}
+    return datos, ajustes
+
+
+def leer_propuesta(texto: str, peticion: str = "") -> tuple[dict[str, Any] | None, str | None, list[str], list[str]]:
     """Propuesta del diseñador como argumentos de ``validar_peticion``, comprobada con ``ArgsPeticion``.
-    Devuelve ``(propuesta, error, campos del catálogo quitados)``."""
+    Devuelve ``(propuesta, error, campos del catálogo quitados, ajustes a la petición)``."""
     quitados: list[str] = []
+    ajustes: list[str] = []
     try:
         datos, quitados = quitar_campos_del_catalogo(llm.extraer_json(texto))
-        return ArgsPeticion.model_validate(datos).model_dump(exclude_none=True), None, quitados
+        datos, ajustes = ajustar_a_la_peticion(datos, peticion)
+        return ArgsPeticion.model_validate(datos).model_dump(exclude_none=True), None, quitados, ajustes
     except ValidationError as error:  # antes que ValueError: en Pydantic, ValidationError hereda de ValueError
         detalles = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in error.errors())
-        return None, f"argumentos no válidos: {detalles}", quitados
+        return None, f"argumentos no válidos: {detalles}", quitados, ajustes
     except (ValueError, TypeError) as error:  # JSON que no se puede leer
-        return None, f"la respuesta no es un JSON con los argumentos de validar_peticion ({error})", quitados
+        return None, f"la respuesta no es un JSON con los argumentos de validar_peticion ({error})", quitados, ajustes
 
 
 PATRONES_MODULO = {
@@ -376,8 +410,10 @@ def construir_grafo(registro: Registro, vigilante: Vigilante, traza: Traza, orig
         for paso in resultado.pasos:
             if paso["herramienta"] == "consultar_catalogo" and not paso["resultado"].startswith("ERROR:"):
                 catalogo.update(json.loads(paso["resultado"]))
-        propuesta, error, quitados = leer_propuesta(resultado.respuesta)
-        traza.registrar("propuesta", rol="disenador", propuesta=propuesta, error=error, campos_del_catalogo_quitados=quitados)
+        propuesta, error, quitados, ajustes = leer_propuesta(resultado.respuesta, estado["peticion"])
+        # La respuesta en bruto también: si la propuesta no se puede validar, es lo único que dice qué escribió el modelo.
+        traza.registrar("propuesta", rol="disenador", respuesta=resultado.respuesta, propuesta=propuesta, error=error,
+                        campos_del_catalogo_quitados=quitados, ajustes=ajustes)
         cambios: dict[str, Any] = {"vueltas": vueltas, "recorrido": ["disenador"], "catalogo": catalogo,
                                    "pasos": con_rol("disenador", resultado.pasos),
                                    "llamadas_modelo": resultado.llamadas_modelo}
