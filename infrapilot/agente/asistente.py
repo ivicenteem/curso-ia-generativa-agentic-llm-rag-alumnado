@@ -91,10 +91,14 @@ FORMATO_TIPO = r"^[A-Za-z0-9]+\.[A-Za-z0-9]+$"  # t3.medium, m6i.xlarge, g5.xlar
 
 
 class ArgsBuscar(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # un campo inventado (p. ej. «k») ya no se ignora en silencio (lo vio Cris)
+
     consulta: str = Field(min_length=3, max_length=300, description="Qué buscar, con las palabras del tema")
 
 
 class ArgsCatalogo(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # un campo inventado (p. ej. «k») ya no se ignora en silencio (lo vio Cris)
+
     modulo: Modulo | None = Field(default=None, description="Módulo concreto (por ejemplo, vm_linux) o null para todo el catálogo")
 
 

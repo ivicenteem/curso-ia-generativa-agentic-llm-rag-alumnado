@@ -168,3 +168,12 @@ def test_las_descripciones_llegan_al_modelo_sin_la_sangria_del_docstring():
     for esquema in crear_registro().esquemas():
         descripcion = esquema["function"]["description"]
         assert "\n " not in descripcion and descripcion == descripcion.strip(), esquema["function"]["name"]
+
+
+@pytest.mark.parametrize("herramienta, argumentos, campo", [
+    ("buscar_documentacion", {"consulta": "regiones permitidas", "k": 10}, "k"),
+    ("consultar_catalogo", {"modulo": "vm_linux", "version": "v1"}, "version"),
+])
+def test_un_campo_que_no_existe_se_rechaza_en_todas_las_herramientas(herramienta, argumentos, campo):
+    respuesta = crear_registro().ejecutar(herramienta, json.dumps(argumentos))
+    assert respuesta == f"ERROR: argumentos no válidos: {campo}: Extra inputs are not permitted. Corrígelos y vuelve a intentarlo."
