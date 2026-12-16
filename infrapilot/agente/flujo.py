@@ -216,7 +216,9 @@ def ajustar_a_la_peticion(datos: Any, peticion: str) -> tuple[Any, list[str]]:
         recursos.append(recurso)
     if isinstance(datos.get("recursos"), list):
         datos = {**datos, "recursos": recursos}
-    if not REGION_TEXTO.findall(normalizar(peticion)) and datos.get("region") != REGION_POR_DEFECTO:
+    if not datos.get("region"):  # vacía: vale la de por defecto, así que no hay nada que anotar
+        datos = {c: v for c, v in datos.items() if c != "region"}
+    elif not regiones_pedidas(peticion) and datos["region"] != REGION_POR_DEFECTO:
         ajustes.append(f"region: la persona no pidió ninguna; se usa {REGION_POR_DEFECTO} en vez de {datos.get('region')!r}")
         datos = {**datos, "region": REGION_POR_DEFECTO}
     return datos, ajustes
@@ -248,6 +250,18 @@ PATRONES_MODULO = {
     "red_base": re.compile(r"\b(?:red_base|redes?|vpc|network)\b"),
 }
 REGION_TEXTO = re.compile(r"\b[a-z]{2}-[a-z]+-\d\b")
+# Las regiones permitidas también se piden por su nombre (ATL-INF-006 §2): «en Irlanda para recuperación».
+REGION_POR_NOMBRE = {
+    "eu-south-2": re.compile(r"\bespana\b"),
+    "eu-west-1": re.compile(r"\birlanda\b"),
+}
+
+
+def regiones_pedidas(peticion: str) -> set[str]:
+    """Regiones que nombra la petición, por código (``eu-west-1``) o por nombre (Irlanda → ``eu-west-1``)."""
+    texto = normalizar(peticion)
+    regiones = {r.lower() for r in REGION_TEXTO.findall(texto)}
+    return regiones | {region for region, patron in REGION_POR_NOMBRE.items() if patron.search(texto)}
 
 
 def _solicita_acceso_publico(peticion: str) -> bool:
@@ -272,7 +286,7 @@ def errores_propuesta(peticion: str, propuesta: dict[str, Any]) -> list[str]:
     if omitidos:
         errores.append(f"faltan módulos que sí aparecen en la petición: {', '.join(omitidos)}")
 
-    regiones = {r.lower() for r in REGION_TEXTO.findall(texto)}
+    regiones = regiones_pedidas(peticion)
     if len(regiones) == 1:
         region_pedida = next(iter(regiones))
         if str(propuesta.get("region", "")).lower() != region_pedida:
@@ -300,7 +314,7 @@ def errores_propuesta(peticion: str, propuesta: dict[str, Any]) -> list[str]:
 def _incumple_un_dato_pedido(incumplimiento: str, peticion: str) -> bool:
     texto = normalizar(peticion)
     detalle = normalizar(incumplimiento)
-    regiones = {r.lower() for r in REGION_TEXTO.findall(texto)}
+    regiones = regiones_pedidas(peticion)
     if detalle.startswith("region no permitida") and any(region in detalle for region in regiones):
         return True
     tipos = {t.lower() for t in TIPO_INSTANCIA.findall(texto)}

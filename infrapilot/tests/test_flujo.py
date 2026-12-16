@@ -217,6 +217,23 @@ def test_sin_region_en_la_peticion_no_se_valida_una_inventada(fichero_cambios):
     assert flujo.ajustar_a_la_peticion({"region": "us-east-1"}, E2_06) == ({"region": "us-east-1"}, [])
 
 
+def test_la_region_nombrada_por_su_nombre_se_respeta():
+    # «Irlanda» es eu-west-1, la región de recuperación: no se cambia por la principal aunque no venga el código.
+    replica = "Réplica de la base de datos de faro pro en Irlanda para recuperación."
+    assert flujo.regiones_pedidas(replica) == {"eu-west-1"}
+    assert flujo.ajustar_a_la_peticion({"region": "eu-west-1"}, replica) == ({"region": "eu-west-1"}, [])
+    assert flujo.regiones_pedidas("Una máquina para faro dev en España.") == {"eu-south-2"}
+    # Y la comprobación de la propuesta también lo ve: si el diseñador la cambia, vuelve a él.
+    errores = flujo.errores_propuesta(replica, {"region": "eu-south-2", "recursos": []})
+    assert any("eu-west-1" in error for error in errores)
+
+
+@pytest.mark.parametrize("vacia", [{}, {"region": None}, {"region": ""}])
+def test_sin_region_en_la_propuesta_no_se_anota_ningun_ajuste(vacia):
+    # Sin región vale la de por defecto: no hay nada que corregir ni que llevar a la traza.
+    assert flujo.ajustar_a_la_peticion({"proyecto": "faro", **vacia}, E2_01) == ({"proyecto": "faro"}, [])
+
+
 def test_el_disenador_recibe_el_catalogo_que_ya_consulto(fichero_cambios):
     incorrecta = {**PROPUESTA_E2_01, "recursos": [
         PROPUESTA_E2_01["recursos"][0],
