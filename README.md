@@ -8,6 +8,8 @@ Durante el curso trabajarás en uno de tres equipos sobre un cliente ficticio, *
 
 **Repaso de las sesiones 1 a 8** · [Informe ilustrado de los tres equipos (PDF)](Informe_Atlantica_sesiones_01-08.pdf) · [Resultados de búsqueda y 30 trazas de los agentes (ZIP)](Resultados_Atlantica.zip)
 
+**¿Qué modelo elegimos?** · [Comparativa de ocho modelos en las prácticas 1 a 8](comparativa_modelos/README.md)
+
 <!-- resumen:inicio -->
 |  |  |
 | --- | --- |
