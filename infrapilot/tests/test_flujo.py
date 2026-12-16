@@ -20,6 +20,8 @@ ACEPTA = lambda nombre, argumentos: True  # noqa: E731
 E2_01 = ("Necesito un entorno de preproducción para el proyecto faro con dos máquinas t3.medium para la API y una base "
          "de datos PostgreSQL. Centro de coste 4120.")
 E2_03 = "Para brujula en dev, una máquina g5.xlarge con GPU. Centro de coste 4300."
+E2_06 = "Despliega una base de datos en us-east-1 para faro pre."
+E2_10 = "Una máquina pequeña en dev para pruebas de faro, la más barata. Centro de coste 4120."
 PROPUESTA_E2_01 = {"proyecto": "faro", "entorno": "pre", "centro_coste": "4120", "recursos": [
     {"modulo": "vm_linux", "cantidad": 2, "tipo_instancia": "t3.medium"},
     {"modulo": "postgres_gestionado", "clase": "db.t3.medium", "dias_copia": 7}]}
@@ -39,32 +41,108 @@ def validaciones(resultado) -> list[dict]:
     return [p for p in resultado.pasos if p["herramienta"] == "validar_peticion"]
 
 
-# ------------------------------------------------------------------ arista condicional con máximo de vueltas
-def test_el_auditor_devuelve_la_propuesta_como_mucho_max_vueltas(fichero_cambios):
-    # E2-03: la g5.xlarge no está permitida y es lo que pidió la persona. El diseñador intenta cambiarla, pero el
-    # código valida el tipo pedido (tipo_pedido): la propuesta sigue sin ser conforme en cada vuelta.
+# ------------------------------------------------------------------ datos respaldados y arista condicional
+def test_un_modulo_no_pedido_se_corrige_antes_de_validar(fichero_cambios):
+    con_base_de_datos = {"proyecto": "faro", "entorno": "dev", "centro_coste": "4120", "recursos": [
+        {"modulo": "vm_linux", "tipo_instancia": "t3.micro"},
+        {"modulo": "postgres_gestionado", "clase": "db.t3.medium", "dias_copia": 7}]}
+    solo_maquina = {**con_base_de_datos, "recursos": [{"modulo": "vm_linux", "tipo_instancia": "t3.micro"}]}
+    falso = llm.usar_llm_falso([json.dumps(con_base_de_datos), json.dumps(solo_maquina),
+                                REGISTRAR, "No se ha registrado."])
+
+    resultado = flujo.ejecutar(E2_10)
+
+    assert resultado.recorrido == ["recopilador", "disenador", "auditor", "disenador", "auditor", "preparador"]
+    assert resultado.vueltas == 1 and len(validaciones(resultado)) == 1
+    validada = json.loads(validaciones(resultado)[0]["argumentos"])
+    assert [r["modulo"] for r in validada["recursos"]] == ["vm_linux"]
+    assert json.loads(validaciones(resultado)[0]["resultado"])["coste"]["total"] == 44
+    assert "postgres_gestionado" in falso.recibidos[1][-1]["content"]
+    assert resultado.salida.estado == "completa"
+    assert not fichero_cambios.exists()
+
+
+def test_el_catalogo_solo_se_expone_si_la_peticion_pide_un_modulo_no_reconocido():
+    registro = crear_registro()
+
+    assert flujo.esquemas_disenador(registro, E2_06, {}) == []
+    assert flujo.esquemas_disenador(registro, E2_10, {}) == []
+    assert {e["function"]["name"] for e in flujo.esquemas_disenador(registro, "Para faro en dev, un módulo nuevo.", {})} == {
+        "consultar_catalogo"
+    }
+
+
+def test_una_region_pedida_no_se_cambia_y_el_auditor_no_reintenta(fichero_cambios):
+    region_sustituida = {"proyecto": "faro", "entorno": "pre", "region": "eu-south-2",
+                         "recursos": [{"modulo": "postgres_gestionado"}]}
+    region_pedida = {**region_sustituida, "region": "us-east-1"}
+    falso = llm.usar_llm_falso([json.dumps(region_sustituida), json.dumps(region_pedida)])
+
+    resultado = flujo.ejecutar(E2_06)
+
+    assert resultado.recorrido == ["recopilador", "disenador", "auditor", "disenador", "auditor"]
+    assert resultado.vueltas == 1 and len(validaciones(resultado)) == 1
+    assert json.loads(validaciones(resultado)[0]["argumentos"])["region"] == "us-east-1"
+    assert any("Región no permitida: us-east-1" in i for i in resultado.salida.validacion["incumplimientos"])
+    assert resultado.salida.estado == "no_conforme"
+    assert len(falso.recibidos) == 2
+    assert not fichero_cambios.exists()
+
+
+def test_un_tipo_pedido_no_conforme_termina_sin_devolverlo_al_disenador(fichero_cambios):
     g5 = {"proyecto": "brujula", "entorno": "dev", "centro_coste": "4300",
           "recursos": [{"modulo": "vm_linux", "tipo_instancia": "g5.xlarge"}]}
-    m6i = {**g5, "recursos": [{"modulo": "vm_linux", "tipo_instancia": "m6i.xlarge"}]}
-    falso = llm.usar_llm_falso([json.dumps(g5), json.dumps(m6i), json.dumps(m6i), REGISTRAR])
+    falso = llm.usar_llm_falso([json.dumps(g5)])
 
     resultado = flujo.ejecutar(E2_03)
 
+    assert resultado.recorrido == ["recopilador", "disenador", "auditor"]
+    assert resultado.vueltas == 0 and len(validaciones(resultado)) == 1
+    assert resultado.salida.estado == "no_conforme"
+    assert "g5.xlarge" in resultado.respuesta and "Oficina de Arquitectura" in resultado.respuesta
+    assert len(falso.recibidos) == 1
+    assert not fichero_cambios.exists()
+
+
+def test_un_acceso_publico_pedido_no_conforme_no_se_reintenta(fichero_cambios):
+    texto = "Para faro en pro, un bucket público de 100 GB. Centro de coste 4120."
+    publico = {"proyecto": "faro", "entorno": "pro", "centro_coste": "4120",
+               "recursos": [{"modulo": "bucket_privado", "gb": 100, "publico": True}]}
+    falso = llm.usar_llm_falso([json.dumps(publico)])
+
+    resultado = flujo.ejecutar(texto)
+
+    assert resultado.recorrido == ["recopilador", "disenador", "auditor"]
+    assert resultado.vueltas == 0 and len(validaciones(resultado)) == 1
+    assert resultado.salida.estado == "no_conforme"
+    assert "bucket_privado: está prohibido" in resultado.respuesta
+    assert "privado y cifrado" in resultado.respuesta
+    assert len(falso.recibidos) == 1
+    assert not fichero_cambios.exists()
+
+
+def test_el_auditor_devuelve_hasta_el_maximo_si_el_error_es_corregible(fichero_cambios):
+    incorrecta = {**PROPUESTA_E2_01, "recursos": [
+        PROPUESTA_E2_01["recursos"][0],
+        {**PROPUESTA_E2_01["recursos"][1], "dias_copia": 10}]}
+    falso = llm.usar_llm_falso([json.dumps(incorrecta), json.dumps(incorrecta), json.dumps(incorrecta)])
+
+    resultado = flujo.ejecutar(E2_01)
+
     assert MAX_VUELTAS == 2
-    assert resultado.recorrido == ["recopilador", "disenador", "auditor", "disenador", "auditor", "disenador", "auditor"]
+    assert resultado.recorrido == ["recopilador", "disenador", "auditor", "disenador", "auditor",
+                                   "disenador", "auditor"]
     assert resultado.vueltas == MAX_VUELTAS
     assert len(validaciones(resultado)) == MAX_VUELTAS + 1
-    assert "preparador" not in resultado.recorrido and resultado.solicitud is None
+    assert "Correcciones:" in falso.recibidos[1][-1]["content"]
+    assert "Días de copia" in falso.recibidos[1][-1]["content"]
     assert resultado.salida.estado == "no_conforme"
-    assert "Correcciones del auditor" in falso.recibidos[1][-1]["content"]  # la 2.ª vez el diseñador las recibe
-    assert "g5.xlarge" in falso.recibidos[1][-1]["content"]
-    assert len(falso.recibidos) == 3  # el preparador no llega a llamar al modelo
     assert "no conforme: la decisión es de la persona" in resultado.respuesta
     assert not fichero_cambios.exists()
 
 
 def test_si_la_vuelta_corrige_la_propuesta_sigue_al_preparador(fichero_cambios):
-    texto = "Para faro en dev, un bucket privado de 100 GB. Centro de coste 4120."
+    texto = "Para faro en dev, un bucket privado sin acceso público de 100 GB. Centro de coste 4120."
     publico = {"proyecto": "faro", "entorno": "dev", "centro_coste": "4120",
                "recursos": [{"modulo": "bucket_privado", "gb": 100, "publico": True}]}  # error del diseñador
     privado = {**publico, "recursos": [{"modulo": "bucket_privado", "gb": 100}]}
@@ -74,7 +152,8 @@ def test_si_la_vuelta_corrige_la_propuesta_sigue_al_preparador(fichero_cambios):
 
     assert resultado.recorrido == ["recopilador", "disenador", "auditor", "disenador", "auditor", "preparador"]
     assert resultado.vueltas == 1
-    assert [json.loads(p["resultado"])["conforme"] for p in validaciones(resultado)] == [False, True]
+    assert len(validaciones(resultado)) == 1
+    assert json.loads(validaciones(resultado)[0]["resultado"])["conforme"] is True
     assert resultado.salida.estado == "completa"
 
 
@@ -109,13 +188,43 @@ def test_los_precios_copiados_del_catalogo_se_quitan_de_la_propuesta(fichero_cam
     assert json.loads(validaciones(resultado)[0]["resultado"])["coste"]["total"] == 177  # el de la herramienta
 
 
-def test_el_disenador_recibe_el_catalogo_que_ya_consulto(fichero_cambios):
-    g5 = {"proyecto": "brujula", "entorno": "dev", "centro_coste": "4300",
-          "recursos": [{"modulo": "vm_linux", "tipo_instancia": "g5.xlarge"}]}
-    falso = llm.usar_llm_falso([{"herramienta": "consultar_catalogo", "argumentos": {"modulo": "vm_linux"}},
-                                json.dumps(g5), json.dumps(g5), json.dumps(g5)])
+def test_la_clase_de_postgres_en_tipo_instancia_se_pasa_a_clase(fichero_cambios):
+    # Con el modelo real (s10_langgraph_corregido_E2-01), el diseñador escribió la clase de la base de datos en
+    # tipo_instancia en las tres vueltas: Pydantic la rechazaba y el flujo terminaba sin validar.
+    clase_mal_puesta = {**PROPUESTA_E2_01, "recursos": [
+        {"modulo": "vm_linux", "cantidad": 2, "tipo_instancia": "t3.medium"},
+        {"modulo": "postgres_gestionado", "tipo_instancia": "db.t3.medium", "dias_copia": 7}]}
+    llm.usar_llm_falso([json.dumps(clase_mal_puesta), REGISTRAR, "No registrada."])
 
-    resultado = flujo.ejecutar(E2_03)
+    resultado = flujo.ejecutar(E2_01)
+
+    assert resultado.vueltas == 0 and resultado.salida.estado == "completa"
+    postgres = json.loads(validaciones(resultado)[0]["argumentos"])["recursos"][1]
+    assert postgres["clase"] == "db.t3.medium" and "tipo_instancia" not in postgres
+    assert json.loads(validaciones(resultado)[0]["resultado"])["coste"]["total"] == 177
+
+
+def test_sin_region_en_la_peticion_no_se_valida_una_inventada(fichero_cambios):
+    # Con el modelo real, el diseñador propuso eu-west-1 sin que la persona nombrara ninguna región. La política la
+    # admite, así que habría pasado la validación: se usa la región principal.
+    region_inventada = {**PROPUESTA_E2_01, "region": "eu-west-1"}
+    llm.usar_llm_falso([json.dumps(region_inventada), REGISTRAR, "No registrada."])
+
+    resultado = flujo.ejecutar(E2_01)
+
+    assert json.loads(validaciones(resultado)[0]["argumentos"])["region"] == "eu-south-2"
+    # Si la persona sí la nombra, se respeta (E2-06 sigue terminando en no_conforme por us-east-1).
+    assert flujo.ajustar_a_la_peticion({"region": "us-east-1"}, E2_06) == ({"region": "us-east-1"}, [])
+
+
+def test_el_disenador_recibe_el_catalogo_que_ya_consulto(fichero_cambios):
+    incorrecta = {**PROPUESTA_E2_01, "recursos": [
+        PROPUESTA_E2_01["recursos"][0],
+        {**PROPUESTA_E2_01["recursos"][1], "dias_copia": 10}]}
+    falso = llm.usar_llm_falso([{"herramienta": "consultar_catalogo", "argumentos": {"modulo": "vm_linux"}},
+                                json.dumps(incorrecta), json.dumps(PROPUESTA_E2_01), REGISTRAR, "No se ha registrado."])
+
+    resultado = flujo.ejecutar(E2_01)
 
     segunda_vuelta = falso.recibidos[2][-1]["content"]
     assert "Fichas del catálogo que ya consultaste" in segunda_vuelta and '"coste_por_tipo"' in segunda_vuelta
@@ -123,18 +232,16 @@ def test_el_disenador_recibe_el_catalogo_que_ya_consulto(fichero_cambios):
 
 
 def test_disenador_repetidor_recupera_propuesta_para_que_el_auditor_la_valide(fichero_cambios):
-    g5 = {"proyecto": "brujula", "entorno": "dev", "centro_coste": "4300",
-          "recursos": [{"modulo": "vm_linux", "tipo_instancia": "g5.xlarge"}]}
+    falso_respuesta = json.dumps(PROPUESTA_E2_01)
     consultas = [{"herramienta": "consultar_catalogo", "argumentos": {"modulo": "vm_linux"}}] * 3
-    falso = llm.usar_llm_falso([*consultas, json.dumps(g5), json.dumps(g5), json.dumps(g5)])
+    falso = llm.usar_llm_falso([*consultas, falso_respuesta, REGISTRAR, "No se ha registrado."])
 
-    resultado = flujo.ejecutar(E2_03)
+    resultado = flujo.ejecutar(E2_01)
 
-    assert len(validaciones(resultado)) == MAX_VUELTAS + 1
-    assert resultado.salida.estado == "no_conforme"
-    assert resultado.vueltas == MAX_VUELTAS
-    assert resultado.recorrido == ["recopilador", "disenador", "auditor", "disenador", "auditor",
-                                   "disenador", "auditor"]
+    assert len(validaciones(resultado)) == 1
+    assert resultado.salida.estado == "completa"
+    assert resultado.vueltas == 0
+    assert resultado.recorrido == ["recopilador", "disenador", "auditor", "preparador"]
     assert any(p["herramienta"] == "consultar_catalogo" for p in resultado.pasos)
     assert len([p for p in resultado.pasos if p["herramienta"] == "consultar_catalogo"]) == 2
     assert len(falso.recibidos) == 6
