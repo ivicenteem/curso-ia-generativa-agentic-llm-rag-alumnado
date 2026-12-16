@@ -6,3 +6,4 @@ Material de referencia del profesor, publicado cuando la sesión ya se ha trabaj
 - [`sesion_07/`](sesion_07/README.md): sesion_07_indexacion_agentes
 - [`sesion_08/`](sesion_08/README.md): sesion_08_planificacion_memoria
 - [`sesion_09/`](sesion_09/README.md): sesion_09_herramientas_apis
+- [`sesion_10/`](sesion_10/README.md): sesion_10_multiagente_frameworks
