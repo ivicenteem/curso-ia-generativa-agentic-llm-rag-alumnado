@@ -4,13 +4,14 @@
 
 Arranqué la API con `python -m comun.api_backlog --reiniciar --fallos 0.3` y ejecuté tres veces `s09_ej2_cliente_api.py`:
 
-| Ejecución | Historias del sprint 23 | Intentos | FARO-999 |
-| --- | ---: | ---: | --- |
-| 1 | 4 | 2 | `ErrorAPI: 404 'No existe FARO-999'` |
-| 2 | 4 | 1 | `ErrorAPI: 404 'No existe FARO-999'` |
-| 3 | 4 | 2 | `ErrorAPI: 404 'No existe FARO-999'` |
+| Ejecución | Historias del sprint 23 | Intentos | 503 absorbidos | FARO-999 |
+| --- | ---: | ---: | ---: | --- |
+| 1 | 4 | 2 | 1 | `ErrorAPI: 404 'No existe FARO-999'` |
+| 2 | 4 | 1 | 0 | `ErrorAPI: 404 'No existe FARO-999'` |
+| 3 | 4 | 2 | 1 | `ErrorAPI: 404 'No existe FARO-999'` |
 
 El 404 es definitivo: el cliente lo devuelve sin reintentarlo. Los intentos contados por el ejercicio corresponden a la consulta de historias del sprint; en las tres ejecuciones, FARO-999 produjo el mismo error 404.
+Cada 503 se reintentó tras 0,5 s de espera exponencial y el resultado final fue el mismo.
 
 ## Ejercicio 3. Agente con dos herramientas y modo degradado
 
