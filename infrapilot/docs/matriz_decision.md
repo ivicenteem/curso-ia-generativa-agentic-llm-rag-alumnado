@@ -1,6 +1,6 @@
 # Matriz de decisión tecnológica · InfraPilot
 
-> Sesión 10. La selección prioriza control, auditabilidad y mantenimiento para Atlántica. Las mediciones de Sin framework y LangGraph son las comunicadas por Iñaki para la comparativa; LlamaIndex se puntúa cualitativamente con el ejemplo real, no con la tarea del equipo.
+> Sesión 10. La selección prioriza control, auditabilidad y mantenimiento para Atlántica. Las mediciones de Sin framework y LangGraph están en [`comparativa_frameworks.md`](comparativa_frameworks.md) §2 (mismos cinco casos, modelo y evaluador); LlamaIndex se puntúa cualitativamente con el ejemplo real, no con la tarea del equipo.
 
 ## 1. Opciones
 
