@@ -160,6 +160,36 @@ def expandir(recursos: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return salida
 
 
+# Campo que necesita cada módulo para tener precio y tabla del catálogo donde está ese precio.
+CAMPOS_CON_PRECIO = {"vm_linux": ("tipo_instancia", "coste_por_tipo"),
+                     "postgres_gestionado": ("clase", "coste_por_clase"),
+                     "cluster_k8s": ("tipo_nodo", "coste_por_nodo")}
+
+
+def datos_sin_precio(recursos: list[dict[str, Any]]) -> list[str]:
+    """Qué le falta a cada recurso para que ``estimar_coste`` pueda calcularlo, con los valores válidos.
+
+    Sin esta comprobación el sistema del cliente responde ``KeyError: 'tipo_instancia'``, que no dice al modelo
+    qué corregir (lo detectó Cris al escribir el contrato, sesión 9)."""
+    problemas: list[str] = []
+    for recurso in recursos:
+        modulo = recurso.get("modulo")
+        ficha = sistema.CATALOGO.get(modulo)
+        if ficha is None:
+            problemas.append(f"el módulo {modulo!r} no está en el catálogo (usa uno de: {', '.join(sistema.CATALOGO)})")
+            continue
+        if modulo == "cluster_k8s" and recurso.get("nodos") is None:
+            problemas.append("cluster_k8s necesita «nodos» (entre 2 y 10)")
+        if modulo in CAMPOS_CON_PRECIO:
+            campo, tabla = CAMPOS_CON_PRECIO[modulo]
+            valor, validos = recurso.get(campo), ", ".join(ficha[tabla])
+            if valor is None:
+                problemas.append(f"{modulo} necesita «{campo}» (uno de: {validos})")
+            elif valor not in ficha[tabla]:
+                problemas.append(f"{modulo}: {campo} {valor!r} no tiene precio en el catálogo (uno de: {validos})")
+    return problemas
+
+
 TIPO_INSTANCIA = re.compile(r"\b(?:db\.)?[a-z]\d[a-z]{0,3}\.(?:nano|micro|small|medium|large|\d*xlarge)\b", re.I)
 
 # ------------------------------------------------------------------ datos de la petición que el código sabe leer
@@ -320,9 +350,13 @@ def crear_registro(confirmador: Confirmador = denegar_siempre, estado: EstadoPet
         return sistema.consultar_catalogo(modulo)
 
     @registro.herramienta(ArgsCoste)
-    def estimar_coste(recursos: list[dict[str, Any]]) -> dict[str, Any]:
+    def estimar_coste(recursos: list[dict[str, Any]]) -> dict[str, Any] | str:
         """Calcula el coste mensual estimado (EUR/mes) de una lista de recursos del catálogo, con el detalle
         por recurso. Úsala para cualquier importe: nunca calcules tú."""
+        problemas = datos_sin_precio(recursos)
+        if problemas:
+            return ("ERROR: no se puede calcular el coste: " + "; ".join(problemas)
+                    + ". Corrige esos datos y vuelve a llamar a estimar_coste.")
         return sistema.estimar_coste(expandir(recursos))
 
     @registro.herramienta(ArgsPeticion)
