@@ -25,13 +25,22 @@ class ResultadoHerramienta:
     def como_texto(self) -> str:
         """Texto para el mensaje ``tool``: ``{"ok": true, "datos": ...}`` o ``{"ok": false, "error": "..."}``
         (JSON sin escapar caracteres no ASCII; los datos no serializables se convierten con ``str``)."""
-        raise NotImplementedError("Completa este bloque")
+        resultado = {"ok": self.ok}
+        if self.ok:
+            resultado["datos"] = self.datos
+        else:
+            resultado["error"] = self.error
+        return json.dumps(resultado, ensure_ascii=False, default=str)
 
 
 def describir_errores(error: ValidationError) -> str:
     """Errores de validación en una línea legible para el modelo:
     «Argumentos no válidos: campo1: mensaje; campo2: mensaje». Campos anidados unidos con «.»."""
-    raise NotImplementedError("Completa este bloque")
+    detalles = "; ".join(
+        f"{'.'.join(map(str, detalle['loc']))}: {detalle['msg']}"
+        for detalle in error.errors()
+    )
+    return f"Argumentos no válidos: {detalles}"
 
 
 class Registro:
@@ -48,13 +57,36 @@ class Registro:
             @registro.herramienta(ArgsBuscar, "Busca historias del backlog")
             def buscar_historias(estado: str | None = None) -> list: ...
         """
-        raise NotImplementedError("Completa este bloque")
+        def decorador(funcion: Callable[..., Any]) -> Callable[..., Any]:
+            self.herramientas[funcion.__name__] = (
+                funcion,
+                argumentos,
+                descripcion,
+                con_efectos,
+            )
+            return funcion
+
+        return decorador
 
     def esquemas(self) -> list[dict]:
         """Definiciones para la API (formato OpenAI). ``parameters`` es el ``model_json_schema()`` del modelo
         de argumentos, sin la clave ``title``. Si la herramienta tiene efectos, la descripción termina en
         « Acción con efectos: requiere confirmación humana.»"""
-        raise NotImplementedError("Completa este bloque")
+        esquemas = []
+        for nombre, (_, modelo, descripcion, con_efectos) in self.herramientas.items():
+            parametros = modelo.model_json_schema()
+            parametros.pop("title", None)
+            if con_efectos:
+                descripcion += " Acción con efectos: requiere confirmación humana."
+            esquemas.append({
+                "type": "function",
+                "function": {
+                    "name": nombre,
+                    "description": descripcion,
+                    "parameters": parametros,
+                },
+            })
+        return esquemas
 
     def con_efectos(self) -> set[str]:
         return {n for n, (_, _, _, efectos) in self.herramientas.items() if efectos}
@@ -68,7 +100,42 @@ class Registro:
         - Excepción de la función → error «<TipoDeExcepción>: <mensaje>».
         La función recibe los argumentos validados (``modelo.model_dump()``). ``segundos`` mide la ejecución.
         """
-        raise NotImplementedError("Completa este bloque")
+        inicio = time.perf_counter()
+        if nombre not in self.herramientas:
+            return ResultadoHerramienta(False, error=f"Herramienta desconocida: {nombre}")
+
+        funcion, modelo, _, _ = self.herramientas[nombre]
+        try:
+            argumentos = json.loads(argumentos_json)
+        except (json.JSONDecodeError, TypeError):
+            return ResultadoHerramienta(
+                False,
+                error="Los argumentos no son JSON válido",
+                segundos=time.perf_counter() - inicio,
+            )
+
+        try:
+            validados = modelo.model_validate(argumentos)
+        except ValidationError as error:
+            return ResultadoHerramienta(
+                False,
+                error=describir_errores(error),
+                segundos=time.perf_counter() - inicio,
+            )
+
+        try:
+            datos = funcion(**validados.model_dump())
+        except Exception as error:
+            return ResultadoHerramienta(
+                False,
+                error=f"{type(error).__name__}: {error}",
+                segundos=time.perf_counter() - inicio,
+            )
+        return ResultadoHerramienta(
+            True,
+            datos=datos,
+            segundos=time.perf_counter() - inicio,
+        )
 
     def ejecutor(self) -> Callable[[str, str], str]:
         """Adaptador para ``comun.agente.AgenteReAct``: devuelve el texto del resultado."""
