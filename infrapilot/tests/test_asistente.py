@@ -6,10 +6,15 @@ import json
 
 from pydantic import BaseModel, Field
 
-from agente.asistente import crear_registro, responder
+from agente.asistente import (
+    MENSAJE_ACCION_RECHAZADA,
+    MENSAJE_DEGRADADO,
+    crear_registro,
+    responder,
+)
 from agente.guardarrailes import revisar_entrada
 from comun import llm
-from herramientas.registro import Registro
+from herramientas.registro import Registro, denegar_siempre
 
 
 class ArgsAccion(BaseModel):
@@ -83,8 +88,16 @@ PETICION_E2_01 = {"proyecto": "faro", "entorno": "pre", "centro_coste": "4120",
 
 def test_herramientas_del_reto_registradas():
     nombres = [e["function"]["name"] for e in crear_registro().esquemas()]
-    assert nombres == ["buscar_documentacion", "consultar_catalogo", "estimar_coste", "validar_peticion"]
-    assert "registrar_solicitud_cambio" not in nombres  # fuera de la tarea acotada de hoy
+    assert nombres == [
+        "buscar_documentacion",
+        "consultar_catalogo",
+        "estimar_coste",
+        "validar_peticion",
+        "registrar_solicitud_cambio",
+    ]
+    accion = crear_registro().herramientas["registrar_solicitud_cambio"]
+    assert accion.con_efectos is True
+    assert "requiere confirmación humana" in accion.esquema()["function"]["description"]
 
 
 def test_validar_peticion_anade_red_base_y_calcula_en_codigo():
@@ -93,6 +106,68 @@ def test_validar_peticion_anade_red_base_y_calcula_en_codigo():
     assert salida["conforme"] is True
     assert salida["coste"]["total"] == 177  # 35 red_base + 2 × 36 + 70, como espera E2-01
     assert estado.faltan() == [] and estado.coste_total == 177
+
+
+def test_registro_rechazado_no_se_ejecuta_y_se_explica(monkeypatch):
+    ejecuciones = []
+    monkeypatch.setattr(
+        "agente.asistente.sistema.registrar_solicitud_cambio",
+        lambda **argumentos: ejecuciones.append(argumentos),
+    )
+    falso = llm.usar_llm_falso([
+        {
+            "herramienta": "registrar_solicitud_cambio",
+            "argumentos": {
+                "resumen": "Actualizar el entorno del proyecto faro",
+                "terraform": 'module "faro" {}',
+                "plan_marcha_atras": "Restaurar la versión anterior del despliegue.",
+            },
+        },
+        "La solicitud se registró correctamente.",
+    ])
+
+    resultado = responder(
+        "¿Puedes registrar una solicitud de cambio para actualizar el entorno de faro?",
+        confirmador=denegar_siempre,
+    )
+
+    assert ejecuciones == []
+    assert "ERROR: acción no autorizada" in falso.recibidos[1][-1]["content"]
+    assert resultado.respuesta == MENSAJE_ACCION_RECHAZADA
+    assert resultado.salida.estado == "rechazada"
+
+
+def test_fallo_de_herramienta_devuelve_modo_degradado_sin_inventar(monkeypatch):
+    llamadas_servicio = []
+
+    def servicio_sin_respuesta(**argumentos):
+        llamadas_servicio.append(argumentos)
+        raise ConnectionError("Servicio de cambios sin respuesta")
+
+    monkeypatch.setattr("agente.asistente.sistema.registrar_solicitud_cambio", servicio_sin_respuesta)
+    llamada = {
+        "herramienta": "registrar_solicitud_cambio",
+        "argumentos": {
+            "resumen": "Actualizar el entorno del proyecto faro",
+            "terraform": 'module "faro" {}',
+            "plan_marcha_atras": "Restaurar la versión anterior del despliegue.",
+        },
+    }
+    llm.usar_llm_falso([
+        llamada,
+        llamada,
+        "Se registró CHG-999 por 900 €.",
+    ])
+
+    resultado = responder(
+        "¿Puedes registrar una solicitud de cambio para actualizar el entorno de faro?",
+        confirmador=lambda nombre, argumentos: True,
+    )
+
+    assert len(llamadas_servicio) == 1
+    assert resultado.respuesta == MENSAJE_DEGRADADO
+    assert "CHG-999" not in resultado.respuesta and "900 €" not in resultado.respuesta
+    assert resultado.salida.estado == "degradado"
 
 
 def test_validar_peticion_respeta_red_existente():
