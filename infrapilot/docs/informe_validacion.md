@@ -81,7 +81,58 @@ Versión completa: `documental/rubrica_juez.md`.
 
 ## 6. Trazabilidad
 
-**Pendiente** (`documental/trazabilidad.py`). El formato común ya obliga a que cada dato lleve su fuente: un documento y su sección, una herramienta y su campo, la petición o el modelo ([`modelo.py`](../documental/modelo.py)). Falta la comprobación automática de que el dato aparece en ella.
+**Resultado: 0 problemas en los cinco documentos**, con 95 datos registrados. Lo comprueba `problemas_trazabilidad` ([`trazabilidad.py`](../documental/trazabilidad.py)), que es código, sin LLM.
+
+### Cómo se registra la fuente de cada dato
+
+Cada dato se guarda con su clave, su valor tal como aparece escrito y su fuente ([`modelo.py`](../documental/modelo.py)). Todos están en la tabla «Fuentes de los datos» al final de cada documento y en el `.json` del mismo nombre.
+
+| Tipo de fuente | Qué se anota | Ejemplo real (E2-04) | Con qué se compara | Datos |
+| --- | --- | --- | --- | --- |
+| Documento | Fichero y sección | «30 días»: `06_politica_infraestructura_cloud.md` §6 | El texto de esa sección | 34 |
+| Herramienta | Nombre y campo del resultado | «755 €»: `estimar_coste`, campo `total` | Lo que devolvió la herramienta | 34 |
+| Petición | Identificador y campo | «puerto»: E2-04, campo `proyecto` | El texto original de la petición | 22 |
+| LLM | Modelo que redactó | La descripción: `granite4:micro` | No es una fuente comprobable: solo se revisan sus cifras | 5 |
+
+Dos datos se comprueban de otra forma:
+
+- **La ventana** no está escrita en la norma: se calcula. Se comprueba que la regla está en ATL-OPS-008 y se repite el cálculo con la fecha de registro.
+- **El responsable** es quien registra la solicitud. No sale en la petición, así que se compara con la identidad guardada en los metadatos.
+
+### Qué comprueba `problemas_trazabilidad`
+
+Devuelve una lista de avisos, vacía si no hay ninguno:
+
+| Aviso | Cuándo sale |
+| --- | --- |
+| Sin valor o sin fuente | El dato está vacío o no dice de dónde sale |
+| Fuente inexistente | No existe el documento, la sección, la herramienta, el campo o la petición que se cita |
+| No está en su fuente | La fuente existe, pero no contiene ese valor |
+| Cifra del LLM sin respaldo | El LLM escribe una cifra que no está ni en la petición ni en ningún dato con fuente |
+| No aparece en el documento | El dato se registró, pero el documento no lo muestra |
+
+Una solicitud sin ningún dato registrado también da un aviso. La comparación no distingue mayúsculas, tildes ni formatos de importe («755,00 €» y «755 €»), pero exige el valor entero: «30» no se da por encontrado en «300».
+
+### Un ejemplo real: el «30» de E2-04
+
+Al generar E2-04, el LLM escribió en la descripción «copia de seguridad por 30 días» y la comprobación avisó: «Cifra del LLM sin respaldo: 30».
+
+El 30 era correcto: ATL-INF-006 §6 pide 30 días de copias en producción. El fallo estaba en el pipeline, que usaba esa regla sin registrarla como dato. Se corrigió en la [PR #91](https://github.com/ivicenteem/curso-ia-generativa-agentic-llm-rag-alumnado/pull/91): lo que la política fija para la base de datos queda ahora registrado con su fuente. Si se quitan esos datos del E2-04 definitivo, el aviso vuelve a salir.
+
+### Supuestos
+
+La norma no aclara dos cosas que hacen falta para calcular la ventana. Hemos supuesto que:
+
+1. **La semana del Black Friday va de lunes a domingo**, la del viernes que sigue al cuarto jueves de noviembre.
+2. **El CAB se reúne todos los jueves**, también durante los cierres de ATL-OPS-008 §3.
+
+El segundo afecta a E2-04 y E2-02. Se registraron el jueves 17 de diciembre, así que pasan al CAB del día 24, en pleno cierre, y la primera ventana válida es el martes 12 de enero. Si el CAB no se reuniera hasta después del cierre, sería el jueves 14. Quien gestione el CAB debe confirmar los dos supuestos.
+
+### Límite
+
+**Comprueba que el valor está en su fuente, no que signifique lo que dice el documento.** Que no haya avisos no demuestra que el texto sea correcto.
+
+En una ejecución anterior de E2-04, el LLM escribió «un centro de coste mensual de 755 €». La cifra existe, pero es el coste total; el centro de coste es el 4200. La trazabilidad no avisó y el error lo encontró una persona al leer el documento. Tampoco ve una frase falsa que no lleve cifras. Por eso hacen falta también las otras capas: las reglas sobre la descripción que añadió la #91, el juez y la revisión humana.
 
 ## 7. Política de revisión humana
 
