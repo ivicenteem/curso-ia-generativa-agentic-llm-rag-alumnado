@@ -44,7 +44,7 @@ Las 5 historias de evaluación y de seguridad (H02, H03, H04, H05 y H06) son *Mu
 
 ## 3. Plan de sprints hasta el Demo Day
 
-**Capacidad:** minutos de trabajo en equipo de cada práctica según su agenda (sesión 12: 70 + 56; sesión 13: 45 + 66; sesión 14: de 09:15 a 10:45 = 90) × 4 personas, con 1 punto ≈ 1 hora-persona → 8, 7 y 6 puntos. `planificar_sprints` usa la misma capacidad para todos los sprints, así que se usa la menor, **6**, para no sobrecargar ninguno.
+**Capacidad:** minutos de trabajo en equipo de cada práctica según su agenda (sesión 12: 70 + 56; sesión 13: 45 + 66; sesión 14: de 08:15 a 09:45 = 90, según el [calendario actualizado del curso](https://github.com/yustech/curso-ia-generativa-agentic-llm-rag-alumnado/blob/main/sesion_14_proyecto_final/README.md)) × 4 personas, con 1 punto ≈ 1 hora-persona → 8, 7 y 6 puntos. `planificar_sprints` usa la misma capacidad para todos los sprints, así que se usa la menor, **6**, para no sobrecargar ninguno.
 
 Se planifican todas menos H01 y H02, que son el primer incremento y se construyen en la sesión 11. Salida real de `python docs/scripts/backlog_s11.py --ejercicio <ruta>`:
 
@@ -62,11 +62,11 @@ Sin hueco: ['H10']
 | --- | --- | --- | --- |
 | 1 | 12 | 6 | H08, H07, H09 |
 | 2 | 13 | 6 | H03, H05 |
-| 3 | 14 (hasta las 10:45) | 6 | H04, H06 |
+| 3 | 14 (hasta las 09:45) | 6 | H04, H06 |
 
 - **Todas las *Must* caben.** La única historia sin hueco es H10 (*Could*). Las sesiones 12 y 13 tienen 2 y 1 puntos más de los que se usan: es el margen para H10 o para un incremento que no se termine en la sesión 11.
 - **El plan encaja con las prácticas.** El red teaming (H03) y la línea base (H05) son de la sesión 13. Volver a evaluar (H04, H06) es el primer paso de la sesión 14.
-- **No son historias:** el checklist del MVP, el `git tag v1.0` y el ensayo de la demo de la sesión 14 ([PRACTICA_14](../../sesion_14_proyecto_final/ejercicios/PRACTICA_14.md) §1). Se hacen en el mismo bloque antes de las 10:45 del 23/12. Si no da tiempo, se recorta H06, la *Must* con menor valor/esfuerzo.
+- **No son historias:** el checklist del MVP, el `git tag v1.0` y el ensayo de la demo de la sesión 14 ([PRACTICA_14](../../sesion_14_proyecto_final/ejercicios/PRACTICA_14.md) §1). Se hacen en el mismo bloque antes de las 09:45 del 23/12. Si no da tiempo, se recorta H06, la *Must* con menor valor/esfuerzo.
 
 ## 4. Fuera de alcance (*Won't*)
 
