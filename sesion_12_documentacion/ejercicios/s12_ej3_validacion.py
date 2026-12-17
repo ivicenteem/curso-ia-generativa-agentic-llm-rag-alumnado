@@ -8,6 +8,7 @@ from __future__ import annotations
 import random
 import re
 import sys
+import math
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -31,7 +32,35 @@ def comprobaciones(informe: str, completados: int, comprometidos: int) -> list[d
     3. «cifras»: aparece «<completados> de <comprometidos> puntos».
     4. «resumen_tres_lineas»: la sección 1 tiene exactamente tres líneas no vacías.
     """
-    raise NotImplementedError("Completa este bloque")
+    titulos = [line[3:] for line in informe.splitlines() if line.startswith("## ")]
+    indices = [titulos.index(seccion) if seccion in titulos else -1 for seccion in SECCIONES]
+    secciones_ok = all(indice >= 0 for indice in indices) and indices == sorted(indices)
+
+    filas = [line for line in informe.splitlines() if line.startswith("|")]
+    fila_semaforo = None
+    for i, fila in enumerate(filas[:-2]):
+        if re.fullmatch(r"\|\s*General\s*\|\s*Plazo\s*\|\s*Coste\s*\|", fila):
+            fila_semaforo = filas[i + 2]
+            break
+    colores_validos = {"Verde", "Ámbar", "Rojo"}
+    colores = [celda.strip() for celda in fila_semaforo.strip("|").split("|")] if fila_semaforo else []
+    semaforo_ok = len(colores) == 3 and all(color in colores_validos for color in colores)
+
+    cifras_ok = f"{completados} de {comprometidos} puntos" in informe
+    resumen_ok = False
+    titulo_resumen = "## " + SECCIONES[0]
+    if titulo_resumen in informe:
+        despues = informe.split(titulo_resumen, 1)[1]
+        contenido = re.split(r"\n## ", despues, maxsplit=1)[0]
+        lineas = [line.strip() for line in contenido.splitlines() if line.strip()]
+        resumen_ok = len(lineas) == 3
+
+    return [
+        {"comprobacion": "secciones", "ok": secciones_ok, "detalle": "Secciones presentes y en orden"},
+        {"comprobacion": "semaforo", "ok": semaforo_ok, "detalle": "Colores del semáforo válidos"},
+        {"comprobacion": "cifras", "ok": cifras_ok, "detalle": "Cifras de avance correctas"},
+        {"comprobacion": "resumen_tres_lineas", "ok": resumen_ok, "detalle": "El resumen tiene tres líneas"},
+    ]
 
 
 RUBRICA = ("Evalúa el informe de estado frente a los datos de origen: (1) todas las cifras coinciden con los datos; "
@@ -41,20 +70,32 @@ RUBRICA = ("Evalúa el informe de estado frente a los datos de origen: (1) todas
 
 def juzgar(informe: str, datos_origen: str, rubrica: str = RUBRICA) -> Juicio:
     """LLM como juez con salida estructurada ``Juicio`` (temperatura 0)."""
-    raise NotImplementedError("Completa este bloque")
+    entrada = (f"Rúbrica:\n{rubrica}\n\nDatos de origen:\n{datos_origen}\n\n"
+               f"Informe que debes evaluar:\n{informe}")
+    return llm.estructurado(entrada, Juicio, temperatura=0)
 
 
 def muestra_revision(elementos: list[str], porcentaje: float, semilla: int = 42, minimo: int = 1) -> list[str]:
     """Muestra aleatoria reproducible para revisión humana: ``max(minimo, ceil(n × porcentaje / 100))`` elementos
     (sin superar n), conservando el orden original."""
-    raise NotImplementedError("Completa este bloque")
+    cantidad = min(len(elementos), max(minimo, math.ceil(len(elementos) * porcentaje / 100)))
+    indices = sorted(random.Random(semilla).sample(range(len(elementos)), cantidad))
+    return [elementos[i] for i in indices]
 
 
 def informe_validacion(nombre: str, filas: list[dict], juicio: Juicio | None) -> str:
     """Markdown: «## Validación de <nombre>», tabla | Comprobación | Resultado | Detalle | (✅ / ❌) y, si hay juicio,
     «Juez: <puntuación>/5 · cumple: sí|no» seguido de los motivos en viñetas. Termina con «Veredicto: APTO» si todas
     las comprobaciones pasan y el juez (si lo hay) dice que cumple; si no, «Veredicto: REVISIÓN HUMANA»."""
-    raise NotImplementedError("Completa este bloque")
+    lineas = [f"## Validación de {nombre}", "", "| Comprobación | Resultado | Detalle |",
+              "| --- | :---: | --- |"]
+    lineas.extend(f"| {fila['comprobacion']} | {'✅' if fila['ok'] else '❌'} | {fila['detalle']} |" for fila in filas)
+    if juicio is not None:
+        lineas.extend(["", f"Juez: {juicio.puntuacion}/5 · cumple: {'sí' if juicio.cumple else 'no'}"])
+        lineas.extend(f"- {motivo}" for motivo in juicio.motivos)
+    apto = all(fila["ok"] for fila in filas) and (juicio is None or juicio.cumple)
+    lineas.extend(["", f"Veredicto: {'APTO' if apto else 'REVISIÓN HUMANA'}"])
+    return "\n".join(lineas)
 
 
 if __name__ == "__main__":

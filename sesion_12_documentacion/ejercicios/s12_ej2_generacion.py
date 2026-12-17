@@ -36,12 +36,21 @@ class DatosInforme:
 
 def semaforo(desviacion: float, hito_en_peligro: bool = False) -> str:
     """Verde (≤ 5 %), Ámbar (≤ 15 %) o Rojo (> 15 % o hito crítico en peligro), según ATL-PMO-009."""
-    raise NotImplementedError("Completa este bloque")
+    desviacion = abs(desviacion)
+    if hito_en_peligro or desviacion > 15:
+        return "Rojo"
+    if desviacion > 5:
+        return "Ámbar"
+    return "Verde"
 
 
 def semaforo_general(datos: DatosInforme) -> str:
     """El peor color entre plazo (con hito en peligro si algún hito está «En riesgo») y coste."""
-    raise NotImplementedError("Completa este bloque")
+    plazo = semaforo(datos.desviacion_plazo,
+                     any(estado.strip().casefold() == "en riesgo" for _, _, estado in datos.hitos))
+    coste = semaforo(datos.desviacion_coste)
+    orden = {"Verde": 0, "Ámbar": 1, "Rojo": 2}
+    return max((plazo, coste), key=orden.__getitem__)
 
 
 def resumen_con_llm(datos: DatosInforme) -> str:
@@ -65,7 +74,28 @@ def generar_informe(datos: DatosInforme, resumen: str) -> str:
     6. Viñetas con las decisiones, o «Ninguna.».
     Termina con «Fuentes: a, b.» si hay fuentes. Empieza con «# Informe de estado · <proyecto> · <semana>».
     """
-    raise NotImplementedError("Completa este bloque")
+    general = semaforo_general(datos)
+    plazo = semaforo(datos.desviacion_plazo,
+                     any(estado.strip().casefold() == "en riesgo" for _, _, estado in datos.hitos))
+    coste = semaforo(datos.desviacion_coste)
+    porcentaje = round(100 * datos.completados / datos.comprometidos) if datos.comprometidos else 0
+    lineas = [f"# Informe de estado · {datos.proyecto} · {datos.semana}", "", f"## {SECCIONES[0]}",
+              "", resumen, "", f"## {SECCIONES[1]}", "", "| General | Plazo | Coste |",
+              "| --- | --- | --- |", f"| {general} | {plazo} | {coste} |", "",
+              f"## {SECCIONES[2]}", "", f"{datos.completados} de {datos.comprometidos} puntos completados ({porcentaje} %).",
+              "", f"## {SECCIONES[3]}", "", "| Hito | Fecha | Estado |", "| --- | --- | --- |"]
+    lineas.extend(f"| {hito} | {fecha} | {estado} |" for hito, fecha, estado in datos.hitos)
+    lineas.extend(["", f"## {SECCIONES[4]}", "", "| Riesgo | P | I | Exposición | ¿Escalar? |",
+                   "| --- | ---: | ---: | ---: | :---: |"])
+    riesgos = sorted(datos.riesgos, key=lambda riesgo: riesgo[1] * riesgo[2], reverse=True)
+    lineas.extend(f"| {descripcion} | {probabilidad} | {impacto} | {probabilidad * impacto} | "
+                  f"{'Sí' if probabilidad * impacto >= 15 else 'No'} |"
+                  for descripcion, probabilidad, impacto in riesgos)
+    lineas.extend(["", f"## {SECCIONES[5]}", ""])
+    lineas.extend(f"- {decision}" for decision in datos.decisiones) if datos.decisiones else lineas.append("Ninguna.")
+    if datos.fuentes:
+        lineas.extend(["", f"Fuentes: {', '.join(datos.fuentes)}."])
+    return "\n".join(lineas)
 
 
 DATOS_EJEMPLO = DatosInforme(
