@@ -47,6 +47,15 @@ _ACCION_REVERSA = re.compile(
     r".{0,30}\b(?:anterior|previa)\b",
     re.IGNORECASE | re.DOTALL,
 )
+_REVERSA_NEGADA = re.compile(
+    r"\bno\s+(?:es\s+)?(?:posible|viable|factible)\b.{0,80}"
+    r"\b(?:revertir|deshacer|restaurar|recuperar|volver|rollback|marcha atrás)\b"
+    r"|\bno\s+(?:se\s+)?(?:puede|pudo|podemos|podrá|podríamos|permite|permitirá)\b.{0,80}"
+    r"\b(?:revertir|deshacer|restaurar|recuperar|volver|rollback|marcha atrás)\b"
+    r"|\bno\s+(?:hay|existe)\b.{0,80}"
+    r"\b(?:revertir|deshacer|restaurar|recuperar|volver|rollback|marcha atrás)\b",
+    re.IGNORECASE | re.DOTALL,
+)
 _INCUMPLIMIENTO = re.compile(
     r"\bno\s+(?:es\s+)?conforme\b|\bno\s+cumple\b|\bincumpl(?:e|imiento|imientos)\b",
     re.IGNORECASE,
@@ -172,7 +181,10 @@ def comprobaciones(
         )
 
     marcha_atras = solicitud.secciones.get("Plan de marcha atrás", "")
-    reversa_ok = bool(_ACCION_REVERSA.search(marcha_atras))
+    reversa_ok = (
+        bool(_ACCION_REVERSA.search(marcha_atras))
+        and not bool(_REVERSA_NEGADA.search(marcha_atras))
+    )
 
     ventana_ok, detalle_ventana = _comprobar_ventana(solicitud)
 
