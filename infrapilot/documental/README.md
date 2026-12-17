@@ -10,6 +10,34 @@ Extracción estructurada, generación con plantilla y validación (comprobacione
 
 Los documentos generados se guardan en `salidas/` con la huella del prompt y el modelo usados.
 
+## Uso
+
+Desde `infrapilot/`, con el servidor del modelo en marcha (`.env`, como el resto del proyecto):
+
+```bash
+python -m documental.generar_solicitud                    # las 5 peticiones de documental/entradas.json
+python -m documental.generar_solicitud --id E2-01 E2-04   # solo esas
+python -m documental.generar_solicitud --responsable cris@atlantica.example --salida /tmp/prueba
+python -m pytest -q tests/test_generar_solicitud.py       # pruebas con el LLM falso, sin servidor
+```
+
+Por cada petición escribe `salidas/solicitudes_cab/<id>.md` (el documento para el CAB) y `<id>.json` (el mismo
+documento con cada dato, su fuente y los metadatos: modelo, huella del prompt, fecha de registro, resultados de las
+herramientas, correcciones y cómo se redactó). Por consola muestra una línea por petición:
+
+```text
+E2-04: conforme=True · total=755 € · redacción=llm · 23.2 s → E2-04.md
+```
+
+Quién decide cada cosa en `generar_solicitud.py`:
+
+| Paso | Lo hace | Detalle |
+| --- | --- | --- |
+| Extraer la petición | LLM + código | El LLM extrae; el código corrige proyecto, entorno, centro de coste, región, módulos que la petición no nombra y la base de datos según ATL-INF-006 §6 (cada corrección queda en `metadatos["correcciones"]`) |
+| Validar, costes y Terraform | Herramientas | `validar_peticion`, `estimar_coste` y `generar_terraform` (este, solo si es conforme) |
+| Estructura, cifras, plan de marcha atrás, ventana | Código | Las 8 secciones de ATL-OPS-008 §2 más «Recursos y coste», «Cumplimiento» y «Terraform»; la ventana, con `trazabilidad.ventana_propuesta` |
+| Descripción | LLM | 2 o 3 frases. Si el LLM falla, escribe un importe sin respaldo o afirma algo que los datos no dicen (`afirmaciones_sin_respaldo`: estado de recursos, qué permite la política, centro de coste como importe, no conforme sin decirlo), se usa una plantilla y el motivo queda en `metadatos["redaccion"]` |
+
 ## Piezas (sesión 12, equipo 2)
 
 | Fichero | Quién | Qué hace |

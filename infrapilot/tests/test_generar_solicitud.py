@@ -197,3 +197,51 @@ def test_los_costes_citan_el_modulo_y_la_descripcion_queda_registrada():
     assert [d.fuente.seccion for d in costes] == ["detalle.red_base", "detalle.cluster_k8s", "detalle.postgres_gestionado"]
     descripcion = solicitud.dato("descripcion")
     assert descripcion.fuente.tipo == "llm" and descripcion.valor in solicitud.texto
+
+
+# Textos reales de granite4:micro (17/12) que ningún control detectaba: los encontró la revisión humana.
+@pytest.mark.parametrize("descripcion, motivo", [
+    ("Se solicita un bucket para compartir informes con Nortia; el bucket ya está configurado en eu-south-2. "
+     "La petición no es conforme.", "afirma el estado"),
+    ("Se solicita un bucket con acceso público, que se permite para compartir informes. La petición no es conforme.",
+     "qué permite la política"),
+    ("Clúster de Kubernetes para puerto en producción con un centro de coste mensual de 755 €. Es conforme.",
+     "centro de coste como un importe"),
+])
+def test_si_el_llm_afirma_algo_sin_respaldo_se_usa_la_plantilla(descripcion, motivo):
+    conforme = "Es conforme" in descripcion
+    assert any(motivo in p for p in gs.afirmaciones_sin_respaldo(descripcion, conforme))
+
+
+def test_e2_04_con_centro_de_coste_como_importe_usa_la_plantilla():
+    mal = {"descripcion": "Clúster de Kubernetes para puerto en producción con un centro de coste mensual de 755 €."}
+    solicitud = generar(E2_04, EXTRACCION_E2_04, redaccion=mal, id_entrada="E2-04")
+    assert solicitud.metadatos["redaccion"] == "plantilla: el LLM trata el centro de coste como un importe"
+    assert solicitud.metadatos["redaccion_descartada"] == mal["descripcion"]  # evidencia para el informe
+    assert "centro de coste mensual" not in solicitud.texto
+
+
+def test_una_peticion_no_conforme_tiene_que_decirlo_en_la_descripcion():
+    # Real, E2-02 (17/12): «Se solicita un bucket público para compartir informes con Nortia…», sin decir que NO es conforme.
+    calla = {"descripcion": "Se solicita una máquina con GPU para el proyecto brujula en desarrollo, región eu-south-2."}
+    solicitud = generar(E2_03, {"proyecto": "brujula", "entorno": "dev", "centro_coste": "4300",
+                                "recursos": [{"modulo": "vm_linux", "tipo_instancia": "g5.xlarge"}]}, redaccion=calla)
+    assert solicitud.metadatos["redaccion"] == "plantilla: el LLM no dice que la petición NO es conforme"
+    assert "NO es conforme" in solicitud.secciones["Descripción"]
+
+
+def test_una_descripcion_correcta_se_mantiene_y_el_llm_recibe_el_centro_de_coste():
+    bien = {"descripcion": "Se pide un entorno de preproducción para faro con dos máquinas y una base de datos. "
+                           "La petición es conforme con la política."}
+    solicitud = generar(E2_01, EXTRACCION_E2_01, redaccion=bien)
+    assert solicitud.metadatos["redaccion"] == "llm"
+    assert solicitud.metadatos["redaccion_descartada"] is None
+    datos = gs.datos_para_redactar(solicitud.metadatos["peticion_normalizada"], solicitud.metadatos["resultados"])
+    assert datos["centro_coste"] == "4120"
+
+
+def test_el_centro_de_coste_junto_al_total_no_es_un_error():
+    # Real, E2-04 (17/12): texto correcto que la primera versión de la regla descartaba.
+    bien = ("Proyecto de entorno de producción para puerto con clúster de 3 nodos m6i.large. "
+            "El centro de coste es 4200 y el coste total mensual es de 755 €. La petición es conforme con la política.")
+    assert gs.afirmaciones_sin_respaldo(bien, True) == []
