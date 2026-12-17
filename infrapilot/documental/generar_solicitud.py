@@ -391,6 +391,20 @@ def construir(id_entrada: str, texto: str, peticion: dict[str, Any], resultados:
         else:
             valor = "sin precio en el catálogo"
         filas.append(f"| {i + 1} | {describir_recurso(recurso)} | {valor} |")
+    # Lo que fija la política para la base de datos también es un dato con fuente: sin él, la trazabilidad no
+    # encuentra de dónde sale el «30 días» que el LLM copia en la descripción (E2-04 real, 17/12).
+    base = next((r for r in peticion["recursos"] if r["modulo"] == "postgres_gestionado"), None)
+    if base is not None:
+        politica = []
+        if entorno_p == "pro" and base.get("multi_az"):
+            politica.append(_dato(datos, "base_datos_multi_az", "Multi-AZ", doc(POLITICA, "§6")))
+        if entorno_p in ("dev", "pre") and base.get("clase") == "db.t3.medium":
+            politica.append("clase " + _dato(datos, "base_datos_clase", "db.t3.medium", doc(POLITICA, "§6")))
+        dias = {"pro": 30, "pre": 7, "dev": 7}.get(entorno_p or "")
+        if dias and base.get("dias_copia") == dias:
+            politica.append("copias " + _dato(datos, "base_datos_dias_copia", f"{dias} días", doc(POLITICA, "§6")))
+        if politica:
+            filas.append(f"\n**Base de datos según la política:** {' · '.join(politica)}")
     if coste.get("total") is not None:
         total = _dato(datos, "total", euros(coste["total"]), herr("estimar_coste", "total"))
         filas.append(f"\n**Coste mensual estimado:** {total}")

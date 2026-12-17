@@ -245,3 +245,21 @@ def test_el_centro_de_coste_junto_al_total_no_es_un_error():
     bien = ("Proyecto de entorno de producción para puerto con clúster de 3 nodos m6i.large. "
             "El centro de coste es 4200 y el coste total mensual es de 755 €. La petición es conforme con la política.")
     assert gs.afirmaciones_sin_respaldo(bien, True) == []
+
+
+def test_lo_que_fija_la_politica_para_la_base_de_datos_es_un_dato_trazable():
+    # Real, E2-04 (17/12): el LLM escribió «copia de seguridad por 30 días» y la trazabilidad no encontraba el 30.
+    from documental.trazabilidad import problemas_trazabilidad
+    real = {"descripcion": "Proyecto de entorno de producción para puerto con clúster de 3 nodos m6i.large y base de "
+                           "datos gestionada en PostgreSQL Multi-AZ con copia de seguridad por 30 días. El centro de "
+                           "coste es 4200 y el coste total mensual es de 755 €. La petición es conforme con la política."}
+    solicitud = generar(E2_04, EXTRACCION_E2_04, redaccion=real, id_entrada="E2-04")
+    assert solicitud.metadatos["redaccion"] == "llm"
+    assert solicitud.dato("base_datos_dias_copia").valor == "30 días"
+    assert str(solicitud.dato("base_datos_multi_az").fuente) == "06_politica_infraestructura_cloud.md §6"
+    assert problemas_trazabilidad(solicitud) == []
+
+    pre = generar(E2_01, EXTRACCION_E2_01)
+    assert pre.dato("base_datos_clase").valor == "db.t3.medium"
+    assert pre.dato("base_datos_dias_copia").valor == "7 días"
+    assert problemas_trazabilidad(pre) == []
