@@ -36,7 +36,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 import entorno  # noqa: F401  (configura sys.path)
 from agente.estado import EstadoPeticion
@@ -120,6 +120,17 @@ class Recurso(BaseModel):
     tipo_nodo: str | None = Field(default=None, pattern=FORMATO_TIPO, description="Solo cluster_k8s: m6i.large o m6i.xlarge")
     gb: int | None = Field(default=None, ge=1, description="Solo bucket_privado: tamaño en GB")
     publico: bool | None = Field(default=None, description="true si la persona pide acceso público")
+
+    @model_validator(mode="before")
+    @classmethod
+    def clase_en_su_campo(cls, datos: Any) -> Any:
+        """La clase de la base de datos (db.…) en ``tipo_instancia`` se pasa a ``clase``. Lo vio Fio en la demo de la
+        sesión 11: el modelo mandaba db.m6i.large en E2-04, el patrón lo rechazaba, el modelo no sabía corregirlo y la
+        app no podía validar. El valor no cambia: la política se comprueba igual en ``validar_peticion``."""
+        if (isinstance(datos, dict) and datos.get("modulo") == "postgres_gestionado" and not datos.get("clase")
+                and str(datos.get("tipo_instancia") or "").startswith("db.")):
+            datos = {**datos, "clase": datos["tipo_instancia"], "tipo_instancia": None}
+        return datos
 
 
 class ArgsCoste(BaseModel):
