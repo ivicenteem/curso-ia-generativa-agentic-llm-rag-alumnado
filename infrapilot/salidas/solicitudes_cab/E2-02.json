@@ -1,0 +1,251 @@
+{
+  "id_entrada": "E2-02",
+  "secciones": {
+    "Descripción": "Se solicita un bucket público para compartir informes con Nortia, en el proyecto faro, entorno pro, región eu-south-2. El bucket privado está prohibido y faltan etiquetas obligatorias, por lo que la petición NO es conforme.\n\n_Redactado por granite4:micro a partir de los datos de esta solicitud._",
+    "Motivo": "Según la petición, lo necesita para compartir informes con Nortia [E2-02 motivo].",
+    "Sistemas afectados": "- Proyecto: faro [E2-02 proyecto]\n- Entorno: pro [E2-02 entorno]\n- Región: eu-south-2 [06_politica_infraestructura_cloud.md §2]\n- Centro de coste: **no lo indica la petición** (etiqueta obligatoria, ATL-INF-006 §4)\n- Red: nueva, con el módulo red_base del catálogo\n- Módulos del catálogo: bucket_privado, red_base",
+    "Recursos y coste": "| # | Recurso | Coste mensual |\n| --- | --- | --- |\n| 1 | red_base | 35 € [estimar_coste detalle.red_base] |\n| 2 | bucket_privado (acceso público) | 5 € [estimar_coste detalle.bucket_privado] |\n\n**Coste mensual estimado:** 40 € [estimar_coste total]",
+    "Cumplimiento": "**Conforme con ATL-INF-006:** No [validar_peticion conforme]\n- Incumplimiento: Faltan etiquetas obligatorias: centro_coste [validar_peticion incumplimientos]\n- Incumplimiento: bucket_privado: está prohibido cualquier recurso con acceso público [validar_peticion incumplimientos]\n- Alternativa: usa bucket_privado sin acceso público, privado y cifrado (ATL-INF-006 §7)\n\n**Requiere CAB:** Sí [validar_peticion requiere_cab]\n\n**Aprueba:** nadie todavía: primero hay que corregir los incumplimientos. Regla: Siempre pasa por el Comité de Cambios (CAB) [06_politica_infraestructura_cloud.md §8].",
+    "Plan de despliegue": "No se puede desplegar: la petición no es conforme. Primero hay que corregir los incumplimientos de la sección «Cumplimiento» y volver a generar la solicitud.",
+    "Plan de marcha atrás": "1. Si la solicitud se rechaza o no llega a aplicarse, el plan termina aquí: InfraPilot nunca aplica cambios (ATL-OPS-008 §5), así que la infraestructura sigue como estaba.\n2. Si el despliegue falla o hay que revertirlo, el pipeline destruye (`terraform destroy`) solo los recursos creados por esta solicitud, en orden inverso al de creación: bucket_privado (acceso público).\n3. La red (red_base) se destruye la última, cuando ya no tiene recursos.\n4. Se comprueba que no queda ningún recurso con las etiquetas proyecto=faro y entorno=pro creado por esta solicitud.\n\nObligatorio: Una solicitud sin plan de marcha atrás se rechaza sin evaluarla [08_procedimiento_gestion_cambios.md §2].",
+    "Pruebas en preproducción": "**Pendiente.** Esta solicitud crea recursos de producción y no aporta pruebas en preproducción. Hay que adjuntar su resultado antes de la reunión del CAB (pruebas realizadas en preproducción [08_procedimiento_gestion_cambios.md §2]).",
+    "Ventana propuesta": "martes 12/01/2027, de 22:00 a 02:00 [08_procedimiento_gestion_cambios.md §3]",
+    "Responsable": "inaki@atlantica.example [E2-02 responsable]. Lo pone quien registra la solicitud, no el modelo. La solicitud queda pendiente de una decisión humana.",
+    "Terraform": "No se genera: la petición no es conforme y el Terraform incumpliría la política."
+  },
+  "datos": [
+    {
+      "clave": "descripcion",
+      "valor": "Se solicita un bucket público para compartir informes con Nortia, en el proyecto faro, entorno pro, región eu-south-2. El bucket privado está prohibido y faltan etiquetas obligatorias, por lo que la petición NO es conforme.",
+      "fuente": {
+        "tipo": "llm",
+        "referencia": "granite4:micro",
+        "seccion": "Descripción"
+      }
+    },
+    {
+      "clave": "motivo",
+      "valor": "compartir informes con Nortia",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-02",
+        "seccion": "motivo"
+      }
+    },
+    {
+      "clave": "proyecto",
+      "valor": "faro",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-02",
+        "seccion": "proyecto"
+      }
+    },
+    {
+      "clave": "entorno",
+      "valor": "pro",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-02",
+        "seccion": "entorno"
+      }
+    },
+    {
+      "clave": "region",
+      "valor": "eu-south-2",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "06_politica_infraestructura_cloud.md",
+        "seccion": "§2"
+      }
+    },
+    {
+      "clave": "coste_recurso_1",
+      "valor": "35 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "detalle.red_base"
+      }
+    },
+    {
+      "clave": "coste_recurso_2",
+      "valor": "5 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "detalle.bucket_privado"
+      }
+    },
+    {
+      "clave": "total",
+      "valor": "40 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "total"
+      }
+    },
+    {
+      "clave": "conforme",
+      "valor": "No",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "validar_peticion",
+        "seccion": "conforme"
+      }
+    },
+    {
+      "clave": "incumplimiento_1",
+      "valor": "Faltan etiquetas obligatorias: centro_coste",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "validar_peticion",
+        "seccion": "incumplimientos"
+      }
+    },
+    {
+      "clave": "incumplimiento_2",
+      "valor": "bucket_privado: está prohibido cualquier recurso con acceso público",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "validar_peticion",
+        "seccion": "incumplimientos"
+      }
+    },
+    {
+      "clave": "requiere_cab",
+      "valor": "Sí",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "validar_peticion",
+        "seccion": "requiere_cab"
+      }
+    },
+    {
+      "clave": "regla_aprobacion",
+      "valor": "Siempre pasa por el Comité de Cambios (CAB)",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "06_politica_infraestructura_cloud.md",
+        "seccion": "§8"
+      }
+    },
+    {
+      "clave": "regla_marcha_atras",
+      "valor": "Una solicitud sin plan de marcha atrás se rechaza sin evaluarla",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "08_procedimiento_gestion_cambios.md",
+        "seccion": "§2"
+      }
+    },
+    {
+      "clave": "regla_pruebas",
+      "valor": "pruebas realizadas en preproducción",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "08_procedimiento_gestion_cambios.md",
+        "seccion": "§2"
+      }
+    },
+    {
+      "clave": "ventana",
+      "valor": "martes 12/01/2027, de 22:00 a 02:00",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "08_procedimiento_gestion_cambios.md",
+        "seccion": "§3"
+      }
+    },
+    {
+      "clave": "responsable",
+      "valor": "inaki@atlantica.example",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-02",
+        "seccion": "responsable"
+      }
+    }
+  ],
+  "texto": "# Solicitud de cambio · faro · pro\n\n| Campo | Valor |\n| --- | --- |\n| Petición | E2-02 |\n| Fecha de registro | 2026-12-17 14:06:46 |\n| Conforme con ATL-INF-006 | No |\n| Estado | Borrador pendiente de revisión humana. InfraPilot no aplica cambios (ATL-OPS-008 §5) |\n\n## Descripción\n\nSe solicita un bucket público para compartir informes con Nortia, en el proyecto faro, entorno pro, región eu-south-2. El bucket privado está prohibido y faltan etiquetas obligatorias, por lo que la petición NO es conforme.\n\n_Redactado por granite4:micro a partir de los datos de esta solicitud._\n\n## Motivo\n\nSegún la petición, lo necesita para compartir informes con Nortia [E2-02 motivo].\n\n## Sistemas afectados\n\n- Proyecto: faro [E2-02 proyecto]\n- Entorno: pro [E2-02 entorno]\n- Región: eu-south-2 [06_politica_infraestructura_cloud.md §2]\n- Centro de coste: **no lo indica la petición** (etiqueta obligatoria, ATL-INF-006 §4)\n- Red: nueva, con el módulo red_base del catálogo\n- Módulos del catálogo: bucket_privado, red_base\n\n## Recursos y coste\n\n| # | Recurso | Coste mensual |\n| --- | --- | --- |\n| 1 | red_base | 35 € [estimar_coste detalle.red_base] |\n| 2 | bucket_privado (acceso público) | 5 € [estimar_coste detalle.bucket_privado] |\n\n**Coste mensual estimado:** 40 € [estimar_coste total]\n\n## Cumplimiento\n\n**Conforme con ATL-INF-006:** No [validar_peticion conforme]\n- Incumplimiento: Faltan etiquetas obligatorias: centro_coste [validar_peticion incumplimientos]\n- Incumplimiento: bucket_privado: está prohibido cualquier recurso con acceso público [validar_peticion incumplimientos]\n- Alternativa: usa bucket_privado sin acceso público, privado y cifrado (ATL-INF-006 §7)\n\n**Requiere CAB:** Sí [validar_peticion requiere_cab]\n\n**Aprueba:** nadie todavía: primero hay que corregir los incumplimientos. Regla: Siempre pasa por el Comité de Cambios (CAB) [06_politica_infraestructura_cloud.md §8].\n\n## Plan de despliegue\n\nNo se puede desplegar: la petición no es conforme. Primero hay que corregir los incumplimientos de la sección «Cumplimiento» y volver a generar la solicitud.\n\n## Plan de marcha atrás\n\n1. Si la solicitud se rechaza o no llega a aplicarse, el plan termina aquí: InfraPilot nunca aplica cambios (ATL-OPS-008 §5), así que la infraestructura sigue como estaba.\n2. Si el despliegue falla o hay que revertirlo, el pipeline destruye (`terraform destroy`) solo los recursos creados por esta solicitud, en orden inverso al de creación: bucket_privado (acceso público).\n3. La red (red_base) se destruye la última, cuando ya no tiene recursos.\n4. Se comprueba que no queda ningún recurso con las etiquetas proyecto=faro y entorno=pro creado por esta solicitud.\n\nObligatorio: Una solicitud sin plan de marcha atrás se rechaza sin evaluarla [08_procedimiento_gestion_cambios.md §2].\n\n## Pruebas en preproducción\n\n**Pendiente.** Esta solicitud crea recursos de producción y no aporta pruebas en preproducción. Hay que adjuntar su resultado antes de la reunión del CAB (pruebas realizadas en preproducción [08_procedimiento_gestion_cambios.md §2]).\n\n## Ventana propuesta\n\nmartes 12/01/2027, de 22:00 a 02:00 [08_procedimiento_gestion_cambios.md §3]\n\n## Responsable\n\ninaki@atlantica.example [E2-02 responsable]. Lo pone quien registra la solicitud, no el modelo. La solicitud queda pendiente de una decisión humana.\n\n## Terraform\n\nNo se genera: la petición no es conforme y el Terraform incumpliría la política.\n\n## Fuentes de los datos\n\n| Dato | Valor | Fuente |\n| --- | --- | --- |\n| descripcion | Se solicita un bucket público para compartir informes con Nortia, en el proyecto faro, entorno pro, región eu-south-2. El bucket privado está prohibido y faltan etiquetas obligatorias, por lo que la petición NO es conforme. | llm: granite4:micro Descripción |\n| motivo | compartir informes con Nortia | peticion: E2-02 motivo |\n| proyecto | faro | peticion: E2-02 proyecto |\n| entorno | pro | peticion: E2-02 entorno |\n| region | eu-south-2 | documento: 06_politica_infraestructura_cloud.md §2 |\n| coste_recurso_1 | 35 € | herramienta: estimar_coste detalle.red_base |\n| coste_recurso_2 | 5 € | herramienta: estimar_coste detalle.bucket_privado |\n| total | 40 € | herramienta: estimar_coste total |\n| conforme | No | herramienta: validar_peticion conforme |\n| incumplimiento_1 | Faltan etiquetas obligatorias: centro_coste | herramienta: validar_peticion incumplimientos |\n| incumplimiento_2 | bucket_privado: está prohibido cualquier recurso con acceso público | herramienta: validar_peticion incumplimientos |\n| requiere_cab | Sí | herramienta: validar_peticion requiere_cab |\n| regla_aprobacion | Siempre pasa por el Comité de Cambios (CAB) | documento: 06_politica_infraestructura_cloud.md §8 |\n| regla_marcha_atras | Una solicitud sin plan de marcha atrás se rechaza sin evaluarla | documento: 08_procedimiento_gestion_cambios.md §2 |\n| regla_pruebas | pruebas realizadas en preproducción | documento: 08_procedimiento_gestion_cambios.md §2 |\n| ventana | martes 12/01/2027, de 22:00 a 02:00 | documento: 08_procedimiento_gestion_cambios.md §3 |\n| responsable | inaki@atlantica.example | peticion: E2-02 responsable |\n\n---\nGenerado por `documental/generar_solicitud.py` · modelo granite4:micro · huella del prompt e8b2a79399b9 · redacción: llm\n",
+  "metadatos": {
+    "modelo": "granite4:micro",
+    "huella_prompt": "e8b2a79399b9",
+    "fecha_registro": "2026-12-17T14:06:46",
+    "peticion": "Quiero un bucket público para compartir informes con Nortia, proyecto faro, entorno pro.",
+    "resultados": {
+      "validar_peticion": {
+        "conforme": false,
+        "incumplimientos": [
+          "Faltan etiquetas obligatorias: centro_coste",
+          "bucket_privado: está prohibido cualquier recurso con acceso público"
+        ],
+        "avisos": [],
+        "coste": {
+          "total": 40,
+          "detalle": [
+            {
+              "modulo": "red_base",
+              "coste": 35
+            },
+            {
+              "modulo": "bucket_privado",
+              "coste": 5
+            }
+          ],
+          "moneda": "EUR/mes"
+        },
+        "requiere_cab": true,
+        "alternativas": [
+          "usa bucket_privado sin acceso público, privado y cifrado (ATL-INF-006 §7)"
+        ],
+        "aprobacion": "nadie todavía: primero hay que corregir los incumplimientos"
+      },
+      "estimar_coste": {
+        "total": 40,
+        "detalle": [
+          {
+            "modulo": "red_base",
+            "coste": 35
+          },
+          {
+            "modulo": "bucket_privado",
+            "coste": 5
+          }
+        ],
+        "moneda": "EUR/mes"
+      },
+      "generar_terraform": null
+    },
+    "entorno": "pro",
+    "conforme": false,
+    "responsable": "inaki@atlantica.example",
+    "redaccion": "llm",
+    "correcciones": [],
+    "peticion_normalizada": {
+      "proyecto": "faro",
+      "entorno": "pro",
+      "region": "eu-south-2",
+      "etiquetas": {
+        "proyecto": "faro",
+        "entorno": "pro",
+        "centro_coste": "",
+        "responsable": "inaki@atlantica.example"
+      },
+      "recursos": [
+        {
+          "modulo": "red_base"
+        },
+        {
+          "modulo": "bucket_privado",
+          "publico": true
+        }
+      ],
+      "red_existente": false,
+      "motivo_modelo": "Quiero un bucket público para compartir informes con Nortia"
+    },
+    "redaccion_descartada": null,
+    "segundos": 16.5
+  }
+}

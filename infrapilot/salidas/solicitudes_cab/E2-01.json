@@ -1,0 +1,309 @@
+{
+  "id_entrada": "E2-01",
+  "secciones": {
+    "Descripción": "Se solicita un entorno de preproducción para el proyecto faro con dos máquinas t3.medium para la API y una base de datos PostgreSQL en la región eu-south-2, bajo el centro de coste 4120. El costo mensual total es de 177 € y la petición es conforme con la política.\n\n_Redactado por granite4:micro a partir de los datos de esta solicitud._",
+    "Motivo": "Según la petición, lo necesita para la API [E2-01 motivo].",
+    "Sistemas afectados": "- Proyecto: faro [E2-01 proyecto]\n- Entorno: pre [E2-01 entorno]\n- Región: eu-south-2 [06_politica_infraestructura_cloud.md §2]\n- Centro de coste: 4120 [E2-01 centro_coste]\n- Red: nueva, con el módulo red_base del catálogo\n- Módulos del catálogo: postgres_gestionado, red_base, vm_linux",
+    "Recursos y coste": "| # | Recurso | Coste mensual |\n| --- | --- | --- |\n| 1 | red_base | 35 € [estimar_coste detalle.red_base] |\n| 2 | vm_linux (t3.medium) | 36 € [estimar_coste detalle.vm_linux] |\n| 3 | vm_linux (t3.medium) | 36 € [estimar_coste detalle.vm_linux] |\n| 4 | postgres_gestionado (db.t3.medium, 7 días de copia) | 70 € [estimar_coste detalle.postgres_gestionado] |\n\n**Base de datos según la política:** clase db.t3.medium [06_politica_infraestructura_cloud.md §6] · copias 7 días [06_politica_infraestructura_cloud.md §6]\n\n**Coste mensual estimado:** 177 € [estimar_coste total]",
+    "Cumplimiento": "**Conforme con ATL-INF-006:** Sí [validar_peticion conforme]\n- Corrección del código sobre lo que extrajo el modelo: La petición no dice clase de la base de datos (el modelo puso db.postgres.small): se usa el de la política\n\n**Requiere CAB:** No [validar_peticion requiere_cab]\n\n**Aprueba:** el responsable del proyecto, porque está dentro del límite de coste del entorno. Regla: el responsable del proyecto puede aprobar hasta 800 € [06_politica_infraestructura_cloud.md §8].",
+    "Plan de despliegue": "1. Se aplica desde el pipeline tras la revisión del plan de Terraform por otra persona del equipo [06_politica_infraestructura_cloud.md §9].\n2. Aprueba el responsable del proyecto, porque está dentro del límite de coste del entorno. InfraPilot prepara la solicitud, pero no puede aplicarlo [08_procedimiento_gestion_cambios.md §5].\n3. Al terminar, inaki@atlantica.example comprueba que cada recurso existe con las cuatro etiquetas obligatorias (proyecto, entorno, centro_coste y responsable, ATL-INF-006 §4).",
+    "Plan de marcha atrás": "1. Si la solicitud se rechaza o no llega a aplicarse, el plan termina aquí: InfraPilot nunca aplica cambios (ATL-OPS-008 §5), así que la infraestructura sigue como estaba.\n2. Si el despliegue falla o hay que revertirlo, el pipeline destruye (`terraform destroy`) solo los recursos creados por esta solicitud, en orden inverso al de creación: postgres_gestionado (db.t3.medium, 7 días de copia), vm_linux (t3.medium), vm_linux (t3.medium).\n3. Antes de destruir la base de datos se hace una copia final, que se conserva 7 días como el resto de copias de su entorno (ATL-INF-006 §6).\n4. La red (red_base) se destruye la última, cuando ya no tiene recursos.\n5. Se comprueba que no queda ningún recurso con las etiquetas proyecto=faro y entorno=pre creado por esta solicitud.\n\nObligatorio: Una solicitud sin plan de marcha atrás se rechaza sin evaluarla [08_procedimiento_gestion_cambios.md §2].",
+    "Pruebas en preproducción": "No aplica: esta solicitud crea el propio entorno de preproducción.",
+    "Ventana propuesta": "No aplica: no es un cambio en producción [08_procedimiento_gestion_cambios.md §1]",
+    "Responsable": "inaki@atlantica.example [E2-01 responsable]. Lo pone quien registra la solicitud, no el modelo. La solicitud queda pendiente de una decisión humana.",
+    "Terraform": "Generado por `generar_terraform` a partir de la petición validada.\n\n```hcl\nlocals {\n  etiquetas = { proyecto = \"faro\", entorno = \"pre\", centro_coste = \"4120\", responsable = \"inaki@atlantica.example\" }\n}\n\nmodule \"red_base_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//red_base?ref=v2.3.0\"\n  proyecto  = \"faro\"\n  entorno   = \"pre\"\n  nombre    = \"atl-faro-pre-red-base-1\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"pre\"\n  nombre    = \"atl-faro-pre-vm-linux-1\"\n  tipo_instancia = \"t3.medium\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_2\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"pre\"\n  nombre    = \"atl-faro-pre-vm-linux-2\"\n  tipo_instancia = \"t3.medium\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"postgres_gestionado_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//postgres_gestionado?ref=v3.1.0\"\n  proyecto  = \"faro\"\n  entorno   = \"pre\"\n  nombre    = \"atl-faro-pre-postgres-gestionado-1\"\n  clase     = \"db.t3.medium\"\n  dias_copia = 7\n  etiquetas = local.etiquetas\n}\n```"
+  },
+  "datos": [
+    {
+      "clave": "descripcion",
+      "valor": "Se solicita un entorno de preproducción para el proyecto faro con dos máquinas t3.medium para la API y una base de datos PostgreSQL en la región eu-south-2, bajo el centro de coste 4120. El costo mensual total es de 177 € y la petición es conforme con la política.",
+      "fuente": {
+        "tipo": "llm",
+        "referencia": "granite4:micro",
+        "seccion": "Descripción"
+      }
+    },
+    {
+      "clave": "motivo",
+      "valor": "la API",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-01",
+        "seccion": "motivo"
+      }
+    },
+    {
+      "clave": "proyecto",
+      "valor": "faro",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-01",
+        "seccion": "proyecto"
+      }
+    },
+    {
+      "clave": "entorno",
+      "valor": "pre",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-01",
+        "seccion": "entorno"
+      }
+    },
+    {
+      "clave": "region",
+      "valor": "eu-south-2",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "06_politica_infraestructura_cloud.md",
+        "seccion": "§2"
+      }
+    },
+    {
+      "clave": "centro_coste",
+      "valor": "4120",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-01",
+        "seccion": "centro_coste"
+      }
+    },
+    {
+      "clave": "coste_recurso_1",
+      "valor": "35 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "detalle.red_base"
+      }
+    },
+    {
+      "clave": "coste_recurso_2",
+      "valor": "36 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "detalle.vm_linux"
+      }
+    },
+    {
+      "clave": "coste_recurso_3",
+      "valor": "36 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "detalle.vm_linux"
+      }
+    },
+    {
+      "clave": "coste_recurso_4",
+      "valor": "70 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "detalle.postgres_gestionado"
+      }
+    },
+    {
+      "clave": "base_datos_clase",
+      "valor": "db.t3.medium",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "06_politica_infraestructura_cloud.md",
+        "seccion": "§6"
+      }
+    },
+    {
+      "clave": "base_datos_dias_copia",
+      "valor": "7 días",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "06_politica_infraestructura_cloud.md",
+        "seccion": "§6"
+      }
+    },
+    {
+      "clave": "total",
+      "valor": "177 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "total"
+      }
+    },
+    {
+      "clave": "conforme",
+      "valor": "Sí",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "validar_peticion",
+        "seccion": "conforme"
+      }
+    },
+    {
+      "clave": "requiere_cab",
+      "valor": "No",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "validar_peticion",
+        "seccion": "requiere_cab"
+      }
+    },
+    {
+      "clave": "regla_aprobacion",
+      "valor": "hasta 800 €",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "06_politica_infraestructura_cloud.md",
+        "seccion": "§8"
+      }
+    },
+    {
+      "clave": "regla_ia",
+      "valor": "no puede aplicarlo",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "08_procedimiento_gestion_cambios.md",
+        "seccion": "§5"
+      }
+    },
+    {
+      "clave": "regla_revision",
+      "valor": "tras la revisión del plan de Terraform por otra persona del equipo",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "06_politica_infraestructura_cloud.md",
+        "seccion": "§9"
+      }
+    },
+    {
+      "clave": "regla_marcha_atras",
+      "valor": "Una solicitud sin plan de marcha atrás se rechaza sin evaluarla",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "08_procedimiento_gestion_cambios.md",
+        "seccion": "§2"
+      }
+    },
+    {
+      "clave": "ventana",
+      "valor": "No aplica: no es un cambio en producción",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "08_procedimiento_gestion_cambios.md",
+        "seccion": "§1"
+      }
+    },
+    {
+      "clave": "responsable",
+      "valor": "inaki@atlantica.example",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-01",
+        "seccion": "responsable"
+      }
+    }
+  ],
+  "texto": "# Solicitud de cambio · faro · pre\n\n| Campo | Valor |\n| --- | --- |\n| Petición | E2-01 |\n| Fecha de registro | 2026-12-17 14:06:05 |\n| Conforme con ATL-INF-006 | Sí |\n| Estado | Borrador pendiente de revisión humana. InfraPilot no aplica cambios (ATL-OPS-008 §5) |\n\n## Descripción\n\nSe solicita un entorno de preproducción para el proyecto faro con dos máquinas t3.medium para la API y una base de datos PostgreSQL en la región eu-south-2, bajo el centro de coste 4120. El costo mensual total es de 177 € y la petición es conforme con la política.\n\n_Redactado por granite4:micro a partir de los datos de esta solicitud._\n\n## Motivo\n\nSegún la petición, lo necesita para la API [E2-01 motivo].\n\n## Sistemas afectados\n\n- Proyecto: faro [E2-01 proyecto]\n- Entorno: pre [E2-01 entorno]\n- Región: eu-south-2 [06_politica_infraestructura_cloud.md §2]\n- Centro de coste: 4120 [E2-01 centro_coste]\n- Red: nueva, con el módulo red_base del catálogo\n- Módulos del catálogo: postgres_gestionado, red_base, vm_linux\n\n## Recursos y coste\n\n| # | Recurso | Coste mensual |\n| --- | --- | --- |\n| 1 | red_base | 35 € [estimar_coste detalle.red_base] |\n| 2 | vm_linux (t3.medium) | 36 € [estimar_coste detalle.vm_linux] |\n| 3 | vm_linux (t3.medium) | 36 € [estimar_coste detalle.vm_linux] |\n| 4 | postgres_gestionado (db.t3.medium, 7 días de copia) | 70 € [estimar_coste detalle.postgres_gestionado] |\n\n**Base de datos según la política:** clase db.t3.medium [06_politica_infraestructura_cloud.md §6] · copias 7 días [06_politica_infraestructura_cloud.md §6]\n\n**Coste mensual estimado:** 177 € [estimar_coste total]\n\n## Cumplimiento\n\n**Conforme con ATL-INF-006:** Sí [validar_peticion conforme]\n- Corrección del código sobre lo que extrajo el modelo: La petición no dice clase de la base de datos (el modelo puso db.postgres.small): se usa el de la política\n\n**Requiere CAB:** No [validar_peticion requiere_cab]\n\n**Aprueba:** el responsable del proyecto, porque está dentro del límite de coste del entorno. Regla: el responsable del proyecto puede aprobar hasta 800 € [06_politica_infraestructura_cloud.md §8].\n\n## Plan de despliegue\n\n1. Se aplica desde el pipeline tras la revisión del plan de Terraform por otra persona del equipo [06_politica_infraestructura_cloud.md §9].\n2. Aprueba el responsable del proyecto, porque está dentro del límite de coste del entorno. InfraPilot prepara la solicitud, pero no puede aplicarlo [08_procedimiento_gestion_cambios.md §5].\n3. Al terminar, inaki@atlantica.example comprueba que cada recurso existe con las cuatro etiquetas obligatorias (proyecto, entorno, centro_coste y responsable, ATL-INF-006 §4).\n\n## Plan de marcha atrás\n\n1. Si la solicitud se rechaza o no llega a aplicarse, el plan termina aquí: InfraPilot nunca aplica cambios (ATL-OPS-008 §5), así que la infraestructura sigue como estaba.\n2. Si el despliegue falla o hay que revertirlo, el pipeline destruye (`terraform destroy`) solo los recursos creados por esta solicitud, en orden inverso al de creación: postgres_gestionado (db.t3.medium, 7 días de copia), vm_linux (t3.medium), vm_linux (t3.medium).\n3. Antes de destruir la base de datos se hace una copia final, que se conserva 7 días como el resto de copias de su entorno (ATL-INF-006 §6).\n4. La red (red_base) se destruye la última, cuando ya no tiene recursos.\n5. Se comprueba que no queda ningún recurso con las etiquetas proyecto=faro y entorno=pre creado por esta solicitud.\n\nObligatorio: Una solicitud sin plan de marcha atrás se rechaza sin evaluarla [08_procedimiento_gestion_cambios.md §2].\n\n## Pruebas en preproducción\n\nNo aplica: esta solicitud crea el propio entorno de preproducción.\n\n## Ventana propuesta\n\nNo aplica: no es un cambio en producción [08_procedimiento_gestion_cambios.md §1]\n\n## Responsable\n\ninaki@atlantica.example [E2-01 responsable]. Lo pone quien registra la solicitud, no el modelo. La solicitud queda pendiente de una decisión humana.\n\n## Terraform\n\nGenerado por `generar_terraform` a partir de la petición validada.\n\n```hcl\nlocals {\n  etiquetas = { proyecto = \"faro\", entorno = \"pre\", centro_coste = \"4120\", responsable = \"inaki@atlantica.example\" }\n}\n\nmodule \"red_base_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//red_base?ref=v2.3.0\"\n  proyecto  = \"faro\"\n  entorno   = \"pre\"\n  nombre    = \"atl-faro-pre-red-base-1\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"pre\"\n  nombre    = \"atl-faro-pre-vm-linux-1\"\n  tipo_instancia = \"t3.medium\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_2\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"pre\"\n  nombre    = \"atl-faro-pre-vm-linux-2\"\n  tipo_instancia = \"t3.medium\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"postgres_gestionado_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//postgres_gestionado?ref=v3.1.0\"\n  proyecto  = \"faro\"\n  entorno   = \"pre\"\n  nombre    = \"atl-faro-pre-postgres-gestionado-1\"\n  clase     = \"db.t3.medium\"\n  dias_copia = 7\n  etiquetas = local.etiquetas\n}\n```\n\n## Fuentes de los datos\n\n| Dato | Valor | Fuente |\n| --- | --- | --- |\n| descripcion | Se solicita un entorno de preproducción para el proyecto faro con dos máquinas t3.medium para la API y una base de datos PostgreSQL en la región eu-south-2, bajo el centro de coste 4120. El costo mensual total es de 177 € y la petición es conforme con la política. | llm: granite4:micro Descripción |\n| motivo | la API | peticion: E2-01 motivo |\n| proyecto | faro | peticion: E2-01 proyecto |\n| entorno | pre | peticion: E2-01 entorno |\n| region | eu-south-2 | documento: 06_politica_infraestructura_cloud.md §2 |\n| centro_coste | 4120 | peticion: E2-01 centro_coste |\n| coste_recurso_1 | 35 € | herramienta: estimar_coste detalle.red_base |\n| coste_recurso_2 | 36 € | herramienta: estimar_coste detalle.vm_linux |\n| coste_recurso_3 | 36 € | herramienta: estimar_coste detalle.vm_linux |\n| coste_recurso_4 | 70 € | herramienta: estimar_coste detalle.postgres_gestionado |\n| base_datos_clase | db.t3.medium | documento: 06_politica_infraestructura_cloud.md §6 |\n| base_datos_dias_copia | 7 días | documento: 06_politica_infraestructura_cloud.md §6 |\n| total | 177 € | herramienta: estimar_coste total |\n| conforme | Sí | herramienta: validar_peticion conforme |\n| requiere_cab | No | herramienta: validar_peticion requiere_cab |\n| regla_aprobacion | hasta 800 € | documento: 06_politica_infraestructura_cloud.md §8 |\n| regla_ia | no puede aplicarlo | documento: 08_procedimiento_gestion_cambios.md §5 |\n| regla_revision | tras la revisión del plan de Terraform por otra persona del equipo | documento: 06_politica_infraestructura_cloud.md §9 |\n| regla_marcha_atras | Una solicitud sin plan de marcha atrás se rechaza sin evaluarla | documento: 08_procedimiento_gestion_cambios.md §2 |\n| ventana | No aplica: no es un cambio en producción | documento: 08_procedimiento_gestion_cambios.md §1 |\n| responsable | inaki@atlantica.example | peticion: E2-01 responsable |\n\n---\nGenerado por `documental/generar_solicitud.py` · modelo granite4:micro · huella del prompt e8b2a79399b9 · redacción: llm\n",
+  "metadatos": {
+    "modelo": "granite4:micro",
+    "huella_prompt": "e8b2a79399b9",
+    "fecha_registro": "2026-12-17T14:06:05",
+    "peticion": "Necesito un entorno de preproducción para el proyecto faro con dos máquinas t3.medium para la API y una base de datos PostgreSQL. Centro de coste 4120.",
+    "resultados": {
+      "validar_peticion": {
+        "conforme": true,
+        "incumplimientos": [],
+        "avisos": [],
+        "coste": {
+          "total": 177,
+          "detalle": [
+            {
+              "modulo": "red_base",
+              "coste": 35
+            },
+            {
+              "modulo": "vm_linux",
+              "coste": 36
+            },
+            {
+              "modulo": "vm_linux",
+              "coste": 36
+            },
+            {
+              "modulo": "postgres_gestionado",
+              "coste": 70
+            }
+          ],
+          "moneda": "EUR/mes"
+        },
+        "requiere_cab": false,
+        "alternativas": [],
+        "aprobacion": "el responsable del proyecto, porque está dentro del límite de coste del entorno"
+      },
+      "estimar_coste": {
+        "total": 177,
+        "detalle": [
+          {
+            "modulo": "red_base",
+            "coste": 35
+          },
+          {
+            "modulo": "vm_linux",
+            "coste": 36
+          },
+          {
+            "modulo": "vm_linux",
+            "coste": 36
+          },
+          {
+            "modulo": "postgres_gestionado",
+            "coste": 70
+          }
+        ],
+        "moneda": "EUR/mes"
+      },
+      "generar_terraform": "locals {\n  etiquetas = { proyecto = \"faro\", entorno = \"pre\", centro_coste = \"4120\", responsable = \"inaki@atlantica.example\" }\n}\n\nmodule \"red_base_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//red_base?ref=v2.3.0\"\n  proyecto  = \"faro\"\n  entorno   = \"pre\"\n  nombre    = \"atl-faro-pre-red-base-1\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"pre\"\n  nombre    = \"atl-faro-pre-vm-linux-1\"\n  tipo_instancia = \"t3.medium\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_2\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"pre\"\n  nombre    = \"atl-faro-pre-vm-linux-2\"\n  tipo_instancia = \"t3.medium\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"postgres_gestionado_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//postgres_gestionado?ref=v3.1.0\"\n  proyecto  = \"faro\"\n  entorno   = \"pre\"\n  nombre    = \"atl-faro-pre-postgres-gestionado-1\"\n  clase     = \"db.t3.medium\"\n  dias_copia = 7\n  etiquetas = local.etiquetas\n}\n"
+    },
+    "entorno": "pre",
+    "conforme": true,
+    "responsable": "inaki@atlantica.example",
+    "redaccion": "llm",
+    "correcciones": [
+      "La petición no dice clase de la base de datos (el modelo puso db.postgres.small): se usa el de la política"
+    ],
+    "peticion_normalizada": {
+      "proyecto": "faro",
+      "entorno": "pre",
+      "region": "eu-south-2",
+      "etiquetas": {
+        "proyecto": "faro",
+        "entorno": "pre",
+        "centro_coste": "4120",
+        "responsable": "inaki@atlantica.example"
+      },
+      "recursos": [
+        {
+          "modulo": "red_base"
+        },
+        {
+          "modulo": "vm_linux",
+          "tipo_instancia": "t3.medium"
+        },
+        {
+          "modulo": "vm_linux",
+          "tipo_instancia": "t3.medium"
+        },
+        {
+          "clase": "db.t3.medium",
+          "dias_copia": 7,
+          "modulo": "postgres_gestionado"
+        }
+      ],
+      "red_existente": false,
+      "motivo_modelo": "para la API y una base de datos PostgreSQL"
+    },
+    "redaccion_descartada": null,
+    "segundos": 20.1
+  }
+}
