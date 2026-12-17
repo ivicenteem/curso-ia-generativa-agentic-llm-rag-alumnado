@@ -7,6 +7,7 @@ import math
 import os
 import random
 import re
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from comun import llm
 from documental.modelo import SolicitudCAB
+from documental.trazabilidad import NO_APLICA, normalizar, ventana_propuesta
 
 RUBRICA = Path(__file__).with_name("rubrica_juez.md")
 
@@ -30,10 +32,6 @@ _ETIQUETA_TOTAL = re.compile(
     re.IGNORECASE,
 )
 _EMAIL = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
-_VENTANA = re.compile(
-    r"\b22:00\s*(?:-|–|—|a|hasta)\s*02:00\b",
-    re.IGNORECASE,
-)
 _ACCION_REVERSA = re.compile(
     r"\b(?:revertir|revertimos|revertirá|revertido|deshacer|deshacemos|deshace)\b"
     r".{0,80}\b(?:cambio|despliegue|versión|configuración|terraform|infraestructura)\b"
@@ -129,6 +127,22 @@ def _hay_total_documentado(solicitud: SolicitudCAB) -> bool:
     )
 
 
+def _comprobar_ventana(solicitud: SolicitudCAB) -> tuple[bool, str]:
+    fecha = solicitud.metadatos.get("fecha_registro")
+    entorno = solicitud.metadatos.get("entorno")
+    if not isinstance(fecha, (str, datetime)) or not isinstance(entorno, str):
+        return False, "Faltan fecha_registro o entorno para calcular la ventana."
+    try:
+        esperada = ventana_propuesta(fecha, entorno)
+    except ValueError as error:
+        return False, f"No se pudo calcular la ventana: {error}"
+    if normalizar(esperada.valor) not in normalizar(solicitud.secciones.get("Ventana propuesta", "")):
+        return False, f"La ventana no coincide con la calculada: {esperada.valor}."
+    if esperada.valor == NO_APLICA:
+        return True, "No aplica fuera de producción."
+    return True, f"Coincide con la ventana calculada: {esperada.valor}."
+
+
 def _check(nombre: str, ok: bool, detalle: str) -> dict[str, Any]:
     return {"comprobacion": nombre, "ok": ok, "detalle": detalle}
 
@@ -160,13 +174,7 @@ def comprobaciones(
     marcha_atras = solicitud.secciones.get("Plan de marcha atrás", "")
     reversa_ok = bool(_ACCION_REVERSA.search(marcha_atras))
 
-    ventana = solicitud.secciones.get("Ventana propuesta", "")
-    entorno = str(solicitud.metadatos.get("entorno", "")).strip().casefold()
-    ventana_no_aplica = entorno != "pro" and bool(re.search(r"\bno\s+aplica\b", ventana, re.IGNORECASE))
-    ventana_ok = ventana_no_aplica or (
-        bool(re.search(r"\b(?:martes|jueves)\b", ventana, re.IGNORECASE))
-        and bool(_VENTANA.search(ventana))
-    )
+    ventana_ok, detalle_ventana = _comprobar_ventana(solicitud)
 
     responsable = solicitud.secciones.get("Responsable", "")
     responsable_ok = bool(_EMAIL.search(responsable))
@@ -201,11 +209,7 @@ def comprobaciones(
         _check(
             "ventana",
             ventana_ok,
-            "No aplica fuera de producción."
-            if ventana_no_aplica
-            else "La ventana indica martes o jueves, de 22:00 a 02:00."
-            if ventana_ok
-            else "Debe indicar martes o jueves y el intervalo 22:00–02:00.",
+            detalle_ventana,
         ),
         _check(
             "responsable_email",

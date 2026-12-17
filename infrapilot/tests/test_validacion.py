@@ -6,6 +6,9 @@ from typing import Any
 
 from documental import validacion as validador
 from documental.modelo import SECCIONES, Dato, Fuente, SolicitudCAB
+from documental.trazabilidad import ventana_propuesta
+
+FECHA_REGISTRO = "2026-10-05T09:00:00"
 
 
 def solicitud_valida(**cambios: Any) -> SolicitudCAB:
@@ -16,7 +19,7 @@ def solicitud_valida(**cambios: Any) -> SolicitudCAB:
             "Cumplimiento": "Conforme según validar_peticion.",
             "Plan de despliegue": "Crear la máquina virtual.",
             "Plan de marcha atrás": "Si falla, restaurar la configuración anterior.",
-            "Ventana propuesta": "martes 22:00-02:00",
+            "Ventana propuesta": ventana_propuesta(FECHA_REGISTRO, "pro").valor,
             "Responsable": "Persona responsable: responsable@example.com",
         }
     )
@@ -27,7 +30,7 @@ def solicitud_valida(**cambios: Any) -> SolicitudCAB:
             Dato("total_mensual", "44 €", Fuente("herramienta", "estimar_coste", "total")),
         ],
         texto="\n".join(f"## {clave}\n{valor}" for clave, valor in secciones.items()),
-        metadatos={"modelo": "redactor-local"},
+        metadatos={"modelo": "redactor-local", "fecha_registro": FECHA_REGISTRO, "entorno": "pro"},
     )
     for nombre, valor in cambios.items():
         if nombre == "metadatos":
@@ -117,8 +120,24 @@ def test_ventana_no_aplica_sigue_fallando_en_pro():
     solicitud.secciones["Ventana propuesta"] = "No aplica: no es un cambio en producción."
 
     assert not por_nombre(resultados(solicitud), "ventana")["ok"]
-    solicitud.secciones["Ventana propuesta"] = "jueves 22:00-02:00"
+    solicitud.secciones["Ventana propuesta"] = ventana_propuesta(FECHA_REGISTRO, "pro").valor
     assert por_nombre(resultados(solicitud), "ventana")["ok"]
+
+
+def test_ventana_en_cierre_de_anio_no_pasa():
+    solicitud = solicitud_valida()
+    solicitud.metadatos["fecha_registro"] = "2026-12-17T12:40:00"
+    solicitud.secciones["Ventana propuesta"] = "Jueves 17 de diciembre de 2026, de 22:00 a 02:00"
+
+    assert not por_nombre(resultados(solicitud), "ventana")["ok"]
+
+
+def test_ventana_en_semana_black_friday_no_pasa():
+    solicitud = solicitud_valida()
+    solicitud.metadatos["fecha_registro"] = "2026-11-18T09:00:00"
+    solicitud.secciones["Ventana propuesta"] = "Jueves 26/11/2026, de 22:00 a 02:00"
+
+    assert not por_nombre(resultados(solicitud), "ventana")["ok"]
 
 
 def test_exige_explicitar_no_conformidad():
