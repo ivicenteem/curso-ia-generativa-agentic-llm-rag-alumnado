@@ -482,3 +482,19 @@ def test_un_plan_de_solo_espacios_es_un_error_que_el_modelo_puede_corregir(monke
     respuesta = registro.ejecutar("registrar_solicitud_cambio", json.dumps({**SOLICITUD, "plan_marcha_atras": " " * 12}))
     assert respuesta.startswith("ERROR: argumentos no válidos: plan_marcha_atras: String should have at least 10 characters")
     assert _es_fallo_operativo(respuesta) is False and not fichero.exists()
+
+
+def test_clase_de_la_base_de_datos_en_tipo_instancia_se_corrige():  # E2-04 en la demo de Fio (17/12)
+    peticion = "Entorno de producción para puerto con clúster de 3 nodos m6i.large y base de datos. Centro de coste 4200."
+
+    def validar(base_de_datos: dict) -> str:
+        return crear_registro(peticion_original=peticion).ejecutar("validar_peticion", json.dumps(
+            {"proyecto": "puerto", "entorno": "pro", "centro_coste": "4200", "region": "eu-south-2", "red_existente": False,
+             "recursos": [{"modulo": "cluster_k8s", "nodos": 3, "tipo_nodo": "m6i.large"},
+                          {"modulo": "postgres_gestionado", **base_de_datos}]}))
+
+    salida = validar({"tipo_instancia": "db.m6i.large"})
+    assert json.loads(salida)["coste"]["total"] == 755
+    # El arreglo solo cambia el dato de campo: el resultado es el mismo que con «clase».
+    for clase in ("db.m6i.large", "db.t3.medium"):
+        assert validar({"tipo_instancia": clase}) == validar({"clase": clase})
