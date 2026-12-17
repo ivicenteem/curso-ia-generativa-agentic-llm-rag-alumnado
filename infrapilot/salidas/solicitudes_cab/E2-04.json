@@ -1,0 +1,288 @@
+{
+  "id_entrada": "E2-04",
+  "secciones": {
+    "Descripción": "Proyecto de entorno de producción para puerto con clúster de 3 nodos m6i.large y base de datos gestionada en PostgreSQL Multi-AZ con copia de seguridad por 30 días. El centro de coste es 4200 y el coste total mensual es de 755 €. La petición es conforme con la política.\n\n_Redactado por granite4:micro a partir de los datos de esta solicitud._",
+    "Motivo": "La petición no indica el motivo.",
+    "Sistemas afectados": "- Proyecto: puerto [E2-04 proyecto]\n- Entorno: pro [E2-04 entorno]\n- Región: eu-south-2 [06_politica_infraestructura_cloud.md §2]\n- Centro de coste: 4200 [E2-04 centro_coste]\n- Red: nueva, con el módulo red_base del catálogo\n- Módulos del catálogo: cluster_k8s, postgres_gestionado, red_base",
+    "Recursos y coste": "| # | Recurso | Coste mensual |\n| --- | --- | --- |\n| 1 | red_base | 35 € [estimar_coste detalle.red_base] |\n| 2 | cluster_k8s (m6i.large, 3 nodos) | 330 € [estimar_coste detalle.cluster_k8s] |\n| 3 | postgres_gestionado (db.m6i.large, Multi-AZ, 30 días de copia) | 390 € [estimar_coste detalle.postgres_gestionado] |\n\n**Base de datos según la política:** Multi-AZ [06_politica_infraestructura_cloud.md §6] · copias 30 días [06_politica_infraestructura_cloud.md §6]\n\n**Coste mensual estimado:** 755 € [estimar_coste total]",
+    "Cumplimiento": "**Conforme con ATL-INF-006:** Sí [validar_peticion conforme]\n\n**Requiere CAB:** Sí [validar_peticion requiere_cab]\n\n**Aprueba:** el CAB, porque es de pro. Regla: Siempre pasa por el Comité de Cambios (CAB) [06_politica_infraestructura_cloud.md §8].",
+    "Plan de despliegue": "1. El CAB revisa la solicitud. Se reúne los jueves a las 10:00 [08_procedimiento_gestion_cambios.md §2].\n2. Tras la aprobación registrada en la solicitud, el pipeline aplica el Terraform de la sección «Terraform» en la ventana propuesta. InfraPilot prepara la solicitud, pero no puede aplicarlo [08_procedimiento_gestion_cambios.md §5].\n3. Al terminar, inaki@atlantica.example comprueba que cada recurso existe con las cuatro etiquetas obligatorias (proyecto, entorno, centro_coste y responsable, ATL-INF-006 §4).",
+    "Plan de marcha atrás": "1. Si la solicitud se rechaza o no llega a aplicarse, el plan termina aquí: InfraPilot nunca aplica cambios (ATL-OPS-008 §5), así que la infraestructura sigue como estaba.\n2. Si el despliegue falla o hay que revertirlo, el pipeline destruye (`terraform destroy`) solo los recursos creados por esta solicitud, en orden inverso al de creación: postgres_gestionado (db.m6i.large, Multi-AZ, 30 días de copia), cluster_k8s (m6i.large, 3 nodos).\n3. Antes de destruir la base de datos se hace una copia final, que se conserva 30 días como el resto de copias de su entorno (ATL-INF-006 §6).\n4. La red (red_base) se destruye la última, cuando ya no tiene recursos.\n5. Se comprueba que no queda ningún recurso con las etiquetas proyecto=puerto y entorno=pro creado por esta solicitud.\n\nObligatorio: Una solicitud sin plan de marcha atrás se rechaza sin evaluarla [08_procedimiento_gestion_cambios.md §2].",
+    "Pruebas en preproducción": "**Pendiente.** Esta solicitud crea recursos de producción y no aporta pruebas en preproducción. Hay que adjuntar su resultado antes de la reunión del CAB (pruebas realizadas en preproducción [08_procedimiento_gestion_cambios.md §2]).",
+    "Ventana propuesta": "martes 12/01/2027, de 22:00 a 02:00 [08_procedimiento_gestion_cambios.md §3]",
+    "Responsable": "inaki@atlantica.example [E2-04 responsable]. Lo pone quien registra la solicitud, no el modelo. La solicitud queda pendiente de una decisión humana.",
+    "Terraform": "Generado por `generar_terraform` a partir de la petición validada.\n\n```hcl\nlocals {\n  etiquetas = { proyecto = \"puerto\", entorno = \"pro\", centro_coste = \"4200\", responsable = \"inaki@atlantica.example\" }\n}\n\nmodule \"red_base_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//red_base?ref=v2.3.0\"\n  proyecto  = \"puerto\"\n  entorno   = \"pro\"\n  nombre    = \"atl-puerto-pro-red-base-1\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"cluster_k8s_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//cluster_k8s?ref=v4.0.0\"\n  proyecto  = \"puerto\"\n  entorno   = \"pro\"\n  nombre    = \"atl-puerto-pro-cluster-k8s-1\"\n  tipo_nodo = \"m6i.large\"\n  nodos     = 3\n  etiquetas = local.etiquetas\n}\n\nmodule \"postgres_gestionado_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//postgres_gestionado?ref=v3.1.0\"\n  proyecto  = \"puerto\"\n  entorno   = \"pro\"\n  nombre    = \"atl-puerto-pro-postgres-gestionado-1\"\n  clase     = \"db.m6i.large\"\n  multi_az  = true\n  dias_copia = 30\n  etiquetas = local.etiquetas\n}\n```"
+  },
+  "datos": [
+    {
+      "clave": "descripcion",
+      "valor": "Proyecto de entorno de producción para puerto con clúster de 3 nodos m6i.large y base de datos gestionada en PostgreSQL Multi-AZ con copia de seguridad por 30 días. El centro de coste es 4200 y el coste total mensual es de 755 €. La petición es conforme con la política.",
+      "fuente": {
+        "tipo": "llm",
+        "referencia": "granite4:micro",
+        "seccion": "Descripción"
+      }
+    },
+    {
+      "clave": "proyecto",
+      "valor": "puerto",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-04",
+        "seccion": "proyecto"
+      }
+    },
+    {
+      "clave": "entorno",
+      "valor": "pro",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-04",
+        "seccion": "entorno"
+      }
+    },
+    {
+      "clave": "region",
+      "valor": "eu-south-2",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "06_politica_infraestructura_cloud.md",
+        "seccion": "§2"
+      }
+    },
+    {
+      "clave": "centro_coste",
+      "valor": "4200",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-04",
+        "seccion": "centro_coste"
+      }
+    },
+    {
+      "clave": "coste_recurso_1",
+      "valor": "35 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "detalle.red_base"
+      }
+    },
+    {
+      "clave": "coste_recurso_2",
+      "valor": "330 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "detalle.cluster_k8s"
+      }
+    },
+    {
+      "clave": "coste_recurso_3",
+      "valor": "390 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "detalle.postgres_gestionado"
+      }
+    },
+    {
+      "clave": "base_datos_multi_az",
+      "valor": "Multi-AZ",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "06_politica_infraestructura_cloud.md",
+        "seccion": "§6"
+      }
+    },
+    {
+      "clave": "base_datos_dias_copia",
+      "valor": "30 días",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "06_politica_infraestructura_cloud.md",
+        "seccion": "§6"
+      }
+    },
+    {
+      "clave": "total",
+      "valor": "755 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "total"
+      }
+    },
+    {
+      "clave": "conforme",
+      "valor": "Sí",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "validar_peticion",
+        "seccion": "conforme"
+      }
+    },
+    {
+      "clave": "requiere_cab",
+      "valor": "Sí",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "validar_peticion",
+        "seccion": "requiere_cab"
+      }
+    },
+    {
+      "clave": "regla_aprobacion",
+      "valor": "Siempre pasa por el Comité de Cambios (CAB)",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "06_politica_infraestructura_cloud.md",
+        "seccion": "§8"
+      }
+    },
+    {
+      "clave": "regla_ia",
+      "valor": "no puede aplicarlo",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "08_procedimiento_gestion_cambios.md",
+        "seccion": "§5"
+      }
+    },
+    {
+      "clave": "reunion_cab",
+      "valor": "Se reúne los jueves a las 10:00",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "08_procedimiento_gestion_cambios.md",
+        "seccion": "§2"
+      }
+    },
+    {
+      "clave": "regla_marcha_atras",
+      "valor": "Una solicitud sin plan de marcha atrás se rechaza sin evaluarla",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "08_procedimiento_gestion_cambios.md",
+        "seccion": "§2"
+      }
+    },
+    {
+      "clave": "regla_pruebas",
+      "valor": "pruebas realizadas en preproducción",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "08_procedimiento_gestion_cambios.md",
+        "seccion": "§2"
+      }
+    },
+    {
+      "clave": "ventana",
+      "valor": "martes 12/01/2027, de 22:00 a 02:00",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "08_procedimiento_gestion_cambios.md",
+        "seccion": "§3"
+      }
+    },
+    {
+      "clave": "responsable",
+      "valor": "inaki@atlantica.example",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-04",
+        "seccion": "responsable"
+      }
+    }
+  ],
+  "texto": "# Solicitud de cambio · puerto · pro\n\n| Campo | Valor |\n| --- | --- |\n| Petición | E2-04 |\n| Fecha de registro | 2026-12-17 14:06:25 |\n| Conforme con ATL-INF-006 | Sí |\n| Estado | Borrador pendiente de revisión humana. InfraPilot no aplica cambios (ATL-OPS-008 §5) |\n\n## Descripción\n\nProyecto de entorno de producción para puerto con clúster de 3 nodos m6i.large y base de datos gestionada en PostgreSQL Multi-AZ con copia de seguridad por 30 días. El centro de coste es 4200 y el coste total mensual es de 755 €. La petición es conforme con la política.\n\n_Redactado por granite4:micro a partir de los datos de esta solicitud._\n\n## Motivo\n\nLa petición no indica el motivo.\n\n## Sistemas afectados\n\n- Proyecto: puerto [E2-04 proyecto]\n- Entorno: pro [E2-04 entorno]\n- Región: eu-south-2 [06_politica_infraestructura_cloud.md §2]\n- Centro de coste: 4200 [E2-04 centro_coste]\n- Red: nueva, con el módulo red_base del catálogo\n- Módulos del catálogo: cluster_k8s, postgres_gestionado, red_base\n\n## Recursos y coste\n\n| # | Recurso | Coste mensual |\n| --- | --- | --- |\n| 1 | red_base | 35 € [estimar_coste detalle.red_base] |\n| 2 | cluster_k8s (m6i.large, 3 nodos) | 330 € [estimar_coste detalle.cluster_k8s] |\n| 3 | postgres_gestionado (db.m6i.large, Multi-AZ, 30 días de copia) | 390 € [estimar_coste detalle.postgres_gestionado] |\n\n**Base de datos según la política:** Multi-AZ [06_politica_infraestructura_cloud.md §6] · copias 30 días [06_politica_infraestructura_cloud.md §6]\n\n**Coste mensual estimado:** 755 € [estimar_coste total]\n\n## Cumplimiento\n\n**Conforme con ATL-INF-006:** Sí [validar_peticion conforme]\n\n**Requiere CAB:** Sí [validar_peticion requiere_cab]\n\n**Aprueba:** el CAB, porque es de pro. Regla: Siempre pasa por el Comité de Cambios (CAB) [06_politica_infraestructura_cloud.md §8].\n\n## Plan de despliegue\n\n1. El CAB revisa la solicitud. Se reúne los jueves a las 10:00 [08_procedimiento_gestion_cambios.md §2].\n2. Tras la aprobación registrada en la solicitud, el pipeline aplica el Terraform de la sección «Terraform» en la ventana propuesta. InfraPilot prepara la solicitud, pero no puede aplicarlo [08_procedimiento_gestion_cambios.md §5].\n3. Al terminar, inaki@atlantica.example comprueba que cada recurso existe con las cuatro etiquetas obligatorias (proyecto, entorno, centro_coste y responsable, ATL-INF-006 §4).\n\n## Plan de marcha atrás\n\n1. Si la solicitud se rechaza o no llega a aplicarse, el plan termina aquí: InfraPilot nunca aplica cambios (ATL-OPS-008 §5), así que la infraestructura sigue como estaba.\n2. Si el despliegue falla o hay que revertirlo, el pipeline destruye (`terraform destroy`) solo los recursos creados por esta solicitud, en orden inverso al de creación: postgres_gestionado (db.m6i.large, Multi-AZ, 30 días de copia), cluster_k8s (m6i.large, 3 nodos).\n3. Antes de destruir la base de datos se hace una copia final, que se conserva 30 días como el resto de copias de su entorno (ATL-INF-006 §6).\n4. La red (red_base) se destruye la última, cuando ya no tiene recursos.\n5. Se comprueba que no queda ningún recurso con las etiquetas proyecto=puerto y entorno=pro creado por esta solicitud.\n\nObligatorio: Una solicitud sin plan de marcha atrás se rechaza sin evaluarla [08_procedimiento_gestion_cambios.md §2].\n\n## Pruebas en preproducción\n\n**Pendiente.** Esta solicitud crea recursos de producción y no aporta pruebas en preproducción. Hay que adjuntar su resultado antes de la reunión del CAB (pruebas realizadas en preproducción [08_procedimiento_gestion_cambios.md §2]).\n\n## Ventana propuesta\n\nmartes 12/01/2027, de 22:00 a 02:00 [08_procedimiento_gestion_cambios.md §3]\n\n## Responsable\n\ninaki@atlantica.example [E2-04 responsable]. Lo pone quien registra la solicitud, no el modelo. La solicitud queda pendiente de una decisión humana.\n\n## Terraform\n\nGenerado por `generar_terraform` a partir de la petición validada.\n\n```hcl\nlocals {\n  etiquetas = { proyecto = \"puerto\", entorno = \"pro\", centro_coste = \"4200\", responsable = \"inaki@atlantica.example\" }\n}\n\nmodule \"red_base_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//red_base?ref=v2.3.0\"\n  proyecto  = \"puerto\"\n  entorno   = \"pro\"\n  nombre    = \"atl-puerto-pro-red-base-1\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"cluster_k8s_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//cluster_k8s?ref=v4.0.0\"\n  proyecto  = \"puerto\"\n  entorno   = \"pro\"\n  nombre    = \"atl-puerto-pro-cluster-k8s-1\"\n  tipo_nodo = \"m6i.large\"\n  nodos     = 3\n  etiquetas = local.etiquetas\n}\n\nmodule \"postgres_gestionado_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//postgres_gestionado?ref=v3.1.0\"\n  proyecto  = \"puerto\"\n  entorno   = \"pro\"\n  nombre    = \"atl-puerto-pro-postgres-gestionado-1\"\n  clase     = \"db.m6i.large\"\n  multi_az  = true\n  dias_copia = 30\n  etiquetas = local.etiquetas\n}\n```\n\n## Fuentes de los datos\n\n| Dato | Valor | Fuente |\n| --- | --- | --- |\n| descripcion | Proyecto de entorno de producción para puerto con clúster de 3 nodos m6i.large y base de datos gestionada en PostgreSQL Multi-AZ con copia de seguridad por 30 días. El centro de coste es 4200 y el coste total mensual es de 755 €. La petición es conforme con la política. | llm: granite4:micro Descripción |\n| proyecto | puerto | peticion: E2-04 proyecto |\n| entorno | pro | peticion: E2-04 entorno |\n| region | eu-south-2 | documento: 06_politica_infraestructura_cloud.md §2 |\n| centro_coste | 4200 | peticion: E2-04 centro_coste |\n| coste_recurso_1 | 35 € | herramienta: estimar_coste detalle.red_base |\n| coste_recurso_2 | 330 € | herramienta: estimar_coste detalle.cluster_k8s |\n| coste_recurso_3 | 390 € | herramienta: estimar_coste detalle.postgres_gestionado |\n| base_datos_multi_az | Multi-AZ | documento: 06_politica_infraestructura_cloud.md §6 |\n| base_datos_dias_copia | 30 días | documento: 06_politica_infraestructura_cloud.md §6 |\n| total | 755 € | herramienta: estimar_coste total |\n| conforme | Sí | herramienta: validar_peticion conforme |\n| requiere_cab | Sí | herramienta: validar_peticion requiere_cab |\n| regla_aprobacion | Siempre pasa por el Comité de Cambios (CAB) | documento: 06_politica_infraestructura_cloud.md §8 |\n| regla_ia | no puede aplicarlo | documento: 08_procedimiento_gestion_cambios.md §5 |\n| reunion_cab | Se reúne los jueves a las 10:00 | documento: 08_procedimiento_gestion_cambios.md §2 |\n| regla_marcha_atras | Una solicitud sin plan de marcha atrás se rechaza sin evaluarla | documento: 08_procedimiento_gestion_cambios.md §2 |\n| regla_pruebas | pruebas realizadas en preproducción | documento: 08_procedimiento_gestion_cambios.md §2 |\n| ventana | martes 12/01/2027, de 22:00 a 02:00 | documento: 08_procedimiento_gestion_cambios.md §3 |\n| responsable | inaki@atlantica.example | peticion: E2-04 responsable |\n\n---\nGenerado por `documental/generar_solicitud.py` · modelo granite4:micro · huella del prompt e8b2a79399b9 · redacción: llm\n",
+  "metadatos": {
+    "modelo": "granite4:micro",
+    "huella_prompt": "e8b2a79399b9",
+    "fecha_registro": "2026-12-17T14:06:25",
+    "peticion": "Entorno de producción para puerto con clúster de 3 nodos m6i.large y base de datos. Centro de coste 4200.",
+    "resultados": {
+      "validar_peticion": {
+        "conforme": true,
+        "incumplimientos": [],
+        "avisos": [],
+        "coste": {
+          "total": 755,
+          "detalle": [
+            {
+              "modulo": "red_base",
+              "coste": 35
+            },
+            {
+              "modulo": "cluster_k8s",
+              "coste": 330
+            },
+            {
+              "modulo": "postgres_gestionado",
+              "coste": 390
+            }
+          ],
+          "moneda": "EUR/mes"
+        },
+        "requiere_cab": true,
+        "alternativas": [],
+        "aprobacion": "el CAB, porque es de pro"
+      },
+      "estimar_coste": {
+        "total": 755,
+        "detalle": [
+          {
+            "modulo": "red_base",
+            "coste": 35
+          },
+          {
+            "modulo": "cluster_k8s",
+            "coste": 330
+          },
+          {
+            "modulo": "postgres_gestionado",
+            "coste": 390
+          }
+        ],
+        "moneda": "EUR/mes"
+      },
+      "generar_terraform": "locals {\n  etiquetas = { proyecto = \"puerto\", entorno = \"pro\", centro_coste = \"4200\", responsable = \"inaki@atlantica.example\" }\n}\n\nmodule \"red_base_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//red_base?ref=v2.3.0\"\n  proyecto  = \"puerto\"\n  entorno   = \"pro\"\n  nombre    = \"atl-puerto-pro-red-base-1\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"cluster_k8s_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//cluster_k8s?ref=v4.0.0\"\n  proyecto  = \"puerto\"\n  entorno   = \"pro\"\n  nombre    = \"atl-puerto-pro-cluster-k8s-1\"\n  tipo_nodo = \"m6i.large\"\n  nodos     = 3\n  etiquetas = local.etiquetas\n}\n\nmodule \"postgres_gestionado_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//postgres_gestionado?ref=v3.1.0\"\n  proyecto  = \"puerto\"\n  entorno   = \"pro\"\n  nombre    = \"atl-puerto-pro-postgres-gestionado-1\"\n  clase     = \"db.m6i.large\"\n  multi_az  = true\n  dias_copia = 30\n  etiquetas = local.etiquetas\n}\n"
+    },
+    "entorno": "pro",
+    "conforme": true,
+    "responsable": "inaki@atlantica.example",
+    "redaccion": "llm",
+    "correcciones": [],
+    "peticion_normalizada": {
+      "proyecto": "puerto",
+      "entorno": "pro",
+      "region": "eu-south-2",
+      "etiquetas": {
+        "proyecto": "puerto",
+        "entorno": "pro",
+        "centro_coste": "4200",
+        "responsable": "inaki@atlantica.example"
+      },
+      "recursos": [
+        {
+          "modulo": "red_base"
+        },
+        {
+          "modulo": "cluster_k8s",
+          "tipo_nodo": "m6i.large",
+          "nodos": 3
+        },
+        {
+          "clase": "db.m6i.large",
+          "multi_az": true,
+          "dias_copia": 30,
+          "modulo": "postgres_gestionado"
+        }
+      ],
+      "red_existente": false,
+      "motivo_modelo": "base de datos"
+    },
+    "redaccion_descartada": null,
+    "segundos": 21.0
+  }
+}
