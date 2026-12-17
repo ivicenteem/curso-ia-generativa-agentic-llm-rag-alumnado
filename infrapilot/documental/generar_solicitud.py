@@ -431,7 +431,7 @@ def plan_marcha_atras(peticion: dict[str, Any], datos: list[Dato]) -> str:
     regla = _dato(datos, "regla_marcha_atras", "Una solicitud sin plan de marcha atrás se rechaza sin evaluarla", Fuente("documento", NORMA, "§2"))
     recursos = [r for r in peticion["recursos"] if r["modulo"] != "red_base"]
     orden = ", ".join(describir_recurso(r) for r in reversed(recursos)) or "ninguno"
-    pasos = ["Si no se llega a aprobar o aplicar, no hay nada que deshacer: InfraPilot no aplica ningún cambio.",
+    pasos = ["Si la solicitud se rechaza o no llega a aplicarse, el plan termina aquí: InfraPilot nunca aplica cambios (ATL-OPS-008 §5), así que la infraestructura sigue como estaba.",
              f"Si el despliegue falla o hay que revertirlo, el pipeline destruye (`terraform destroy`) solo los recursos "
              f"creados por esta solicitud, en orden inverso al de creación: {orden}."]
     for recurso in recursos:
