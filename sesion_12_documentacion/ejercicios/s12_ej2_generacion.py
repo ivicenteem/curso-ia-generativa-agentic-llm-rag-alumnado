@@ -15,6 +15,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from comun import llm  # noqa: E402
 
+ORDEN_COLORES = ["Verde", "Ámbar", "Rojo"]  # de mejor a peor
+UMBRAL_ESCALADO = 15  # ATL-PMO-009: los riesgos con exposición ≥ 15 se escalan al comité de dirección
 SECCIONES = ["1. Resumen", "2. Semáforo", "3. Avance del sprint", "4. Hitos próximos",
              "5. Riesgos y problemas abiertos", "6. Decisiones que se necesitan de dirección"]
 
@@ -36,12 +38,16 @@ class DatosInforme:
 
 def semaforo(desviacion: float, hito_en_peligro: bool = False) -> str:
     """Verde (≤ 5 %), Ámbar (≤ 15 %) o Rojo (> 15 % o hito crítico en peligro), según ATL-PMO-009."""
-    raise NotImplementedError("Completa este bloque")
+    if hito_en_peligro or desviacion > 15:
+        return "Rojo"
+    return "Ámbar" if desviacion > 5 else "Verde"
 
 
 def semaforo_general(datos: DatosInforme) -> str:
     """El peor color entre plazo (con hito en peligro si algún hito está «En riesgo») y coste."""
-    raise NotImplementedError("Completa este bloque")
+    en_peligro = any(estado == "En riesgo" for _, _, estado in datos.hitos)
+    colores = [semaforo(datos.desviacion_plazo, en_peligro), semaforo(datos.desviacion_coste)]
+    return max(colores, key=ORDEN_COLORES.index)
 
 
 def resumen_con_llm(datos: DatosInforme) -> str:
@@ -65,7 +71,24 @@ def generar_informe(datos: DatosInforme, resumen: str) -> str:
     6. Viñetas con las decisiones, o «Ninguna.».
     Termina con «Fuentes: a, b.» si hay fuentes. Empieza con «# Informe de estado · <proyecto> · <semana>».
     """
-    raise NotImplementedError("Completa este bloque")
+    en_peligro = any(estado == "En riesgo" for _, _, estado in datos.hitos)
+    porcentaje = round(100 * datos.completados / datos.comprometidos) if datos.comprometidos else 0
+    riesgos = sorted(datos.riesgos, key=lambda r: r[1] * r[2], reverse=True)
+    partes = [
+        f"# Informe de estado · {datos.proyecto} · {datos.semana}",
+        f"## {SECCIONES[0]}\n\n{resumen.strip()}",
+        f"## {SECCIONES[1]}\n\n| General | Plazo | Coste |\n| --- | --- | --- |\n"
+        f"| {semaforo_general(datos)} | {semaforo(datos.desviacion_plazo, en_peligro)} | {semaforo(datos.desviacion_coste)} |",
+        f"## {SECCIONES[2]}\n\n{datos.completados} de {datos.comprometidos} puntos completados ({porcentaje} %).",
+        f"## {SECCIONES[3]}\n\n| Hito | Fecha | Estado |\n| --- | --- | --- |"
+        + "".join(f"\n| {h} | {f} | {e} |" for h, f, e in datos.hitos),
+        f"## {SECCIONES[4]}\n\n| Riesgo | P | I | Exposición | ¿Escalar? |\n| --- | --- | --- | --- | --- |"
+        + "".join(f"\n| {d} | {p} | {i} | {p * i} | {'Sí' if p * i >= UMBRAL_ESCALADO else 'No'} |" for d, p, i in riesgos),
+        f"## {SECCIONES[5]}\n\n" + ("\n".join(f"- {d}" for d in datos.decisiones) or "Ninguna."),
+    ]
+    if datos.fuentes:
+        partes.append(f"Fuentes: {', '.join(datos.fuentes)}.")
+    return "\n\n".join(partes) + "\n"
 
 
 DATOS_EJEMPLO = DatosInforme(
