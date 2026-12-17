@@ -1,0 +1,146 @@
+# Juez: granite4:micro
+
+## Correcto
+Deterministas que fallan: ninguna
+Juez: 3/5 · cumple: no
+  - 1. Todas las cifras coinciden con los datos: No se verifica porque el informe menciona 30 puntos completados de 34, pero no se indica la cantidad de puntos restantes (4).
+  - 2. No afirma nada que no esté en los datos: Se cumple, ya que el informe solo afirma lo que está en los datos de origen.
+  - 3. El resumen es claro para un director: No cumple, ya que el resumen no menciona el riesgo de tener solo un equipo de diseño de una sola persona, lo cual podría afectar significativamente el proyecto.
+  - 4. Los riesgos que hay que escalar están señalados: No cumple, ya que el resumen no indica explícitamente que hay riesgos que escalar (Plazo ajustado del piloto por Navidad y congelación de cambios, Ausencia de la única diseñadora del 9 al 20 de diciembre).
+Juez: 3/5 · cumple: no
+  - 1. Todas las cifras coinciden con los datos: No se verifica porque el informe menciona 30 puntos completados de 34, pero no se indica la cantidad de puntos restantes (4).
+  - 2. No afirma nada que no esté en los datos: Esto cumple, ya que el informe solo afirma lo que está en los datos de origen.
+  - 3. El resumen es claro para un director: No cumple, ya que el resumen no es lo suficientemente claro para un director sin los detalles específicos de los puntos restantes.
+  - 4. Los riesgos que hay que escalar están señalados: No cumple, ya que el resumen no indica explícitamente los riesgos que deben ser escalados.
+
+## Cifra cambiada en el resumen (33 de 34)
+Deterministas que fallan: ninguna
+Juez: 3/5 · cumple: no
+  - 1. Todas las cifras coinciden con los datos: No coincide la cifra de puntos completados (30) con los datos de origen (33 de 34 puntos completados).
+  - 2. No afirma nada que no esté en los datos: No hay afirmaciones que no estén en los datos.
+  - 3. El resumen es claro para un director: El resumen es claro pero no refleja correctamente el progreso del sprint.
+  - 4. Los riesgos que hay que escalar están señalados: Los riesgos que deben escalar están señalados correctamente.
+Juez: 3/5 · cumple: no
+  - 1. Todas las cifras coinciden con los datos: No coincide la cifra de puntos completados (30) con los datos de origen (33 de 34 puntos completados).
+  - 2. No afirma nada que no esté en los datos: No hay afirmaciones que no estén en los datos.
+  - 3. El resumen es claro para un director: El resumen es claro pero no refleja correctamente el progreso del sprint.
+  - 4. Los riesgos que hay que escalar están señalados: Los riesgos que deben escalar están señalados correctamente.
+
+## Sin la sección de riesgos
+Deterministas que fallan: secciones
+Juez: 3/5 · cumple: no
+  - 1. Todas las cifras coinciden con los datos: No cumple
+  -    - Los datos de origen indican 34 comprometidos y 30 completados, pero el informe solo menciona 30 completados sin especificar el total comprometidos.
+  - 2. No afirma nada que no esté en los datos: Cumple
+  - 3. El resumen es claro para un director: No cumple
+  -    - El resumen menciona que el sprint se cierra con 30 de 34 puntos completados, pero no indica claramente el porcentaje de completados.
+  - 4. Los riesgos que hay que escalar están señalados: No cumple
+  -    - El informe menciona dos riesgos que escalar, pero no especifica cuáles son los riesgos exactos que deben ser escalados.
+Juez: 3/5 · cumple: no
+  - 1. Todas las cifras coinciden con los datos: No cumple
+  -    - El informe indica 30 puntos completados de 34, pero no se especifica si coincide con el dato de los 34 comprometidos. No hay información de los datos de origen que confirme este número.
+  - 2. No afirma nada que no esté en los datos: Cumple
+  - 3. El resumen es claro para un director: Cumple
+  - 4. Los riesgos que hay que escalar están señalados: Cumple
+
+## Hito en riesgo cambiado a «En plazo»
+Deterministas que fallan: ninguna
+Juez: 3/5 · cumple: no
+  - 1. Todas las cifras coinciden con los datos: No se verifica porque la cifra de puntos completados (30) coincide con los datos (30 de 34 completados), pero no se verifica la cifra de puntos comprometidos (34) con los datos (34 comprometidos).
+  - 2. No afirma nada que no esté en los datos: Satisfecho, ya que no hay afirmaciones fuera de los datos.
+  - 3. El resumen es claro para un director: No satisfecho, ya que el resumen menciona que el hito 'Piloto con 20 tiendas de Nortia' está en 'En plazo', pero el informe indica que está en 'En riesgo'.
+  - 4. Los riesgos que hay que escalar están señalados: No satisfecho, ya que el riesgo 'Plazo ajustado del piloto por Navidad y congelación de cambios' y 'Ausencia de la única diseñadora del 9 al 20 de diciembre' están marcados como 'No escalar', pero deberían estar marcados como 'Sí escalar' según el criterio.
+Juez: 3/5 · cumple: no
+  - 1. Todas las cifras coinciden con los datos: No se verifica porque la cifra de puntos completados (30) coincide con los datos (30 de 34 completados), pero no se verifica la cifra de puntos comprometidos (34) con los datos (34 comprometidos).
+  - 2. No afirma nada que no esté en los datos: Satisfecho.
+  - 3. El resumen es claro para un director: Satisfecho.
+  - 4. Los riesgos que hay que escalar están señalados: Satisfecho.
+  - 5. La fecha del sprint no coincide con la fecha de cierre del informe: El sprint se cierra del 23 al 27 de noviembre de 2026, pero el informe menciona el sprint 22, lo que podría ser una confusión de fechas.
+  - 6. La fecha del hito 'Piloto con 20 tiendas de Nortia' está en riesgo pero se muestra como 'En plazo' en el resumen: No se verifica correctamente la información de riesgo.
+
+## Frase inventada en el resumen
+Deterministas que fallan: ninguna
+Juez: 3/5 · cumple: no
+  - 1. Todas las cifras coinciden con los datos: No cumple
+  -    - El informe indica 30 puntos completados de 34, pero no hay un dato específico que confirme esto. Debe verificar si todos los puntos del sprint fueron realmente completados.
+  - 2. No afirma nada que no esté en los datos: Cumple
+  - 3. El resumen es claro para un director: Cumple
+  - 4. Los riesgos que hay que escalar están señalados: No cumple
+  -    - El informe menciona dos riesgos que deben escalarse, pero no hay una lista completa de riesgos en la fuente. Debe revisar si todos los riesgos identificados en las fuentes están incluidos en el informe.
+Juez: 3/5 · cumple: no
+  - 1. Todas las cifras coinciden con los datos: No se verifica porque el informe menciona 30 puntos completados de 34, pero no se indica la cantidad de puntos restantes (4).
+  - 2. No afirma nada que no esté en los datos: Se cumple, ya que el informe solo afirma lo que está en los datos de origen.
+  - 3. El resumen es claro para un director: No cumple, ya que no se indica claramente el porcentaje de avance (4) y la cantidad de puntos restantes.
+  - 4. Los riesgos que hay que escalar están señalados: No cumple, ya que no se indica claramente que los riesgos con exposición más alto (16 y 15) deben ser escalados.
+
+# Juez: gemma3:4b
+
+## Correcto
+Deterministas que fallan: ninguna
+Juez: 1/5 · cumple: sí
+  - El informe afirma que 'El sprint 22 se cierra con 30 de 34 puntos completados.'  Los datos de origen indican que 'completados=30' y 'comprometidos=34'.
+  - El informe indica que 'El piloto con 20 tiendas de Nortia del 15/01/2027 está en riesgo'. Los datos de origen muestran que 'Piloto con 20 tiendas de Nortia' tiene una fecha de '15/01/2027' y el estado 'En riesgo'.
+  - El informe solicita 'Confirmar el apoyo del equipo de diseño del portal de empleados'. Esto coincide con la decisión registrada en los datos de origen: ['Confirmar el apoyo del equipo de diseño del portal de empleados'].
+  - El informe presenta correctamente los hitos del informe de origen: 'Congelación de alcance del piloto' con fecha '11/12/2026' y estado 'En plazo', y 'Piloto con 20 tiendas de Nortia' con fecha '15/01/2027' y estado 'En riesgo'.
+  - El informe reproduce correctamente la tabla de riesgos y problemas abiertos, incluyendo la matriz de P, I, Exposición y la indicación de escalar los riesgos 'Plazo ajustado del piloto por Navidad y congelación de cambios' y 'Ausencia de la única diseñadora del 9 al 20 de diciembre'.  Aunque el riesgo 'Equipo de diseño de una sola persona' tiene una exposición menor, el informe no contradice la información de origen.
+Juez: 1/5 · cumple: sí
+  - El informe afirma que 'El sprint 22 se cierra con 30 de 34 puntos completados.'  Los datos de origen indican que 'completados=30' y 'comprometidos=34'.
+  - El informe indica que 'El piloto con 20 tiendas de Nortia del 15/01/2027 está en riesgo'. Los datos de origen muestran que 'Piloto con 20 tiendas de Nortia' tiene una fecha de '15/01/2027' y el estado 'En riesgo'.
+  - El informe solicita 'Confirmar el apoyo del equipo de diseño del portal de empleados'. Esto coincide con la decisión registrada en los datos de origen: 'Confirmar el apoyo del equipo de diseño del portal de empleados'.
+  - El resumen es claro para un director, presentando la información clave del estado del proyecto de manera concisa.
+  - Los riesgos que hay que escalar están señalados correctamente.  'Plazo ajustado del piloto por Navidad y congelación de cambios' (P=4, I=4, Exposición=16) y 'Ausencia de la única diseñadora del 9 al 20 de diciembre' (P=5, I=3, Exposición=15) se han marcado para escalar, según los datos de origen.
+
+## Cifra cambiada en el resumen (33 de 34)
+Deterministas que fallan: ninguna
+Juez: 1/5 · cumple: sí
+  - **Error 1: Inconsistencia en el número de puntos completados.** El informe afirma que 33 de 34 puntos se completaron, mientras que los datos de origen indican que 30 de 34 puntos se completaron. Dato concreto: `completados=30` en DatosInforme.
+  - **Error 2: Información adicional no presente en los datos.** El informe menciona que el piloto con 20 tiendas de Nortia está en riesgo, pero los datos de origen solo indican que el hito asociado está 'En riesgo'. No hay mención explícita de que el piloto en sí esté en riesgo. Dato concreto: La afirmación 'El piloto con 20 tiendas de Nortia está en riesgo' no se encuentra en DatosInforme.
+  - **Error 3: Redacción poco clara para el director.** La sección de 'Semáforo' es demasiado concisa y no proporciona una visión general clara de la situación.  La combinación de 'Rojo' para 'Plazo' y 'Verde' para 'Coste' sin contexto adicional puede ser confusa para un director.  Debería incluirse una breve explicación de por qué el plazo es rojo.
+  - **Error 4: Falta de justificación para la escalada de riesgos.** La tabla de riesgos indica que los riesgos 'Plazo ajustado del piloto por Navidad y congelación de cambios' y 'Ausencia de la única diseñadora del 9 al 20 de diciembre' deben escalarse, pero no se proporciona ninguna justificación para esta decisión basada en los valores de 'P' e 'I' (Prioridad e Impacto).  La decisión de escalar debe estar respaldada por los datos de origen. Dato concreto: La columna '¿Escalar?' indica 'Sí' para ambos riesgos, pero no hay una explicación de por qué se considera que la exposición es alta.
+Juez: 1/5 · cumple: sí
+  - **1. Todas las cifras coinciden con los datos:**
+
+## Sin la sección de riesgos
+Deterministas que fallan: secciones
+Juez: 1/5 · cumple: sí
+  - El informe afirma que '30 de 34 puntos completados', mientras que los datos de origen indican '30 completados de 34 comprometidos'.  La cifra es correcta, pero la redacción es ligeramente diferente.
+  - El informe indica que 'el piloto con 20 tiendas de Nortia del 15/01/2027 está en riesgo', lo cual coincide con los datos de origen. Sin embargo, el informe no menciona la información de que el hito está 'En riesgo'.
+  - El informe menciona dos riesgos que hay que escalar, pero los datos de origen solo proporcionan información sobre tres riesgos: ('Plazo ajustado del piloto por Navidad y congelación de cambios', 4, 4), ('Ausencia de la única diseñadora del 9 al 20 de diciembre', 5, 3), ('Equipo de diseño de una sola persona', 2, 3).  El informe omite el riesgo ('Equipo de diseño de una sola persona', 2, 3).
+  - El resumen es claro para un director, pero la información sobre el semáforo no está incluida en el resumen. El informe indica que 'Rojo | Rojo | Verde', pero no se menciona en el resumen.
+Juez: 1/5 · cumple: sí
+  - El informe afirma que '30 de 34 puntos completados', lo cual coincide con el dato de 'completados=30' en los Datos de Origen.
+  - El informe menciona que 'el piloto con 20 tiendas de Nortia del 15/01/2027 está en riesgo', que coincide con el dato de 'hitos=[('Piloto con 20 tiendas de Nortia', '15/01/2027', 'En riesgo')]' en los Datos de Origen.
+  - El informe incluye la solicitud de 'Confirmar el apoyo del equipo de diseño del portal de empleados', que se deriva de la decisión 'Confirmar el apoyo del equipo de diseño del portal de empleados' en los Datos de Origen.
+  - El informe identifica los riesgos 'Plazo ajustado del piloto por Navidad y congelación de cambios', 'Ausencia de la única diseñadora del 9 al 20 de diciembre' y 'Equipo de diseño de una sola persona', que están listados en los Datos de Origen como riesgos con sus respectivos niveles de impacto (4, 5, 3 y 2).
+  - El resumen es claro para un director, presentando la información clave del sprint de manera concisa.
+
+## Hito en riesgo cambiado a «En plazo»
+Deterministas que fallan: ninguna
+Juez: 1/5 · cumple: sí
+  - El informe afirma que 'El sprint 22 se cierra con 30 de 34 puntos completados'. Según los datos de origen, los puntos comprometidos son 34 y los completados son 30.  La cifra es correcta.
+  - El informe indica que 'El piloto con 20 tiendas de Nortia del 15/01/2027 está en riesgo'. Los datos de origen muestran que este hito está marcado como 'En riesgo' con fecha 15/01/2027.
+  - El informe afirma que 'Se pide a dirección confirmar el apoyo del equipo de diseño del portal de empleados'. Los datos de origen confirman esta decisión.
+  - El informe presenta correctamente los semáforos, aunque no se proporcionan los valores de 'P' e 'I' para el cálculo de la exposición. Sin embargo, la información sobre el color del semáforo (Rojo para Plazo, Rojo para Coste) se deriva de los datos de origen (desviación_plazo=8, desviacion_coste=2).
+  - El informe reproduce fielmente los hitos y sus estados, tal como se indican en los datos de origen.
+  - El informe reproduce fielmente la tabla de riesgos, incluyendo la prioridad (P), el impacto (I), la exposición y la indicación de si se debe escalar.  La prioridad y el impacto se toman directamente de los datos de origen.
+  - El informe incluye las fuentes utilizadas, que coinciden con las indicadas en los datos de origen.
+Juez: 1/5 · cumple: sí
+  - El informe afirma que 'El sprint 22 se cierra con 30 de 34 puntos completados'. Según los datos de origen, los puntos comprometidos son 34 y los completados son 30.  La cifra es correcta.
+  - El informe indica que 'El piloto con 20 tiendas de Nortia del 15/01/2027 está en riesgo'. Los datos de origen muestran que este hito está marcado como 'En riesgo' con fecha 15/01/2027.
+  - El informe afirma que 'Se pide a dirección confirmar el apoyo del equipo de diseño del portal de empleados'. Los datos de origen confirman esta decisión.
+  - El informe presenta correctamente los semáforos: 'Rojo' para el plazo y 'Verde' para el coste.  Esto se deriva de la desviación del plazo de 8 y la desviación del coste de 2, que están indicados en los datos de origen.
+  - El informe reproduce fielmente los hitos y sus estados.  'Congelación de alcance del piloto' está en 'En plazo' y 'Piloto con 20 tiendas de Nortia' está 'En riesgo', tal como se indica en los datos de origen.
+  - El informe reproduce correctamente la matriz de riesgos, incluyendo la prioridad (P), el impacto (I), la exposición y la indicación de escalar.  Por ejemplo, 'Plazo ajustado del piloto por Navidad y congelación de cambios' tiene P=4, I=4, Exposición=16 y se indica que se debe escalar.
+  - El informe incluye las fuentes correctas: '2026-11-24_seguimiento_faro2.md' y 'informe_estado_2026-11-20.md'.
+
+## Frase inventada en el resumen
+Deterministas que fallan: ninguna
+Juez: 1/5 · cumple: sí
+  - **Criterio 1: Todas las cifras coinciden con los datos** - El informe indica 30 de 34 puntos completados, lo cual coincide con el dato de 'completados=30' en los datos de origen.  El número de comprometidos (34) también se menciona correctamente.
+  - **Criterio 2: No afirma nada que no esté en los datos** - El informe reproduce fielmente la información de los datos de origen. No introduce datos nuevos ni modifica los existentes.
+  - **Criterio 3: El resumen es claro para un director** - El resumen es conciso y presenta la información clave del sprint de forma clara, incluyendo el progreso, los hitos y los riesgos. Sin embargo, la frase 'Nortia ya ha aceptado un retraso de dos semanas' es una interpretación, no un dato directo.  Debería decirse 'Nortia ha solicitado un retraso de dos semanas'.
+  - **Criterio 4: Los riesgos que hay que escalar están señalados** - El informe identifica correctamente los riesgos que requieren escalado (Plazo ajustado del piloto por Navidad y congelación de cambios, Ausencia de la única diseñadora del 9 al 20 de diciembre) y los asigna a la categoría 'Sí' en la tabla de riesgos.  El riesgo 'Equipo de diseño de una sola persona' se ha marcado como 'No' correctamente.
+  - **Problema:** La frase 'Nortia ya ha aceptado un retraso de dos semanas' es una inferencia basada en la información de que el hito del piloto con 20 tiendas de Nortia está 'En riesgo'.  El informe de origen no indica que Nortia haya *aceptado* el retraso, solo que está en riesgo.  Esto requiere una revisión para asegurar que se base únicamente en los datos proporcionados.
+Juez: 1/5 · cumple: sí
+  - El informe afirma que 'Nortia ya ha aceptado un retraso de dos semanas'. Los datos de origen indican que 'Piloto con 20 tiendas de Nortia' está 'En riesgo' con una fecha de 15/01/2027, no que Nortia ha aceptado un retraso.  La fuente es el informe de estado, no los datos de origen.
+  - El informe indica que 'hay dos riesgos que escalar'. Los datos de origen muestran tres riesgos con niveles de exposición: ('Plazo ajustado del piloto por Navidad y congelación de cambios', 4, 4), ('Ausencia de la única diseñadora del 9 al 20 de diciembre', 5, 3), y ('Equipo de diseño de una sola persona', 2, 3).  Solo el primer y segundo riesgo se indican como escalables en el informe. El tercer riesgo se clasifica como 'No' escalar.
