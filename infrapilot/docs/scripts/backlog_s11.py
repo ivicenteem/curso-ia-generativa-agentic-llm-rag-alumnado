@@ -47,7 +47,7 @@ PRIMER_INCREMENTO = {"H01", "H02"}
 MINUTOS_EQUIPO = {
     12: 70 + 56,   # PRACTICA_12: reto 1 (70 min) y reto 2 (56 min)
     13: 45 + 66,   # PRACTICA_13: parte 1 (45 min) y parte 2 (66 min)
-    14: 90,        # PRACTICA_14: finalización de 09:15 a 10:45 (checklist del MVP antes de las 10:45)
+    14: 90,        # PRACTICA_14: finalización de 08:15 a 09:45 (checklist del MVP antes de las 09:45)
 }
 PERSONAS = 4
 
