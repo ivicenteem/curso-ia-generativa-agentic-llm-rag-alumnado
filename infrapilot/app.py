@@ -178,10 +178,21 @@ def nueva_conversacion() -> None:
     st.session_state.historial, st.session_state.pendiente, st.session_state.ultimo_turno = [], None, []
 
 
+def a_markdown(texto: str) -> str:
+    """En Markdown, una línea normal justo después de una lista se pega al último punto. En las respuestas
+    deterministas (``mensaje_seguro``), el total y quién aprueba salían dentro del último recurso."""
+    lineas: list[str] = []
+    for linea in texto.split("\n"):
+        if lineas and lineas[-1].startswith("- ") and linea.strip() and not linea.startswith(("- ", "  ")):
+            lineas.append("")
+        lineas.append(linea)
+    return "\n".join(lineas)
+
+
 # ------------------------------------------------------------------ interfaz
 def pintar_mensaje(mensaje: dict[str, Any]) -> None:
     with st.chat_message(mensaje["rol"]):
-        st.markdown(mensaje["texto"])
+        st.markdown(a_markdown(mensaje["texto"]))
         if mensaje.get("fuentes"):
             st.caption("Fuentes: " + " · ".join(mensaje["fuentes"]))
         if mensaje.get("pasos"):

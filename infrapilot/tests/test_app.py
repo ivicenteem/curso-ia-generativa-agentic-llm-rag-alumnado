@@ -150,3 +150,13 @@ def test_panel_lateral_al_dia_y_nueva_conversacion(registro_cambios):
     assert any("validar_peticion" in m.value for m in app.sidebar.markdown)
     app.button(key="nueva").click().run()
     assert app.sidebar.metric[0].value == "0"
+
+
+
+def test_el_total_no_se_pega_a_la_lista_de_recursos(registro_cambios):  # visto en la prueba real de E2-01 (17/12)
+    llm.usar_llm_falso([{"herramienta": "validar_peticion", "argumentos": VALIDAR_E2_01},
+                        {"herramienta": "registrar_solicitud_cambio", "argumentos": SOLICITUD_E2_04}, "Listo."])
+    app = abrir("inaki").chat_input[0].set_value(E2_01 + " Registra la solicitud de cambio.").run()
+    # Con una acción propuesta, la respuesta es la determinista (mensaje_seguro), con la lista de recursos.
+    respuesta = next(m.value for m in app.markdown if m.value.startswith("Petición validada"))
+    assert "\n\nCoste mensual estimado" in respuesta  # una línea en blanco separa el total de la lista
