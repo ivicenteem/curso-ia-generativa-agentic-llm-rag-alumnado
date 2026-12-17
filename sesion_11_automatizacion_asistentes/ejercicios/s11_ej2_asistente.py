@@ -30,7 +30,8 @@ def _normal(texto: str) -> str:
 
 def necesita_humano(mensaje: str) -> bool:
     """True si el mensaje contiene alguna de ``FRASES_ESCALADO`` (sin distinguir mayúsculas ni tildes)."""
-    raise NotImplementedError("Completa este bloque")
+    texto = _normal(mensaje)
+    return any(frase in texto for frase in FRASES_ESCALADO)
 
 
 @dataclass
@@ -49,12 +50,19 @@ class Asistente:
     def bienvenida(self) -> str:
         """Mensaje de bienvenida que deja claro que es un asistente de IA (obligación de transparencia):
         «Hola, soy <nombre>, un asistente de inteligencia artificial de Atlántica Logística. …»."""
-        raise NotImplementedError("Completa este bloque")
+        return (f"Hola, soy {self.nombre}, un asistente de inteligencia artificial de Atlántica Logística. "
+                "Respondo preguntas sobre la documentación interna y te digo de dónde sale cada dato. "
+                "Puedo equivocarme, así que comprueba las fuentes antes de tomar una decisión. "
+                "Si prefieres que te atienda alguien, escribe «hablar con una persona».")
 
     def _contexto(self, pregunta: str) -> tuple[str, list[str]]:
         """Fragmentos numerados y sus referencias. ``buscar`` devuelve ``[(trozo, puntuación)]`` y cada trozo
         tiene ``referencia`` y ``texto``. Sin buscador, ``("", [])``."""
-        raise NotImplementedError("Completa este bloque")
+        if self.buscar is None:
+            return "", []
+        trozos = [trozo for trozo, _ in self.buscar(pregunta, self.k)]
+        fragmentos = "\n\n".join(f"[{i}] {trozo.referencia}\n{trozo.texto}" for i, trozo in enumerate(trozos, 1))
+        return fragmentos, [trozo.referencia for trozo in trozos]
 
     def responder(self, mensaje: str) -> Respuesta:
         """Un turno de conversación.
@@ -66,7 +74,20 @@ class Asistente:
            guarda en el historial el mensaje ORIGINAL del usuario y la respuesta, y devuelve la respuesta con las
            referencias de los fragmentos citados con [n].
         """
-        raise NotImplementedError("Completa este bloque")
+        if necesita_humano(mensaje):
+            self._recordar(mensaje, MENSAJE_ESCALADO)
+            return Respuesta(MENSAJE_ESCALADO, escalado=True)
+        contexto, referencias = self._contexto(mensaje)
+        ventana = self.historial[-self.max_mensajes:] if self.max_mensajes > 0 else []  # [-0:] sería todo el historial
+        contenido = f"{contexto}\n\nPregunta: {mensaje}" if contexto else mensaje
+        texto = llm.chat([{"role": "system", "content": self.sistema}, *ventana, {"role": "user", "content": contenido}])
+        self._recordar(mensaje, texto)
+        citados = {int(n) for grupo in re.findall(r"\[(\d+(?:\s*,\s*\d+)*)\]", texto) for n in grupo.split(",")}  # [1] y [1, 2]
+        return Respuesta(texto, [referencia for i, referencia in enumerate(referencias, 1) if i in citados])
+
+    def _recordar(self, mensaje: str, respuesta: str) -> None:
+        """Guarda el turno con el mensaje original: los fragmentos ocuparían la memoria sin aportar a la conversación."""
+        self.historial += [{"role": "user", "content": mensaje}, {"role": "assistant", "content": respuesta}]
 
     def reiniciar(self) -> None:
         self.historial.clear()
@@ -78,5 +99,7 @@ def asistente_atlantica() -> Asistente:
 
     buscador = BuscadorSemantico.de_documentos()
     return Asistente("Faro-IA", "Eres el asistente interno de Atlántica Logística. Responde en español, en pocas frases, "
-                     "solo con la información de los fragmentos y citando [n]. Si no está, di «No consta en la documentación».",
+                     # Con «citando [n]», granite4:micro copiaba «[n]» tal cual y la respuesta se quedaba sin fuentes.
+                     "solo con la información de los fragmentos. Termina cada frase con el número del fragmento del que sale, "
+                     "entre corchetes: [1], [2] o [3]. Si no está, di «No consta en la documentación».",
                      buscar=buscador.buscar)
