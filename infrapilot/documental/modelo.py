@@ -56,6 +56,10 @@ SECCIONES: tuple[str, ...] = (
     "Terraform",
 )
 
+METADATOS: tuple[str, ...] = (
+    "modelo", "huella_prompt", "fecha_registro", "peticion", "resultados", "entorno", "conforme", "responsable",
+)
+
 TipoFuente = Literal["documento", "herramienta", "peticion", "llm"]
 TIPOS_FUENTE: tuple[str, ...] = ("documento", "herramienta", "peticion", "llm")
 
@@ -65,7 +69,7 @@ class Fuente:
     """De dónde sale un dato.
 
     - documento: referencia = fichero de datos/atlantica/documentos, seccion = «§3».
-    - herramienta: referencia = nombre de la herramienta («estimar_coste»), seccion = campo del resultado («total_mensual»).
+    - herramienta: referencia = nombre de la herramienta («estimar_coste»), seccion = campo del resultado («total»).
     - peticion: referencia = id de la entrada («E2-04»), seccion = campo extraído («proyecto»).
     - llm: referencia = modelo que redactó el texto. No es una fuente que se pueda comprobar.
     """
@@ -103,7 +107,13 @@ class SolicitudCAB:
 
     secciones: nombre de cada sección de SECCIONES → su texto en Markdown, en ese orden.
     texto: el documento completo en Markdown, tal como se guarda.
-    metadatos: modelo, huella_prompt, fecha, conforme, responsable…
+    metadatos: lo necesario para reproducir y comprobar el documento. generar_solicitud.py rellena
+    siempre las claves de METADATOS:
+      - modelo, huella_prompt: qué modelo redactó y con qué prompt (huella()).
+      - fecha_registro: fecha y hora ISO («2026-12-17T12:40:00»), de la que sale la ventana.
+      - peticion: el texto original de la petición, para comprobar los datos con fuente «peticion».
+      - resultados: {herramienta: lo que devolvió}, para comprobar los datos con fuente «herramienta».
+      - entorno, conforme, responsable.
     """
 
     id_entrada: str
