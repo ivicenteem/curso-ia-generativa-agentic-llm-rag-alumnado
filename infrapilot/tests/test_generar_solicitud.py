@@ -175,3 +175,25 @@ def test_un_modulo_que_la_peticion_no_nombra_se_descarta():
     assert solicitud.dato("total").valor == "755 €"
     assert "vm_linux" not in [r["modulo"] for r in solicitud.metadatos["peticion_normalizada"]["recursos"]]
     assert "que la petición no pide" in " ".join(solicitud.metadatos["correcciones"])
+
+
+def test_la_base_de_datos_que_no_detalla_la_peticion_la_fija_la_politica():
+    # Ejecución real del 17/12: en E2-01 granite inventó la clase db.postgres.small y salió no conforme.
+    inventada = {**EXTRACCION_E2_01, "recursos": [EXTRACCION_E2_01["recursos"][0],
+                                                  {"modulo": "postgres_gestionado", "clase": "db.postgres.small", "dias_copia": 3}]}
+    solicitud = generar(E2_01, inventada)
+    assert solicitud.dato("conforme").valor == "Sí"
+    assert solicitud.dato("total").valor == "177 €"
+    base = [r for r in solicitud.metadatos["peticion_normalizada"]["recursos"] if r["modulo"] == "postgres_gestionado"][0]
+    assert base["clase"] == "db.t3.medium" and base["dias_copia"] == 7
+    assert "db.postgres.small" in " ".join(solicitud.metadatos["correcciones"])
+    # Si el modelo puso lo mismo que la política (E2-04: db.m6i.large en pro), no se anota ninguna corrección.
+    assert not any("base de datos" in c for c in generar(E2_04, EXTRACCION_E2_04).metadatos["correcciones"])
+
+
+def test_los_costes_citan_el_modulo_y_la_descripcion_queda_registrada():
+    solicitud = generar(E2_04, EXTRACCION_E2_04)
+    costes = [d for d in solicitud.datos if d.clave.startswith("coste_recurso_")]
+    assert [d.fuente.seccion for d in costes] == ["detalle.red_base", "detalle.cluster_k8s", "detalle.postgres_gestionado"]
+    descripcion = solicitud.dato("descripcion")
+    assert descripcion.fuente.tipo == "llm" and descripcion.valor in solicitud.texto

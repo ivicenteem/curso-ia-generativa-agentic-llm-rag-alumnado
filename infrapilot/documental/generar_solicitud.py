@@ -36,6 +36,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 import entorno  # noqa: F401  (configura sys.path)
 from agente.asistente import (
+    BASE_DE_DATOS_POR_ENTORNO,
     Recurso,
     alternativas,
     completar_base_de_datos,
@@ -125,6 +126,31 @@ MODULO_TEXTO = {
     "balanceador": re.compile(r"\bbalanceador(es)?\b"),
     "cluster_k8s": re.compile(r"\b(cluster|kubernetes|k8s)\b"),
 }
+# Lo que la persona tiene que decir para que cuente un dato de la base de datos. Si no lo dice, manda la política
+# (ATL-INF-006 §6). Ejecución real del 17/12: en E2-01 («una base de datos PostgreSQL») granite inventó la clase
+# db.postgres.small y la petición salió no conforme.
+DATO_BASE_DE_DATOS = {"clase": re.compile(r"\bdb\.[a-z0-9]+\.[a-z0-9]+\b"), "dias_copia": re.compile(r"\bdias?\b"),
+                      "multi_az": re.compile(r"\bmulti[- ]?az\b")}
+
+
+def politica_de_base_de_datos(recursos: list[dict[str, Any]], plano: str, entorno_p: str,
+                              correcciones: list[str]) -> list[dict[str, Any]]:
+    """Quita de postgres_gestionado lo que la petición no dice, para que lo rellene la política. Solo se anota la
+    corrección si lo que puso el modelo era distinto de lo que fija la política."""
+    politica = BASE_DE_DATOS_POR_ENTORNO.get(entorno_p, {})
+    salida = []
+    for recurso in recursos:
+        if recurso.get("modulo") == "postgres_gestionado":
+            for campo, patron in DATO_BASE_DE_DATOS.items():
+                if recurso.get(campo) is not None and not patron.search(plano):
+                    if recurso[campo] != politica.get(campo):
+                            correcciones.append(f"La petición no dice {campo} de la base de datos (el modelo puso "
+                                            f"{recurso[campo]}): se usa el de la política")
+                    recurso = {k: v for k, v in recurso.items() if k != campo}
+        salida.append(recurso)
+    return salida
+
+
 FIN_DEL_MOTIVO = re.compile(r"\s+y\s+(?:una?|dos|tres|cuatro|cinco)\b.*$", re.I)
 
 
@@ -192,6 +218,7 @@ def normalizar_peticion(extraida: PeticionExtraida, texto: str, responsable: str
     recursos, sustituido = tipo_pedido(texto, recursos)
     recursos, cantidad = maquinas_pedidas(texto, recursos)
     correcciones += [c for c in (sustituido, cantidad) if c]
+    recursos = politica_de_base_de_datos(recursos, plano, entorno_peticion, correcciones)
     recursos = completar_base_de_datos(recursos, entorno_peticion)
     if recursos and not extraida.red_existente:
         recursos = [{"modulo": "red_base", "cantidad": 1}, *recursos]
@@ -288,7 +315,10 @@ def construir(id_entrada: str, texto: str, peticion: dict[str, Any], resultados:
                  else f"\n\n_Texto de plantilla, sin LLM: {modo_redaccion.split(': ', 1)[1].split(' (')[0]}._")
     s: dict[str, str] = {}
 
-    s["Descripción"] = redaccion.descripcion.strip() + firma_llm
+    descripcion = redaccion.descripcion.strip()
+    # El texto redactado también es un Dato: trazabilidad.py comprueba que no trae cifras sin respaldo.
+    datos.append(Dato("descripcion", descripcion, Fuente("llm", modelo if modo_redaccion == "llm" else "plantilla", "Descripción")))
+    s["Descripción"] = descripcion + firma_llm
     motivo = peticion.get("motivo")
     if motivo and normalizar(motivo) in normalizar(texto):
         s["Motivo"] = f"Según la petición, lo necesita para {_dato(datos, 'motivo', motivo, pet('motivo'))}."
@@ -312,7 +342,7 @@ def construir(id_entrada: str, texto: str, peticion: dict[str, Any], resultados:
     detalle = coste.get("detalle", [])
     for i, recurso in enumerate(peticion["recursos"]):
         if i < len(detalle) and detalle[i]["modulo"] == recurso["modulo"]:
-            valor = _dato(datos, f"coste_recurso_{i + 1}", euros(detalle[i]["coste"]), herr("estimar_coste", f"detalle[{i}].coste"))
+            valor = _dato(datos, f"coste_recurso_{i + 1}", euros(detalle[i]["coste"]), herr("estimar_coste", f"detalle.{recurso['modulo']}"))
         else:
             valor = "sin precio en el catálogo"
         filas.append(f"| {i + 1} | {describir_recurso(recurso)} | {valor} |")
