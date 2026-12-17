@@ -160,3 +160,11 @@ def test_el_total_no_se_pega_a_la_lista_de_recursos(registro_cambios):  # visto 
     # Con una acción propuesta, la respuesta es la determinista (mensaje_seguro), con la lista de recursos.
     respuesta = next(m.value for m in app.markdown if m.value.startswith("Petición validada"))
     assert "\n\nCoste mensual estimado" in respuesta  # una línea en blanco separa el total de la lista
+
+
+# ------------------------------------------------------------------ H07 (sesión 12)
+def test_calentamiento_al_arrancar_sin_aviso_y_con_boton_para_repetirlo():
+    app = abrir()
+    assert app.session_state.calentamiento["ok"] is True
+    assert not app.warning
+    assert "calentar" in [boton.key for boton in app.sidebar.button]
