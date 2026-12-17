@@ -18,7 +18,7 @@ from documental.modelo import (
 def solicitud_de_prueba(**cambios) -> SolicitudCAB:
     secciones = {s: f"Texto de {s.lower()}." for s in SECCIONES}
     datos = [
-        Dato("total_mensual", "755 €", Fuente("herramienta", "estimar_coste", "total_mensual")),
+        Dato("total", "755 €", Fuente("herramienta", "estimar_coste", "total")),
         Dato("ventana", "martes 22:00-02:00", Fuente("documento", NORMA, "§3")),
         Dato("proyecto", "faro", Fuente("peticion", "E2-04", "proyecto")),
     ]
@@ -59,7 +59,7 @@ def test_guardar_y_cargar_conservan_todo(tmp_path):
     assert ruta_json.name == "E2-04.json"
     leida = cargar("E2-04", tmp_path)
     assert leida == solicitud
-    assert leida.dato("total_mensual").fuente == Fuente("herramienta", "estimar_coste", "total_mensual")
+    assert leida.dato("total").fuente == Fuente("herramienta", "estimar_coste", "total")
     assert leida.dato("no_existe") is None
 
 
