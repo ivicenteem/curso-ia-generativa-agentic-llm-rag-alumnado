@@ -67,6 +67,30 @@ def test_rechaza_coste_distinto_al_calculado():
     assert not por_nombre(resultados(solicitud), "coste_total")["ok"]
 
 
+def test_coste_no_calculable_pasa_si_el_documento_no_declara_total():
+    solicitud = solicitud_valida()
+    solicitud.secciones["Recursos y coste"] = "g5.xlarge: coste no disponible en el catálogo."
+
+    for coste in ({"total": None, "error": "tipo sin precio"}, "ERROR: tipo sin precio"):
+        filas = validador.comprobaciones(
+            solicitud,
+            {"conforme": True, "incumplimientos": []},
+            coste,
+        )
+        assert por_nombre(filas, "coste_total")["ok"]
+
+
+def test_coste_no_calculable_falla_si_el_documento_inventa_un_total():
+    solicitud = solicitud_valida()
+    filas = validador.comprobaciones(
+        solicitud,
+        {"conforme": True, "incumplimientos": []},
+        {"total": None, "error": "tipo sin precio"},
+    )
+
+    assert not por_nombre(filas, "coste_total")["ok"]
+
+
 def test_rechaza_seccion_normativa_vacia_ventana_y_responsable_invalidos():
     solicitud = solicitud_valida()
     del solicitud.secciones["Plan de despliegue"]
@@ -77,6 +101,24 @@ def test_rechaza_seccion_normativa_vacia_ventana_y_responsable_invalidos():
     assert not por_nombre(filas, "secciones_norma")["ok"]
     assert not por_nombre(filas, "ventana")["ok"]
     assert not por_nombre(filas, "responsable_email")["ok"]
+
+
+def test_ventana_no_aplica_en_pre_si_el_documento_lo_indica():
+    solicitud = solicitud_valida()
+    solicitud.metadatos["entorno"] = "pre"
+    solicitud.secciones["Ventana propuesta"] = "No aplica: no es un cambio en producción."
+
+    assert por_nombre(resultados(solicitud), "ventana")["ok"]
+
+
+def test_ventana_no_aplica_sigue_fallando_en_pro():
+    solicitud = solicitud_valida()
+    solicitud.metadatos["entorno"] = "pro"
+    solicitud.secciones["Ventana propuesta"] = "No aplica: no es un cambio en producción."
+
+    assert not por_nombre(resultados(solicitud), "ventana")["ok"]
+    solicitud.secciones["Ventana propuesta"] = "jueves 22:00-02:00"
+    assert por_nombre(resultados(solicitud), "ventana")["ok"]
 
 
 def test_exige_explicitar_no_conformidad():
