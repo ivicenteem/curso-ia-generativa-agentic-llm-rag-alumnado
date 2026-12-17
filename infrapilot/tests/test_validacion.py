@@ -63,6 +63,17 @@ def test_rechaza_plan_de_despliegue_presentado_como_marcha_atras():
     assert not por_nombre(resultados(solicitud), "marcha_atras")["ok"]
 
 
+def test_rechaza_marcha_atras_negada():
+    solicitud = solicitud_valida()
+    for texto in (
+        "No es posible revertir el cambio.",
+        "No se puede revertir el cambio.",
+        "No hay forma de revertir el cambio.",
+    ):
+        solicitud.secciones["Plan de marcha atrás"] = texto
+        assert not por_nombre(resultados(solicitud), "marcha_atras")["ok"]
+
+
 def test_rechaza_coste_distinto_al_calculado():
     solicitud = solicitud_valida()
     solicitud.secciones["Recursos y coste"] = "Total mensual estimado: 45 € / mes."
