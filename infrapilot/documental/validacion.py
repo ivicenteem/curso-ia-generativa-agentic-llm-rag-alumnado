@@ -121,6 +121,14 @@ def _importe_documentado(solicitud: SolicitudCAB) -> Decimal | None:
     return None
 
 
+def _hay_total_documentado(solicitud: SolicitudCAB) -> bool:
+    seccion = solicitud.secciones.get("Recursos y coste", "")
+    return any(
+        _ETIQUETA_TOTAL.search(linea) and _IMPORTE.search(linea)
+        for linea in seccion.splitlines()
+    )
+
+
 def _check(nombre: str, ok: bool, detalle: str) -> dict[str, Any]:
     return {"comprobacion": nombre, "ok": ok, "detalle": detalle}
 
@@ -128,20 +136,34 @@ def _check(nombre: str, ok: bool, detalle: str) -> dict[str, Any]:
 def comprobaciones(
     solicitud: SolicitudCAB,
     validacion: dict[str, Any],
-    coste: dict[str, Any],
+    coste: dict[str, Any] | str,
 ) -> list[dict[str, Any]]:
     """Evalúa estructura, coste, reversibilidad, ventana, responsable y conformidad."""
     faltan = solicitud.secciones_que_faltan()
 
     total_documento = _importe_documentado(solicitud)
-    total_estimado = _decimal(coste.get("total"))
-    coste_ok = total_documento is not None and total_estimado is not None and total_documento == total_estimado
+    total_estimado = _decimal(coste.get("total")) if isinstance(coste, dict) else None
+    if total_estimado is None:
+        coste_ok = not _hay_total_documentado(solicitud)
+        detalle_coste = (
+            "estimar_coste no devolvió total y el documento no declara un importe total."
+            if coste_ok
+            else "estimar_coste no devolvió total, pero el documento declara un importe total."
+        )
+    else:
+        coste_ok = total_documento is not None and total_documento == total_estimado
+        detalle_coste = (
+            f"Documento: {total_documento if total_documento is not None else 'no identificado'}; "
+            f"estimar_coste: {total_estimado}."
+        )
 
     marcha_atras = solicitud.secciones.get("Plan de marcha atrás", "")
     reversa_ok = bool(_ACCION_REVERSA.search(marcha_atras))
 
     ventana = solicitud.secciones.get("Ventana propuesta", "")
-    ventana_ok = (
+    entorno = str(solicitud.metadatos.get("entorno", "")).strip().casefold()
+    ventana_no_aplica = entorno != "pro" and bool(re.search(r"\bno\s+aplica\b", ventana, re.IGNORECASE))
+    ventana_ok = ventana_no_aplica or (
         bool(re.search(r"\b(?:martes|jueves)\b", ventana, re.IGNORECASE))
         and bool(_VENTANA.search(ventana))
     )
@@ -167,8 +189,7 @@ def comprobaciones(
         _check(
             "coste_total",
             coste_ok,
-            f"Documento: {total_documento if total_documento is not None else 'no identificado'}; "
-            f"estimar_coste: {total_estimado if total_estimado is not None else 'no disponible'}.",
+            detalle_coste,
         ),
         _check(
             "marcha_atras",
@@ -180,7 +201,9 @@ def comprobaciones(
         _check(
             "ventana",
             ventana_ok,
-            "La ventana indica martes o jueves, de 22:00 a 02:00."
+            "No aplica fuera de producción."
+            if ventana_no_aplica
+            else "La ventana indica martes o jueves, de 22:00 a 02:00."
             if ventana_ok
             else "Debe indicar martes o jueves y el intervalo 22:00–02:00.",
         ),
