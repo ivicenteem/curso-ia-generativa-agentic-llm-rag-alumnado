@@ -32,7 +32,6 @@ Ejecución del 17/12/2026 con `granite4:micro` y `embeddinggemma` locales, desde
 - **E2-04 (reintento con el mismo texto):** se repitió literalmente la petición anterior, incluida «Registra la solicitud de cambio». En **53,1 s**, la app volvió a responder «No he podido validar la petición con la herramienta de la política, así que no te doy coste ni conformidad» y pidió confirmar proyecto, entorno, centro de coste y recursos. Las herramientas mostradas fueron `validar_peticion` (dos veces), `consultar_catalogo` y `estimar_coste`; no apareció una tarjeta de decisión ni un coste.
 - **Decisiones de mi ensayo fallido:** no se pulsó **Rechazar** ni **Aprobar** en ninguno de los intentos: no había una solicitud pendiente ni una tarjeta válida que revisar. El rechazo y la aprobación no se ejecutaron en mi sesión; no presentar ese reintento como una aprobación.
 - **Corrección posterior:** se actualizó el worktree `inaki-s11` a `9d4f410`. El modelo `Recurso` normaliza `db.*` de `tipo_instancia` a `clase` para `postgres_gestionado`; la prueba enfocada `test_clase_de_la_base_de_datos_en_tipo_instancia_se_corrige` pasó. Mi repetición con el modelo real sigue **pendiente**; las capturas que siguen son evidencia de la ejecución de Iñaki, no de la mía.
-- **Caso E2-06:** pendiente de ejecutar.
 - **Capturas:** las cinco evidencias de Iñaki están en `infrapilot/docs/capturas_demo_s11/`; ver atribución y pies de imagen abajo.
 
 ## Evidencias de la prueba de Iñaki (17/12/2026)
