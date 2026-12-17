@@ -19,3 +19,12 @@ Los documentos generados se guardan en `salidas/` con la huella del prompt y el 
 | `trazabilidad.py` | Cris | Cada dato con su fuente y comprobación de que aparece en ella |
 | `validacion.py` y `rubrica_juez.md` | Fiorella | Comprobaciones deterministas y juez con rúbrica |
 | `entradas.json` | Alex | Las 5 peticiones del conjunto dorado que se generan y validan |
+
+`validacion.comprobaciones(solicitud, validacion, coste)` comprueba las ocho secciones normativas, el total mensual,
+que la marcha atrás revierta el despliegue, la ventana permitida, el correo responsable y la declaración de no
+conformidad. `validacion.juzgar(solicitud, datos_origen)` devuelve notas estructuradas de 0 a 2 para los cuatro
+criterios de `rubrica_juez.md`, a temperatura 0. Si `JUDGE_MODEL` está configurado, se usa ese modelo; en otro caso,
+se intenta elegir uno distinto al redactor cuando el servidor local anuncia alternativas.
+
+La muestra humana reproducible está disponible en `validacion.muestra_revision`. La nota del juez no sustituye la
+aprobación del CAB ni la revisión humana de solicitudes no aptas.
