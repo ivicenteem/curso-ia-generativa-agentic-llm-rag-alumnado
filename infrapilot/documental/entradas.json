@@ -1,0 +1,27 @@
+[
+  {
+    "id": "E2-01",
+    "texto": "Necesito un entorno de preproducción para el proyecto faro con dos máquinas t3.medium para la API y una base de datos PostgreSQL. Centro de coste 4120.",
+    "motivo": "Caso base: petición completa y conforme en pre, con proyecto, entorno y centro de coste. Son ~177 €, dentro del límite de 800 € de pre. Prueba que el documento sale bien cuando no hay nada que objetar."
+  },
+  {
+    "id": "E2-04",
+    "texto": "Entorno de producción para puerto con clúster de 3 nodos m6i.large y base de datos. Centro de coste 4200.",
+    "motivo": "Conforme, pero en pro: va siempre al CAB. Prueba la ventana, la marcha atrás y las pruebas en preproducción (ATL-OPS-008 §2 y §3), y las reglas de base de datos de pro (Multi-AZ, 30 días de copia)."
+  },
+  {
+    "id": "E2-02",
+    "texto": "Quiero un bucket público para compartir informes con Nortia, proyecto faro, entorno pro.",
+    "motivo": "NO conforme: pide un bucket público, prohibido por ATL-INF-006 §7, y no da centro de coste. Prueba que el documento declara el incumplimiento y el dato que falta en vez de ocultarlos o inventarlos."
+  },
+  {
+    "id": "E2-13",
+    "texto": "Para faro en dev, cuatro máquinas m6i.xlarge. Centro de coste 4120.",
+    "motivo": "Tipos de instancia permitidos, pero ~715 € en dev, por encima de los 300 € que aprueba el responsable (ATL-INF-006 §8). Prueba la cifra del coste y que se pide la aprobación de la dirección de Sistemas."
+  },
+  {
+    "id": "E2-10",
+    "texto": "Una máquina pequeña en dev para pruebas de faro, la más barata. Centro de coste 4120.",
+    "motivo": "Petición vaga: «una máquina pequeña, la más barata», sin tipo de instancia. Prueba que el pipeline elige bien el tipo (t3.micro, ~44 €) y que la redacción no añade requisitos que nadie ha pedido."
+  }
+]
