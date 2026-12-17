@@ -36,6 +36,8 @@ python -m evals.evaluar                                         # evaluación de
 python -m evals.evaluar --linea-base                            # guarda la línea base (sesión 13)
 ```
 
+Al arrancar, la app carga los modelos antes de la primera petición (historia H07, `agente/calentamiento.py`). En CPU, tras arrancar Ollama, puede tardar un par de minutos. Con Ollama los deja cargados 30 minutos; si la app ha estado parada más tiempo, pulsa «Volver a cargar el modelo» en el panel lateral antes de seguir.
+
 ## Índice
 
 `rag/ingesta.py` mantiene el índice que consulta `rag/busqueda.py`: una colección Chroma con las 5 fuentes del [ADR-002](docs/adr/ADR-002.md), troceadas por secciones de hasta 1500 caracteres y con vectores de `embeddinggemma` ([comparativa de la sesión 6](docs/comparativa_busqueda.md)). Se guarda en `indices/`, que no se sube a Git: cada persona lo genera en su equipo.
