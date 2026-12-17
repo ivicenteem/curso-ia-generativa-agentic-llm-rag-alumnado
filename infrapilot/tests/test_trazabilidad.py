@@ -47,7 +47,7 @@ DATOS = [
     Dato("coste_red", "35 €", herramienta("estimar_coste", "detalle.red_base")),
     Dato("requiere_cab", "Sí", herramienta("validar_peticion", "requiere_cab")),
     Dato("incumplimientos", "Ninguno", herramienta("validar_peticion", "incumplimientos")),
-    Dato("responsable", "Persona de prueba", herramienta("generar_terraform")),
+    Dato("responsable", "Persona de prueba", peticion("responsable")),
     Dato("dias_copia", "30 días", documento(POLITICA, "§6")),
     ventana_propuesta(REGISTRO, "pro"),
 ]
@@ -57,7 +57,7 @@ def solicitud(datos=None, texto=None, **metadatos) -> SolicitudCAB:
     datos = list(DATOS if datos is None else datos)
     if texto is None:
         texto = "# Solicitud\n\n" + "\n".join(f"- **{d.clave}:** {d.valor}" for d in datos)
-    base = {"fecha_registro": REGISTRO, "entorno": "pro", "peticion": E2_04,
+    base = {"fecha_registro": REGISTRO, "entorno": "pro", "peticion": E2_04, "responsable": "Persona de prueba",
             "resultados": {"validar_peticion": herramientas.validar_peticion(PETICION),
                            "estimar_coste": herramientas.estimar_coste(RECURSOS),
                            "generar_terraform": herramientas.generar_terraform(PETICION)}}
@@ -190,6 +190,18 @@ def test_aparece_en_fuente(valor, fuente, esperado):
     assert aparece_en_fuente(Dato("x", valor, fuente), solicitud()) is esperado
 
 
+def test_el_responsable_es_quien_registra_aunque_no_haya_terraform():
+    dato = Dato("responsable", "persona@atlantica.example", peticion("responsable"))
+    no_conforme = {"resultados": {}}  # en una petición no conforme no se genera Terraform (E2-02)
+    assert aparece_en_fuente(dato, solicitud(responsable="Persona@atlantica.example", **no_conforme))
+    assert not aparece_en_fuente(dato, solicitud(responsable="otra-persona@atlantica.example", **no_conforme))
+    assert not aparece_en_fuente(dato, solicitud(responsable="otra.persona@atlantica.example", **no_conforme))
+    # Aunque el texto nombre a alguien, quien registra es quien dice la sesión
+    assert not aparece_en_fuente(dato, solicitud(responsable=None, peticion=f"Lo pide {dato.valor}", **no_conforme))
+    assert problemas_trazabilidad(solicitud([dato], responsable=None)) == [
+        "Fuente inexistente: responsable = «persona@atlantica.example»: no consta quién registra la solicitud"]
+
+
 def test_aparece_en_fuente_entiende_numeros_en_letra():
     caso = solicitud(peticion="Para faro en dev, cuatro máquinas m6i.xlarge.")
     assert aparece_en_fuente(Dato("cantidad", "4", peticion("cantidad")), caso)
@@ -238,6 +250,11 @@ def test_el_texto_del_llm_no_puede_traer_cifras_nuevas():
     assert con("Un clúster de 3 nodos m6i.large para puerto, con un coste de 755 €.") == []
     assert con("Un clúster para puerto que ahorra 1.200 € en 5 meses.") == [
         "Cifra del LLM sin respaldo: 1200 € en descripcion", "Cifra del LLM sin respaldo: 5 en descripcion"]
+    # Un número dentro de un nombre no es una cifra…
+    assert con("Entorno de producción en eu-south-2 para la solicitud E2-04, con db.m6i.large.") == []
+    # …pero un guion no sirve para esconderla
+    assert con("Reduce un -5 % la latencia y admite 10-20 nodos.") == [
+        "Cifra del LLM sin respaldo: 5 en descripcion", "Cifra del LLM sin respaldo: 10-20 en descripcion"]
 
 
 def test_una_solicitud_sin_datos_no_pasa():

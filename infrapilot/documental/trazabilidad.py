@@ -10,7 +10,12 @@ Qué sección lleva cada fuente:
 - documento: «§3», o el nombre del apartado si no va numerado («vm_linux» en 07_catalogo_modulos_terraform.md).
 - herramienta: el campo del resultado, con puntos para bajar de nivel: «total», «coste.total». En una lista de
   recursos se elige por módulo: «detalle.red_base». Si devuelve texto (generar_terraform), no hace falta.
-- peticion: el campo extraído. «entorno» se compara por significado: «producción» es pro.
+- peticion: el campo extraído. «entorno» se compara por significado: «producción» es pro. «responsable» es la
+  identidad de quien registra: no está en el texto y se compara con ``metadatos["responsable"]``.
+
+Supuestos (la norma no lo aclara):
+- La semana del Black Friday va de lunes a domingo, con el viernes que sigue al cuarto jueves de noviembre.
+- El CAB se reúne todos los jueves, también durante los cierres del §3.
 
 Límite: comprueba que el valor ESTÁ en su fuente, no que signifique lo que dice la clave.
 """
@@ -45,8 +50,8 @@ REGLAS_VENTANA = {FUENTE_VENTANA: "martes y jueves de 22:00 a 02:00", FUENTE_NO_
 def _en_cierre(dia: date) -> bool:
     """§3: del 15 de diciembre al 7 de enero y la semana del Black Friday solo se admiten emergencias.
 
-    La norma no define «la semana del Black Friday»: se toma de lunes a domingo, con el viernes que sigue al
-    cuarto jueves de noviembre."""
+    Supuesto: la semana del Black Friday va de lunes a domingo, con el viernes que sigue al cuarto jueves de
+    noviembre."""
     if (dia.month, dia.day) >= (12, 15) or (dia.month, dia.day) <= (1, 7):
         return True
     primero = date(dia.year, 11, 1)
@@ -65,7 +70,7 @@ def ventana_propuesta(fecha_registro: str | datetime, entorno: str) -> Dato:
        mismo jueves: el martes todavía no hay aprobación.
     4. Se saltan los cierres del §3, también si la ventana empieza antes y termina dentro (de 22:00 a 02:00).
 
-    Supone que el CAB se reúne todos los jueves: la norma no dice que deje de hacerlo en los cierres."""
+    Supuesto: el CAB se reúne todos los jueves, también durante los cierres."""
     if entorno not in ENTORNOS:
         raise ValueError(f"Entorno desconocido: {entorno!r}. Válidos: {ENTORNOS}")
     if entorno != "pro":
@@ -192,6 +197,11 @@ def _en_peticion(dato: Dato, solicitud: SolicitudCAB) -> bool:
     peticion = solicitud.metadatos.get("peticion")
     if dato.fuente.referencia != solicitud.id_entrada or not peticion:
         raise FuenteInexistente(f"no hay texto de la petición {dato.fuente.referencia}")
+    if dato.fuente.seccion == "responsable":  # quien registra: lo pone la sesión, no el texto
+        responsable = normalizar(solicitud.metadatos.get("responsable") or "")
+        if not responsable:
+            raise FuenteInexistente("no consta quién registra la solicitud")
+        return normalizar(dato.valor) == responsable
     if dato.fuente.seccion == "entorno":
         return detectar_entorno(peticion) == (detectar_entorno(dato.valor) or "")
     if _contiene(dato.valor, peticion):
@@ -226,7 +236,7 @@ def _comprobar(dato: Dato, solicitud: SolicitudCAB, documentos: Path) -> bool:
 
 def aparece_en_fuente(dato: Dato, solicitud: SolicitudCAB, documentos: Path = DOCUMENTOS) -> bool:
     """True si el valor del dato está en su fuente. Los originales salen de ``solicitud.metadatos``: ``peticion``,
-    ``resultados`` y, para la ventana, ``fecha_registro`` y ``entorno``. Con fuente «llm» siempre es False."""
+    ``resultados``, ``responsable`` y, para la ventana, ``fecha_registro`` y ``entorno``. Con fuente «llm» siempre es False."""
     try:
         return dato.fuente is not None and _comprobar(dato, solicitud, documentos)
     except FuenteInexistente:
@@ -237,7 +247,8 @@ def _cifras_sin_respaldo(dato: Dato, solicitud: SolicitudCAB) -> list[str]:
     """Cifras de un texto del LLM que no están ni en la petición ni en los datos con fuente comprobable."""
     respaldo = [str(solicitud.metadatos.get("peticion") or "")]
     respaldo += [d.valor for d in solicitud.datos if d.fuente is not None and d.fuente.tipo != "llm"]
-    cifras = re.findall(r"(?<![\w.])\d+(?:[.,:/]\d+)*(?: €)?(?!\w)", normalizar(dato.valor))
+    # (?<!\w-): el 2 de «eu-south-2» es parte de un nombre. «-5 %» y «10-20» sí son cifras.
+    cifras = re.findall(r"(?<![\w.])(?<!\w-)\d+(?:[.,:/-]\d+)*(?: €)?(?!\w)", normalizar(dato.valor))
     return [c for c in dict.fromkeys(cifras) if not any(_contiene(c, r) for r in respaldo)]
 
 
