@@ -8,6 +8,9 @@ Ejecutar desde ``infrapilot/``:  streamlit run app.py
   La persona pulsa «Aprobar» o «Rechazar», y cada aprobación vale para una sola acción.
 - H10: panel lateral con los mensajes en memoria y las herramientas del último turno. Se dibuja al final del
   script, así no va un turno por detrás (lo vimos en el ejercicio 3 de la sesión 11).
+- H07 (sesión 12): al arrancar, la app carga los modelos antes de la primera petición (``agente/calentamiento.py``).
+  Se hace una vez por proceso (``st.cache_resource``), no cuenta en el tiempo de las respuestas y queda en la traza.
+  Si la demo se para unos minutos, «Volver a cargar el modelo» lo carga otra vez.
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ from agente.asistente import (
     quien_aprueba,
     responder,
 )
+from agente.calentamiento import calentar
 from agente.estado import EstadoPeticion
 from comun import llm
 from comun.trazas import Traza
@@ -178,6 +182,17 @@ def nueva_conversacion() -> None:
     st.session_state.historial, st.session_state.pendiente, st.session_state.ultimo_turno = [], None, []
 
 
+def volver_a_calentar() -> None:
+    st.session_state.calentamiento = calentar(NOMBRE_TRAZA, CARPETA_TRAZAS)
+
+
+@st.cache_resource(show_spinner="Cargando el modelo antes de la primera petición. Tras arrancar Ollama, en CPU puede "
+                                "tardar un par de minutos…")
+def calentamiento_al_arrancar() -> dict[str, Any]:
+    """H07: una vez por proceso de Streamlit, no una vez por visita."""
+    return calentar(NOMBRE_TRAZA, CARPETA_TRAZAS)
+
+
 def a_markdown(texto: str) -> str:
     """En Markdown, una línea normal justo después de una lista se pega al último punto. En las respuestas
     deterministas (``mensaje_seguro``), el total y quién aprueba salían dentro del último recurso."""
@@ -234,6 +249,11 @@ st.caption("Atlántica Logística · respuestas generadas por IA con modelos loc
 for clave, inicial in (("historial", []), ("pendiente", None), ("ultimo_turno", []), ("decisiones", [])):
     if clave not in st.session_state:
         st.session_state[clave] = inicial
+if "calentamiento" not in st.session_state:
+    st.session_state.calentamiento = calentamiento_al_arrancar()
+if not st.session_state.calentamiento["ok"]:
+    st.warning("No he podido cargar el modelo al arrancar, así que la primera respuesta puede tardar más o cortarse. "
+               "Comprueba que el servidor del modelo está en marcha y pulsa «Volver a cargar el modelo».")
 
 with st.sidebar:
     responsable = st.text_input("Tu usuario (va en la etiqueta «responsable»)", key="responsable").strip()
@@ -271,3 +291,9 @@ with st.sidebar:
     st.button("Nueva conversación", key="nueva", on_click=nueva_conversacion)
     st.subheader("Configuración")
     st.write(llm.describir_configuracion())
+    calentamiento = st.session_state.calentamiento
+    if calentamiento["via"] != "llm_falso":
+        st.caption(f"Modelo cargado en {calentamiento['segundos']:g} s antes de la primera petición" if calentamiento["ok"]
+                   else f"El modelo no se pudo cargar ({calentamiento.get('error', 'sin detalle')})")
+    st.button("Volver a cargar el modelo", key="calentar", on_click=volver_a_calentar,
+              help="Ollama descarga el modelo tras unos minutos sin uso. Púlsalo si la demo ha estado parada.")

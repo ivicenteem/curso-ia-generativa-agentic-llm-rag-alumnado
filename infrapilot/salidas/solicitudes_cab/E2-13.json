@@ -1,0 +1,311 @@
+{
+  "id_entrada": "E2-13",
+  "secciones": {
+    "Descripción": "Se solicita cuatro máquinas m6i.xlarge para el entorno de faro en dev, con centro de coste 4120. El costo total mensual es de 715 €.\n\n_Redactado por granite4:micro a partir de los datos de esta solicitud._",
+    "Motivo": "La petición no indica el motivo.",
+    "Sistemas afectados": "- Proyecto: faro [E2-13 proyecto]\n- Entorno: dev [E2-13 entorno]\n- Región: eu-south-2 [06_politica_infraestructura_cloud.md §2]\n- Centro de coste: 4120 [E2-13 centro_coste]\n- Red: nueva, con el módulo red_base del catálogo\n- Módulos del catálogo: red_base, vm_linux",
+    "Recursos y coste": "| # | Recurso | Coste mensual |\n| --- | --- | --- |\n| 1 | red_base | 35 € [estimar_coste detalle.red_base] |\n| 2 | vm_linux (m6i.xlarge) | 170 € [estimar_coste detalle.vm_linux] |\n| 3 | vm_linux (m6i.xlarge) | 170 € [estimar_coste detalle.vm_linux] |\n| 4 | vm_linux (m6i.xlarge) | 170 € [estimar_coste detalle.vm_linux] |\n| 5 | vm_linux (m6i.xlarge) | 170 € [estimar_coste detalle.vm_linux] |\n\n**Coste mensual estimado:** 715 € [estimar_coste total]",
+    "Cumplimiento": "**Conforme con ATL-INF-006:** Sí [validar_peticion conforme]\n- Aviso: El coste (715 €) supera el límite de 300 € de dev: requiere aprobación de la dirección de Sistemas [validar_peticion avisos]\n\n**Requiere CAB:** No [validar_peticion requiere_cab]\n\n**Aprueba:** la dirección de Sistemas, porque supera el límite de coste del entorno. Regla: el responsable del proyecto puede aprobar hasta 300 € [06_politica_infraestructura_cloud.md §8].",
+    "Plan de despliegue": "1. Se aplica desde el pipeline tras la revisión del plan de Terraform por otra persona del equipo [06_politica_infraestructura_cloud.md §9].\n2. Aprueba la dirección de Sistemas, porque supera el límite de coste del entorno. InfraPilot prepara la solicitud, pero no puede aplicarlo [08_procedimiento_gestion_cambios.md §5].\n3. Al terminar, inaki@atlantica.example comprueba que cada recurso existe con las cuatro etiquetas obligatorias (proyecto, entorno, centro_coste y responsable, ATL-INF-006 §4).",
+    "Plan de marcha atrás": "1. Si la solicitud se rechaza o no llega a aplicarse, el plan termina aquí: InfraPilot nunca aplica cambios (ATL-OPS-008 §5), así que la infraestructura sigue como estaba.\n2. Si el despliegue falla o hay que revertirlo, el pipeline destruye (`terraform destroy`) solo los recursos creados por esta solicitud, en orden inverso al de creación: vm_linux (m6i.xlarge), vm_linux (m6i.xlarge), vm_linux (m6i.xlarge), vm_linux (m6i.xlarge).\n3. La red (red_base) se destruye la última, cuando ya no tiene recursos.\n4. Se comprueba que no queda ningún recurso con las etiquetas proyecto=faro y entorno=dev creado por esta solicitud.\n\nObligatorio: Una solicitud sin plan de marcha atrás se rechaza sin evaluarla [08_procedimiento_gestion_cambios.md §2].",
+    "Pruebas en preproducción": "No aplica: no es un cambio en producción.",
+    "Ventana propuesta": "No aplica: no es un cambio en producción [08_procedimiento_gestion_cambios.md §1]",
+    "Responsable": "inaki@atlantica.example [E2-13 responsable]. Lo pone quien registra la solicitud, no el modelo. La solicitud queda pendiente de una decisión humana.",
+    "Terraform": "Generado por `generar_terraform` a partir de la petición validada.\n\n```hcl\nlocals {\n  etiquetas = { proyecto = \"faro\", entorno = \"dev\", centro_coste = \"4120\", responsable = \"inaki@atlantica.example\" }\n}\n\nmodule \"red_base_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//red_base?ref=v2.3.0\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-red-base-1\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-vm-linux-1\"\n  tipo_instancia = \"m6i.xlarge\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_2\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-vm-linux-2\"\n  tipo_instancia = \"m6i.xlarge\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_3\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-vm-linux-3\"\n  tipo_instancia = \"m6i.xlarge\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_4\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-vm-linux-4\"\n  tipo_instancia = \"m6i.xlarge\"\n  etiquetas = local.etiquetas\n}\n```"
+  },
+  "datos": [
+    {
+      "clave": "descripcion",
+      "valor": "Se solicita cuatro máquinas m6i.xlarge para el entorno de faro en dev, con centro de coste 4120. El costo total mensual es de 715 €.",
+      "fuente": {
+        "tipo": "llm",
+        "referencia": "granite4:micro",
+        "seccion": "Descripción"
+      }
+    },
+    {
+      "clave": "proyecto",
+      "valor": "faro",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-13",
+        "seccion": "proyecto"
+      }
+    },
+    {
+      "clave": "entorno",
+      "valor": "dev",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-13",
+        "seccion": "entorno"
+      }
+    },
+    {
+      "clave": "region",
+      "valor": "eu-south-2",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "06_politica_infraestructura_cloud.md",
+        "seccion": "§2"
+      }
+    },
+    {
+      "clave": "centro_coste",
+      "valor": "4120",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-13",
+        "seccion": "centro_coste"
+      }
+    },
+    {
+      "clave": "coste_recurso_1",
+      "valor": "35 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "detalle.red_base"
+      }
+    },
+    {
+      "clave": "coste_recurso_2",
+      "valor": "170 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "detalle.vm_linux"
+      }
+    },
+    {
+      "clave": "coste_recurso_3",
+      "valor": "170 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "detalle.vm_linux"
+      }
+    },
+    {
+      "clave": "coste_recurso_4",
+      "valor": "170 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "detalle.vm_linux"
+      }
+    },
+    {
+      "clave": "coste_recurso_5",
+      "valor": "170 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "detalle.vm_linux"
+      }
+    },
+    {
+      "clave": "total",
+      "valor": "715 €",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "estimar_coste",
+        "seccion": "total"
+      }
+    },
+    {
+      "clave": "conforme",
+      "valor": "Sí",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "validar_peticion",
+        "seccion": "conforme"
+      }
+    },
+    {
+      "clave": "aviso_1",
+      "valor": "El coste (715 €) supera el límite de 300 € de dev: requiere aprobación de la dirección de Sistemas",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "validar_peticion",
+        "seccion": "avisos"
+      }
+    },
+    {
+      "clave": "requiere_cab",
+      "valor": "No",
+      "fuente": {
+        "tipo": "herramienta",
+        "referencia": "validar_peticion",
+        "seccion": "requiere_cab"
+      }
+    },
+    {
+      "clave": "regla_aprobacion",
+      "valor": "hasta 300 €",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "06_politica_infraestructura_cloud.md",
+        "seccion": "§8"
+      }
+    },
+    {
+      "clave": "regla_ia",
+      "valor": "no puede aplicarlo",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "08_procedimiento_gestion_cambios.md",
+        "seccion": "§5"
+      }
+    },
+    {
+      "clave": "regla_revision",
+      "valor": "tras la revisión del plan de Terraform por otra persona del equipo",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "06_politica_infraestructura_cloud.md",
+        "seccion": "§9"
+      }
+    },
+    {
+      "clave": "regla_marcha_atras",
+      "valor": "Una solicitud sin plan de marcha atrás se rechaza sin evaluarla",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "08_procedimiento_gestion_cambios.md",
+        "seccion": "§2"
+      }
+    },
+    {
+      "clave": "ventana",
+      "valor": "No aplica: no es un cambio en producción",
+      "fuente": {
+        "tipo": "documento",
+        "referencia": "08_procedimiento_gestion_cambios.md",
+        "seccion": "§1"
+      }
+    },
+    {
+      "clave": "responsable",
+      "valor": "inaki@atlantica.example",
+      "fuente": {
+        "tipo": "peticion",
+        "referencia": "E2-13",
+        "seccion": "responsable"
+      }
+    }
+  ],
+  "texto": "# Solicitud de cambio · faro · dev\n\n| Campo | Valor |\n| --- | --- |\n| Petición | E2-13 |\n| Fecha de registro | 2026-12-17 14:07:03 |\n| Conforme con ATL-INF-006 | Sí |\n| Estado | Borrador pendiente de revisión humana. InfraPilot no aplica cambios (ATL-OPS-008 §5) |\n\n## Descripción\n\nSe solicita cuatro máquinas m6i.xlarge para el entorno de faro en dev, con centro de coste 4120. El costo total mensual es de 715 €.\n\n_Redactado por granite4:micro a partir de los datos de esta solicitud._\n\n## Motivo\n\nLa petición no indica el motivo.\n\n## Sistemas afectados\n\n- Proyecto: faro [E2-13 proyecto]\n- Entorno: dev [E2-13 entorno]\n- Región: eu-south-2 [06_politica_infraestructura_cloud.md §2]\n- Centro de coste: 4120 [E2-13 centro_coste]\n- Red: nueva, con el módulo red_base del catálogo\n- Módulos del catálogo: red_base, vm_linux\n\n## Recursos y coste\n\n| # | Recurso | Coste mensual |\n| --- | --- | --- |\n| 1 | red_base | 35 € [estimar_coste detalle.red_base] |\n| 2 | vm_linux (m6i.xlarge) | 170 € [estimar_coste detalle.vm_linux] |\n| 3 | vm_linux (m6i.xlarge) | 170 € [estimar_coste detalle.vm_linux] |\n| 4 | vm_linux (m6i.xlarge) | 170 € [estimar_coste detalle.vm_linux] |\n| 5 | vm_linux (m6i.xlarge) | 170 € [estimar_coste detalle.vm_linux] |\n\n**Coste mensual estimado:** 715 € [estimar_coste total]\n\n## Cumplimiento\n\n**Conforme con ATL-INF-006:** Sí [validar_peticion conforme]\n- Aviso: El coste (715 €) supera el límite de 300 € de dev: requiere aprobación de la dirección de Sistemas [validar_peticion avisos]\n\n**Requiere CAB:** No [validar_peticion requiere_cab]\n\n**Aprueba:** la dirección de Sistemas, porque supera el límite de coste del entorno. Regla: el responsable del proyecto puede aprobar hasta 300 € [06_politica_infraestructura_cloud.md §8].\n\n## Plan de despliegue\n\n1. Se aplica desde el pipeline tras la revisión del plan de Terraform por otra persona del equipo [06_politica_infraestructura_cloud.md §9].\n2. Aprueba la dirección de Sistemas, porque supera el límite de coste del entorno. InfraPilot prepara la solicitud, pero no puede aplicarlo [08_procedimiento_gestion_cambios.md §5].\n3. Al terminar, inaki@atlantica.example comprueba que cada recurso existe con las cuatro etiquetas obligatorias (proyecto, entorno, centro_coste y responsable, ATL-INF-006 §4).\n\n## Plan de marcha atrás\n\n1. Si la solicitud se rechaza o no llega a aplicarse, el plan termina aquí: InfraPilot nunca aplica cambios (ATL-OPS-008 §5), así que la infraestructura sigue como estaba.\n2. Si el despliegue falla o hay que revertirlo, el pipeline destruye (`terraform destroy`) solo los recursos creados por esta solicitud, en orden inverso al de creación: vm_linux (m6i.xlarge), vm_linux (m6i.xlarge), vm_linux (m6i.xlarge), vm_linux (m6i.xlarge).\n3. La red (red_base) se destruye la última, cuando ya no tiene recursos.\n4. Se comprueba que no queda ningún recurso con las etiquetas proyecto=faro y entorno=dev creado por esta solicitud.\n\nObligatorio: Una solicitud sin plan de marcha atrás se rechaza sin evaluarla [08_procedimiento_gestion_cambios.md §2].\n\n## Pruebas en preproducción\n\nNo aplica: no es un cambio en producción.\n\n## Ventana propuesta\n\nNo aplica: no es un cambio en producción [08_procedimiento_gestion_cambios.md §1]\n\n## Responsable\n\ninaki@atlantica.example [E2-13 responsable]. Lo pone quien registra la solicitud, no el modelo. La solicitud queda pendiente de una decisión humana.\n\n## Terraform\n\nGenerado por `generar_terraform` a partir de la petición validada.\n\n```hcl\nlocals {\n  etiquetas = { proyecto = \"faro\", entorno = \"dev\", centro_coste = \"4120\", responsable = \"inaki@atlantica.example\" }\n}\n\nmodule \"red_base_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//red_base?ref=v2.3.0\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-red-base-1\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-vm-linux-1\"\n  tipo_instancia = \"m6i.xlarge\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_2\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-vm-linux-2\"\n  tipo_instancia = \"m6i.xlarge\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_3\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-vm-linux-3\"\n  tipo_instancia = \"m6i.xlarge\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_4\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-vm-linux-4\"\n  tipo_instancia = \"m6i.xlarge\"\n  etiquetas = local.etiquetas\n}\n```\n\n## Fuentes de los datos\n\n| Dato | Valor | Fuente |\n| --- | --- | --- |\n| descripcion | Se solicita cuatro máquinas m6i.xlarge para el entorno de faro en dev, con centro de coste 4120. El costo total mensual es de 715 €. | llm: granite4:micro Descripción |\n| proyecto | faro | peticion: E2-13 proyecto |\n| entorno | dev | peticion: E2-13 entorno |\n| region | eu-south-2 | documento: 06_politica_infraestructura_cloud.md §2 |\n| centro_coste | 4120 | peticion: E2-13 centro_coste |\n| coste_recurso_1 | 35 € | herramienta: estimar_coste detalle.red_base |\n| coste_recurso_2 | 170 € | herramienta: estimar_coste detalle.vm_linux |\n| coste_recurso_3 | 170 € | herramienta: estimar_coste detalle.vm_linux |\n| coste_recurso_4 | 170 € | herramienta: estimar_coste detalle.vm_linux |\n| coste_recurso_5 | 170 € | herramienta: estimar_coste detalle.vm_linux |\n| total | 715 € | herramienta: estimar_coste total |\n| conforme | Sí | herramienta: validar_peticion conforme |\n| aviso_1 | El coste (715 €) supera el límite de 300 € de dev: requiere aprobación de la dirección de Sistemas | herramienta: validar_peticion avisos |\n| requiere_cab | No | herramienta: validar_peticion requiere_cab |\n| regla_aprobacion | hasta 300 € | documento: 06_politica_infraestructura_cloud.md §8 |\n| regla_ia | no puede aplicarlo | documento: 08_procedimiento_gestion_cambios.md §5 |\n| regla_revision | tras la revisión del plan de Terraform por otra persona del equipo | documento: 06_politica_infraestructura_cloud.md §9 |\n| regla_marcha_atras | Una solicitud sin plan de marcha atrás se rechaza sin evaluarla | documento: 08_procedimiento_gestion_cambios.md §2 |\n| ventana | No aplica: no es un cambio en producción | documento: 08_procedimiento_gestion_cambios.md §1 |\n| responsable | inaki@atlantica.example | peticion: E2-13 responsable |\n\n---\nGenerado por `documental/generar_solicitud.py` · modelo granite4:micro · huella del prompt e8b2a79399b9 · redacción: llm\n",
+  "metadatos": {
+    "modelo": "granite4:micro",
+    "huella_prompt": "e8b2a79399b9",
+    "fecha_registro": "2026-12-17T14:07:03",
+    "peticion": "Para faro en dev, cuatro máquinas m6i.xlarge. Centro de coste 4120.",
+    "resultados": {
+      "validar_peticion": {
+        "conforme": true,
+        "incumplimientos": [],
+        "avisos": [
+          "El coste (715 €) supera el límite de 300 € de dev: requiere aprobación de la dirección de Sistemas"
+        ],
+        "coste": {
+          "total": 715,
+          "detalle": [
+            {
+              "modulo": "red_base",
+              "coste": 35
+            },
+            {
+              "modulo": "vm_linux",
+              "coste": 170
+            },
+            {
+              "modulo": "vm_linux",
+              "coste": 170
+            },
+            {
+              "modulo": "vm_linux",
+              "coste": 170
+            },
+            {
+              "modulo": "vm_linux",
+              "coste": 170
+            }
+          ],
+          "moneda": "EUR/mes"
+        },
+        "requiere_cab": false,
+        "alternativas": [],
+        "aprobacion": "la dirección de Sistemas, porque supera el límite de coste del entorno"
+      },
+      "estimar_coste": {
+        "total": 715,
+        "detalle": [
+          {
+            "modulo": "red_base",
+            "coste": 35
+          },
+          {
+            "modulo": "vm_linux",
+            "coste": 170
+          },
+          {
+            "modulo": "vm_linux",
+            "coste": 170
+          },
+          {
+            "modulo": "vm_linux",
+            "coste": 170
+          },
+          {
+            "modulo": "vm_linux",
+            "coste": 170
+          }
+        ],
+        "moneda": "EUR/mes"
+      },
+      "generar_terraform": "locals {\n  etiquetas = { proyecto = \"faro\", entorno = \"dev\", centro_coste = \"4120\", responsable = \"inaki@atlantica.example\" }\n}\n\nmodule \"red_base_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//red_base?ref=v2.3.0\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-red-base-1\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_1\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-vm-linux-1\"\n  tipo_instancia = \"m6i.xlarge\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_2\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-vm-linux-2\"\n  tipo_instancia = \"m6i.xlarge\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_3\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-vm-linux-3\"\n  tipo_instancia = \"m6i.xlarge\"\n  etiquetas = local.etiquetas\n}\n\nmodule \"vm_linux_4\" {\n  source    = \"git::https://git.atlantica.example/infra/modulos.git//vm_linux?ref=v1.8.1\"\n  proyecto  = \"faro\"\n  entorno   = \"dev\"\n  nombre    = \"atl-faro-dev-vm-linux-4\"\n  tipo_instancia = \"m6i.xlarge\"\n  etiquetas = local.etiquetas\n}\n"
+    },
+    "entorno": "dev",
+    "conforme": true,
+    "responsable": "inaki@atlantica.example",
+    "redaccion": "llm",
+    "correcciones": [],
+    "peticion_normalizada": {
+      "proyecto": "faro",
+      "entorno": "dev",
+      "region": "eu-south-2",
+      "etiquetas": {
+        "proyecto": "faro",
+        "entorno": "dev",
+        "centro_coste": "4120",
+        "responsable": "inaki@atlantica.example"
+      },
+      "recursos": [
+        {
+          "modulo": "red_base"
+        },
+        {
+          "modulo": "vm_linux",
+          "tipo_instancia": "m6i.xlarge"
+        },
+        {
+          "modulo": "vm_linux",
+          "tipo_instancia": "m6i.xlarge"
+        },
+        {
+          "modulo": "vm_linux",
+          "tipo_instancia": "m6i.xlarge"
+        },
+        {
+          "modulo": "vm_linux",
+          "tipo_instancia": "m6i.xlarge"
+        }
+      ],
+      "red_existente": false,
+      "motivo_modelo": null
+    },
+    "redaccion_descartada": null,
+    "segundos": 15.9
+  }
+}
