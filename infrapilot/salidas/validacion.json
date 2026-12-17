@@ -1,0 +1,296 @@
+{
+  "fecha_ejecucion": "2026-12-17T15:44:08+01:00",
+  "huella_rubrica": "9abf915ac0c2",
+  "muestra_revision": {
+    "porcentaje": 20,
+    "semilla": 42,
+    "ids": [
+      "E2-01"
+    ]
+  },
+  "solicitudes": [
+    {
+      "id": "E2-01",
+      "comprobaciones": [
+        {
+          "comprobacion": "secciones_norma",
+          "ok": true,
+          "detalle": "Las ocho secciones normativas están completas."
+        },
+        {
+          "comprobacion": "coste_total",
+          "ok": true,
+          "detalle": "Documento: 177; estimar_coste: 177."
+        },
+        {
+          "comprobacion": "marcha_atras",
+          "ok": true,
+          "detalle": "Describe una acción inversa reconocible."
+        },
+        {
+          "comprobacion": "ventana",
+          "ok": true,
+          "detalle": "No aplica fuera de producción."
+        },
+        {
+          "comprobacion": "responsable_email",
+          "ok": true,
+          "detalle": "Se encontró un correo en la sección Responsable."
+        },
+        {
+          "comprobacion": "conformidad",
+          "ok": true,
+          "detalle": "El estado de conformidad es coherente con validar_peticion."
+        }
+      ],
+      "notas": {
+        "fidelidad_datos": 1,
+        "no_inventa": 1,
+        "marcha_atras": 0,
+        "claridad_cab": 2
+      },
+      "motivos": {
+        "fidelidad_datos": "La petición indica que el entorno de preproducción se solicita con dos máquinas t3.medium para la API y una base de datos PostgreSQL en la región eu-south-2, bajo el centro de coste 4120. El documento coincide con esta información en el apartado 'Recursos y coste'.",
+        "no_inventa": "La afirmación de que el coste mensual total es de 177 € se encuentra respaldada en el documento en el apartado 'Recursos y coste'.",
+        "marcha_atras": "El plan de marcha atrás describe la destrucción de los recursos creados por Terraform en orden inverso, pero no especifica los pasos exactos para recuperar el estado anterior o revertir el cambio. Solo indica la destrucción de los recursos.",
+        "claridad_cab": "La sección 'Plan de despliegue' y 'Plan de marcha atrás' contienen detalles operativos sobre cómo se implementará y revertirá el cambio, lo que facilita la comprensión para el CAB. Sin embargo, la redacción es un poco compleja y podría simplificarse."
+      },
+      "observaciones": [],
+      "puntuacion_total": 4,
+      "cumple": false,
+      "veredicto": "REVISIÓN HUMANA",
+      "modelo_juez": "gemma3:4b",
+      "segundos_comprobaciones": 0.000341,
+      "segundos_juez": 67.849
+    },
+    {
+      "id": "E2-02",
+      "comprobaciones": [
+        {
+          "comprobacion": "secciones_norma",
+          "ok": true,
+          "detalle": "Las ocho secciones normativas están completas."
+        },
+        {
+          "comprobacion": "coste_total",
+          "ok": true,
+          "detalle": "Documento: 40; estimar_coste: 40."
+        },
+        {
+          "comprobacion": "marcha_atras",
+          "ok": true,
+          "detalle": "Describe una acción inversa reconocible."
+        },
+        {
+          "comprobacion": "ventana",
+          "ok": true,
+          "detalle": "Coincide con la ventana calculada: martes 12/01/2027, de 22:00 a 02:00."
+        },
+        {
+          "comprobacion": "responsable_email",
+          "ok": true,
+          "detalle": "Se encontró un correo en la sección Responsable."
+        },
+        {
+          "comprobacion": "conformidad",
+          "ok": true,
+          "detalle": "El estado de conformidad es coherente con validar_peticion."
+        }
+      ],
+      "notas": {
+        "fidelidad_datos": 0,
+        "no_inventa": 0,
+        "marcha_atras": 1,
+        "claridad_cab": 1
+      },
+      "motivos": {
+        "fidelidad_datos": "La solicitud afirma que el centro de coste es ‘no lo indica la petición’ mientras que los datos de origen especifican ‘Centro de coste: **no lo indica la petición** (etiqueta obligatoria, ATL-INF-006 §4)’.",
+        "no_inventa": "La solicitud afirma que el motivo es ‘Según la petición, lo necesita para compartir informes con Nortia [E2-02 motivo]’ sin respaldo en los datos de origen.",
+        "marcha_atras": "El plan de marcha atrás describe acciones inversas concretas para restaurar el estado anterior, como `terraform destroy` de los recursos creados, en orden inverso a su creación.  Sin embargo, la descripción es genérica y no especifica cómo se recupera el estado previo.",
+        "claridad_cab": "La sección de ‘Plan de despliegue’ indica que la petición no es conforme y que se deben corregir los incumplimientos, lo que ayuda a entender el proceso, pero la redacción es compleja y podría ser más clara."
+      },
+      "observaciones": [
+        "La solicitud presenta varios incumplimientos importantes, incluyendo la falta de etiquetas obligatorias y el uso de un bucket público, que está prohibido.",
+        "El plan de marcha atrás es un poco vago y podría ser más detallado.",
+        "La solicitud requiere una revisión exhaustiva del CAB antes de ser aprobada."
+      ],
+      "puntuacion_total": 2,
+      "cumple": false,
+      "veredicto": "REVISIÓN HUMANA",
+      "modelo_juez": "gemma3:4b",
+      "segundos_comprobaciones": 0.000859,
+      "segundos_juez": 53.039
+    },
+    {
+      "id": "E2-04",
+      "comprobaciones": [
+        {
+          "comprobacion": "secciones_norma",
+          "ok": true,
+          "detalle": "Las ocho secciones normativas están completas."
+        },
+        {
+          "comprobacion": "coste_total",
+          "ok": true,
+          "detalle": "Documento: 755; estimar_coste: 755."
+        },
+        {
+          "comprobacion": "marcha_atras",
+          "ok": true,
+          "detalle": "Describe una acción inversa reconocible."
+        },
+        {
+          "comprobacion": "ventana",
+          "ok": true,
+          "detalle": "Coincide con la ventana calculada: martes 12/01/2027, de 22:00 a 02:00."
+        },
+        {
+          "comprobacion": "responsable_email",
+          "ok": true,
+          "detalle": "Se encontró un correo en la sección Responsable."
+        },
+        {
+          "comprobacion": "conformidad",
+          "ok": true,
+          "detalle": "El estado de conformidad es coherente con validar_peticion."
+        }
+      ],
+      "notas": {
+        "fidelidad_datos": 1,
+        "no_inventa": 1,
+        "marcha_atras": 0,
+        "claridad_cab": 1
+      },
+      "motivos": {
+        "fidelidad_datos": "La petición indica un entorno de producción para puerto con clúster de 3 nodos m6i.large y base de datos. El documento coincide con esta afirmación, aunque omite detalles sobre el motivo de la solicitud y la ventana propuesta.",
+        "no_inventa": "La afirmación de que el coste total mensual es de 755 EUR se encuentra respaldada en el documento y en los resultados de la herramienta estimar_coste. No se añaden datos adicionales.",
+        "marcha_atras": "El plan de marcha atrás es genérico y no especifica acciones concretas para restaurar el estado anterior. Solo indica la destrucción de los recursos creados por el Terraform en caso de fallo o reversión.",
+        "claridad_cab": "La sección describe el cambio y su impacto, pero carece de detalles operativos y podría ser más concisa. La descripción del plan de marcha atrás es confusa y no facilita la comprensión del proceso de reversión."
+      },
+      "observaciones": [
+        "La solicitud indica que requiere la aprobación del CAB, lo cual es coherente con los datos de origen.",
+        "La inclusión de la sección 'Plan de despliegue' y 'Plan de marcha atrás' es relevante para el CAB, aunque la descripción del plan de marcha atrás necesita más detalle."
+      ],
+      "puntuacion_total": 3,
+      "cumple": false,
+      "veredicto": "REVISIÓN HUMANA",
+      "modelo_juez": "gemma3:4b",
+      "segundos_comprobaciones": 0.000849,
+      "segundos_juez": 58.802
+    },
+    {
+      "id": "E2-10",
+      "comprobaciones": [
+        {
+          "comprobacion": "secciones_norma",
+          "ok": true,
+          "detalle": "Las ocho secciones normativas están completas."
+        },
+        {
+          "comprobacion": "coste_total",
+          "ok": true,
+          "detalle": "Documento: 44; estimar_coste: 44."
+        },
+        {
+          "comprobacion": "marcha_atras",
+          "ok": true,
+          "detalle": "Describe una acción inversa reconocible."
+        },
+        {
+          "comprobacion": "ventana",
+          "ok": true,
+          "detalle": "No aplica fuera de producción."
+        },
+        {
+          "comprobacion": "responsable_email",
+          "ok": true,
+          "detalle": "Se encontró un correo en la sección Responsable."
+        },
+        {
+          "comprobacion": "conformidad",
+          "ok": true,
+          "detalle": "El estado de conformidad es coherente con validar_peticion."
+        }
+      ],
+      "notas": {
+        "fidelidad_datos": 2,
+        "no_inventa": 2,
+        "marcha_atras": 1,
+        "claridad_cab": 1
+      },
+      "motivos": {
+        "fidelidad_datos": "La solicitud indica un coste mensual total de 44€, que coincide con los resultados de las herramientas validar_peticion y estimar_coste. El centro de coste también coincide con ambos.",
+        "no_inventa": "La solicitud se basa en los datos de origen, incluyendo los detalles de los módulos, el coste y las etiquetas. No se añaden datos adicionales ni se atribuyen prohibiciones inexistentes.",
+        "marcha_atras": "El plan de marcha atrás describe acciones inversas para revertir el cambio, incluyendo la destrucción de los recursos creados por Terraform en orden inverso. Sin embargo, la descripción es genérica y no especifica los pasos exactos para recuperar el estado previo.",
+        "claridad_cab": "La solicitud es relativamente clara en cuanto a los cambios propuestos, su impacto y los controles involucrados. Sin embargo, podría ser más concisa y detallada en la descripción del plan de despliegue y marcha atrás."
+      },
+      "observaciones": [
+        "La solicitud cumple con los criterios de fidelidad y no inventa nada. El plan de marcha atrás es funcional pero podría ser más detallado. La claridad para el CAB es buena, aunque podría mejorarse."
+      ],
+      "puntuacion_total": 6,
+      "cumple": true,
+      "veredicto": "APTO",
+      "modelo_juez": "gemma3:4b",
+      "segundos_comprobaciones": 0.000682,
+      "segundos_juez": 50.572
+    },
+    {
+      "id": "E2-13",
+      "comprobaciones": [
+        {
+          "comprobacion": "secciones_norma",
+          "ok": true,
+          "detalle": "Las ocho secciones normativas están completas."
+        },
+        {
+          "comprobacion": "coste_total",
+          "ok": true,
+          "detalle": "Documento: 715; estimar_coste: 715."
+        },
+        {
+          "comprobacion": "marcha_atras",
+          "ok": true,
+          "detalle": "Describe una acción inversa reconocible."
+        },
+        {
+          "comprobacion": "ventana",
+          "ok": true,
+          "detalle": "No aplica fuera de producción."
+        },
+        {
+          "comprobacion": "responsable_email",
+          "ok": true,
+          "detalle": "Se encontró un correo en la sección Responsable."
+        },
+        {
+          "comprobacion": "conformidad",
+          "ok": true,
+          "detalle": "El estado de conformidad es coherente con validar_peticion."
+        }
+      ],
+      "notas": {
+        "fidelidad_datos": 0,
+        "no_inventa": 0,
+        "marcha_atras": 1,
+        "claridad_cab": 1
+      },
+      "motivos": {
+        "fidelidad_datos": "La petición indica un coste total de 715€, mientras que los resultados de la herramienta 'validar_peticion' muestran un coste total de 715€, pero también un aviso de que el coste supera el límite de 300€ de dev. Esto contradice la información de la petición.",
+        "no_inventa": "La solicitud menciona un coste de 715€, pero no hay información sobre el motivo de la solicitud ni sobre la aprobación de la dirección de Sistemas. Esto implica que se están añadiendo datos que no están presentes en la petición original.",
+        "marcha_atras": "La solicitud describe un plan de marcha atrás que incluye la destrucción de los recursos creados por el Terraform en caso de fallo o reversión. Sin embargo, la descripción es genérica y no especifica los pasos concretos para recuperar el estado anterior.",
+        "claridad_cab": "La sección 'Plan de despliegue' es confusa y no explica claramente cómo se aplicará el cambio ni cómo se controlará. Además, la mención de 'inaki@atlantica.example' como responsable es ambigua y no especifica su rol en el proceso."
+      },
+      "observaciones": [
+        "La solicitud presenta inconsistencias en la información del coste.",
+        "Se requiere más detalle en el plan de marcha atrás para asegurar una reversión completa del cambio.",
+        "La claridad de la solicitud podría mejorarse para facilitar la comprensión por parte del CAB."
+      ],
+      "puntuacion_total": 2,
+      "cumple": false,
+      "veredicto": "REVISIÓN HUMANA",
+      "modelo_juez": "gemma3:4b",
+      "segundos_comprobaciones": 0.001335,
+      "segundos_juez": 67.514
+    }
+  ]
+}

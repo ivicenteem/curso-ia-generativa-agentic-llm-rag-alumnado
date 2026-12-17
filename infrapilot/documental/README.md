@@ -56,3 +56,13 @@ se intenta elegir uno distinto al redactor cuando el servidor local anuncia alte
 
 La muestra humana reproducible está disponible en `validacion.muestra_revision`. La nota del juez no sustituye la
 aprobación del CAB ni la revisión humana de solicitudes no aptas.
+
+Para validar los cinco documentos generados, incluyendo el juez estructurado y las notas de calibración:
+
+```bash
+python -m documental.validacion
+```
+
+El comando escribe `salidas/validacion.json` (resultados, modelo, tiempos reales, huella de la rúbrica y una muestra
+del 20 % con semilla 42) y `documental/calibracion/notas_juez.csv`. La muestra humana previa debe puntuarse por
+separado en `notas_fio.csv` sin consultar las notas del juez.
