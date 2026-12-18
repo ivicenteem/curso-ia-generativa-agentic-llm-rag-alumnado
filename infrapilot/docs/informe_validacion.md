@@ -136,7 +136,7 @@ Las cuatro personas del equipo puntúan los cinco documentos con la rúbrica del
 - **Fiorella** había visto las notas del juez antes de puntuar, porque es quien lo ejecuta. Pone un 2 en todo. Sin sus notas, la coincidencia también es de 3 de 5.
 - **Alex** recibió antes de puntuar un resumen de los fallos de una primera prueba del juez en E2-02 y E2-13; declara que conocía el error de E2-02 y que no había leído lo de E2-13. Después revisó las notas de E2-02, E2-13 y E2-10 con los datos delante, antes de conocer las del juez definitivo.
 - **Cris** puntuó antes de ver las notas del juez, y conocía errores de otra ejecución en E2-02 y E2-04. Su hoja traía otra columna de notas que no es suya y no se ha usado.
-- **Iñaki** tampoco puntuó a ciegas. Antes de poner sus notas conocía los resultados de la primera prueba del juez (4, 2, 3, 2 y 6 sobre 8; no detectó el error de E2-02 y puso ceros a E2-13). El error de E2-02 lo conocía desde la PR #91.
+- **Iñaki** tampoco puntuó a ciegas. Antes de poner sus notas conocía los resultados de la primera prueba del juez (sobre 8: E2-01, 4; E2-04, 3; E2-02, 2; E2-13, 2; E2-10, 6). En ella el juez no detectó el error de E2-02 y puso ceros sin causa a E2-13 ([informe de la sesión](informe_sesion_12.md), apartado 4.3). El error de E2-02 lo conocía desde la PR #91.
 
 Las PR #91 y #92 señalaron el error de E2-02 antes de que puntuáramos. Por eso ese documento no mide si lo habríamos visto solos.
 
