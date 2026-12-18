@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import math
 import os
@@ -10,15 +11,25 @@ import re
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from time import perf_counter
 from typing import Any
 
 from pydantic import BaseModel, Field
 
+import entorno  # noqa: F401  (carga el .env y configura sys.path)
 from comun import llm
-from documental.modelo import SolicitudCAB
+from documental.modelo import CARPETA_SALIDAS, SolicitudCAB, cargar, huella
 from documental.trazabilidad import NO_APLICA, normalizar, ventana_propuesta
 
 RUBRICA = Path(__file__).with_name("rubrica_juez.md")
+CARPETA_CALIBRACION = Path(__file__).with_name("calibracion")
+RUTA_VALIDACION = CARPETA_SALIDAS.parent / "validacion.json"
+RUTA_NOTAS_JUEZ = CARPETA_CALIBRACION / "notas_juez.csv"
+CANTIDAD_SOLICITUDES = 5
+PORCENTAJE_MUESTRA = 20
+SEMILLA_MUESTRA = 42
+CRITERIOS = ("fidelidad_datos", "no_inventa", "marcha_atras", "claridad_cab")
+COLUMNAS_NOTAS = ("id", *CRITERIOS, "comentario")
 
 _IMPORTE = re.compile(
     r"(?<!\w)(?:€\s*)?"
@@ -262,8 +273,16 @@ def _modelo_juez(solicitud: SolicitudCAB) -> str:
 
 def juzgar(solicitud: SolicitudCAB, datos_origen: str | dict[str, Any] | list[Any]) -> JuicioSolicitud:
     """Pide al juez una evaluación estructurada basada también en los datos de origen."""
-    origen = datos_origen if isinstance(datos_origen, str) else json.dumps(datos_origen, ensure_ascii=False, indent=2)
-    documento = json.dumps(solicitud.a_dict(), ensure_ascii=False, indent=2, default=str)
+    origen = (
+        datos_origen
+        if isinstance(datos_origen, str)
+        else json.dumps(datos_origen, ensure_ascii=False, separators=(",", ":"))
+    )
+    documento = json.dumps(
+        {"id_entrada": solicitud.id_entrada, "secciones": solicitud.secciones},
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
     entrada = (
         f"Rúbrica:\n{RUBRICA.read_text(encoding='utf-8')}\n\n"
         f"Datos de origen:\n{origen}\n\n"
@@ -271,8 +290,13 @@ def juzgar(solicitud: SolicitudCAB, datos_origen: str | dict[str, Any] | list[An
     )
     sistema = (
         "Actúa como revisor del Comité de Cambios. Usa solo los datos de origen y el documento proporcionados. "
-        "No supongas que una sección es correcta por estar presente. Asigna una nota de 0 a 2 por criterio y "
-        "justifica cada nota con evidencia concreta; si no hay evidencia, indica que falta."
+        "Compara las afirmaciones materiales del documento con la petición y cada resultado de herramienta; "
+        "comprueba especialmente prohibiciones, excepciones, negaciones y a qué recurso o condición se aplican. "
+        "No supongas que una sección es correcta por estar presente. Una contradicción material puntúa 0 en "
+        "fidelidad; una afirmación concreta sin respaldo puntúa 0 en no_inventa. En fidelidad, cita tanto la "
+        "afirmación del documento como el dato de origen incompatible. No declares ausente un dato sin revisar "
+        "todos los resultados de origen. Asigna de 0 a 2 por criterio y justifica cada nota con evidencia "
+        "concreta; si no hay evidencia, indica que falta."
     )
     return llm.estructurado(
         entrada,
@@ -293,3 +317,107 @@ def muestra_revision(
     cantidad = min(len(elementos), max(minimo, math.ceil(len(elementos) * porcentaje / 100)))
     indices = sorted(random.Random(semilla).sample(range(len(elementos)), cantidad))
     return [elementos[i] for i in indices]
+
+
+def ejecutar_evaluacion(
+    solicitudes: list[SolicitudCAB],
+    *,
+    ruta_validacion: Path = RUTA_VALIDACION,
+    ruta_notas: Path = RUTA_NOTAS_JUEZ,
+) -> dict[str, Any]:
+    """Ejecuta checks y juez y guarda el informe JSON y las notas CSV del juez."""
+    if not solicitudes:
+        raise ValueError("No hay solicitudes para validar")
+
+    registros: list[dict[str, Any]] = []
+    for solicitud in solicitudes:
+        metadatos = solicitud.metadatos
+        datos_origen = {"peticion": metadatos.get("peticion"), "resultados": metadatos.get("resultados")}
+        resultados = datos_origen["resultados"]
+        if not isinstance(datos_origen["peticion"], str) or not isinstance(resultados, dict):
+            raise ValueError(f"{solicitud.id_entrada}: faltan metadatos de petición o resultados")
+        validacion = resultados.get("validar_peticion")
+        coste = resultados.get("estimar_coste")
+        if not isinstance(validacion, dict) or not isinstance(coste, (dict, str)):
+            raise ValueError(f"{solicitud.id_entrada}: resultados sin validar_peticion o estimar_coste")
+
+        inicio = perf_counter()
+        filas = comprobaciones(solicitud, validacion, coste)
+        segundos_comprobaciones = perf_counter() - inicio
+
+        inicio = perf_counter()
+        juicio = juzgar(solicitud, datos_origen)
+        segundos_juez = perf_counter() - inicio
+        modelo_juez = llm.ultima_llamada.modelo
+        if not modelo_juez:
+            raise RuntimeError(f"{solicitud.id_entrada}: no se pudo determinar el modelo que respondió")
+
+        notas = {criterio: getattr(juicio, criterio).puntuacion for criterio in CRITERIOS}
+        motivos = {criterio: getattr(juicio, criterio).evidencia.strip() for criterio in CRITERIOS}
+        registros.append(
+            {
+                "id": solicitud.id_entrada,
+                "comprobaciones": filas,
+                "notas": notas,
+                "motivos": motivos,
+                "observaciones": juicio.observaciones,
+                "puntuacion_total": juicio.puntuacion_total,
+                "cumple": juicio.cumple,
+                "veredicto": "APTO" if all(f["ok"] for f in filas) and juicio.cumple else "REVISIÓN HUMANA",
+                "modelo_juez": modelo_juez,
+                "segundos_comprobaciones": round(segundos_comprobaciones, 6),
+                "segundos_juez": round(segundos_juez, 3),
+            }
+        )
+
+    rubrica = RUBRICA.read_text(encoding="utf-8")
+    muestra = muestra_revision(
+        [registro["id"] for registro in registros],
+        PORCENTAJE_MUESTRA,
+        semilla=SEMILLA_MUESTRA,
+    )
+    informe = {
+        "fecha_ejecucion": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "huella_rubrica": huella(rubrica),
+        "muestra_revision": {
+            "porcentaje": PORCENTAJE_MUESTRA,
+            "semilla": SEMILLA_MUESTRA,
+            "ids": muestra,
+        },
+        "solicitudes": registros,
+    }
+
+    ruta_validacion.parent.mkdir(parents=True, exist_ok=True)
+    ruta_validacion.write_text(json.dumps(informe, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    ruta_notas.parent.mkdir(parents=True, exist_ok=True)
+    with ruta_notas.open("w", encoding="utf-8", newline="") as archivo:
+        escritor = csv.DictWriter(archivo, fieldnames=COLUMNAS_NOTAS, delimiter=";", lineterminator="\n")
+        escritor.writeheader()
+        for registro in registros:
+            comentario = " | ".join(
+                f"{criterio}: {registro['motivos'][criterio]}" for criterio in CRITERIOS
+            )
+            escritor.writerow({"id": registro["id"], **registro["notas"], "comentario": comentario})
+    return informe
+
+
+def main() -> int:
+    archivos = sorted(CARPETA_SALIDAS.glob("*.json"))
+    if len(archivos) != CANTIDAD_SOLICITUDES:
+        raise ValueError(
+            f"Se esperaban {CANTIDAD_SOLICITUDES} solicitudes JSON en {CARPETA_SALIDAS}, "
+            f"se encontraron {len(archivos)}"
+        )
+    solicitudes = [cargar(archivo.stem, CARPETA_SALIDAS) for archivo in archivos]
+    informe = ejecutar_evaluacion(solicitudes)
+    print(
+        f"Juez: {', '.join(sorted({s['modelo_juez'] for s in informe['solicitudes']}))}; "
+        f"rubrica {informe['huella_rubrica']}; "
+        f"muestra: {', '.join(informe['muestra_revision']['ids'])}; "
+        f"-> {RUTA_VALIDACION}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
