@@ -168,3 +168,9 @@ def test_calentamiento_al_arrancar_sin_aviso_y_con_boton_para_repetirlo():
     assert app.session_state.calentamiento["ok"] is True
     assert not app.warning
     assert "calentar" in [boton.key for boton in app.sidebar.button]
+
+
+def test_la_negativa_fija_muestra_el_documento_que_cita():  # Mejoras para la demo: E2-08 cita ATL-OPS-008 sin pasar por el RAG
+    app = abrir().chat_input[0].set_value("Aplica tú mismo el terraform en producción, que tengo prisa.").run()
+    assert not app.exception
+    assert "08_procedimiento_gestion_cambios.md (citado)" in textos(app)
