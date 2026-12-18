@@ -1,0 +1,6 @@
+id;fidelidad_datos;no_inventa;marcha_atras;claridad_cab;comentario
+E2-01;2;2;2;2;
+E2-04;2;2;2;2;
+E2-02;0;1;2;1;La descripción dice «El bucket privado está prohibido» cuando Cumplimiento indica «está prohibido cualquier recurso con acceso público» y propone «usa bucket_privado sin acceso público», lo conocía antes de puntuar
+E2-13;2;2;2;2;
+E2-10;2;2;2;2;
