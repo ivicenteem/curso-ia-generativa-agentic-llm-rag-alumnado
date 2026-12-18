@@ -1,0 +1,661 @@
+{
+  "fecha": "2026-12-18T12:26:47",
+  "modelo_embeddings": "embeddinggemma",
+  "servidor": "http://localhost:11434/v1",
+  "documentos": [
+    "02_politica_seguridad_informacion.md",
+    "03_politica_uso_ia.md",
+    "06_politica_infraestructura_cloud.md",
+    "08_procedimiento_gestion_cambios.md",
+    "10_procedimiento_incidencias.md"
+  ],
+  "preguntas_excluidas": [
+    "R-05",
+    "R-13"
+  ],
+  "k": 3,
+  "k_rrf": 60,
+  "candidatos_rrf": 20,
+  "preguntas_con_fuente": 13,
+  "preguntas_sin_fuente": 4,
+  "nota_latencia": "Media por consulta medida con medir() (time.perf_counter), tras una consulta de calentamiento no cronometrada; incluye el embedding de la consulta.",
+  "resultados": [
+    {
+      "configuracion": "1. BM25 (secciones de 1500)",
+      "trozos": 33,
+      "indexado_s": 0.0,
+      "hit@1": 0.538,
+      "hit@3": 0.846,
+      "mrr@3": 0.667,
+      "hit@3_seccion": 0.538,
+      "fallos@3_seccion": [
+        "R-06",
+        "R-07",
+        "R-08",
+        "R-09",
+        "R-10",
+        "R-11"
+      ],
+      "fallos@3": [
+        {
+          "id": "R-08",
+          "tipo": "parafrasis",
+          "pregunta": "¿Puedo subir una mejora a la web de clientes en producción el día antes de Nochevieja?",
+          "esperado": "08_procedimiento_gestion_cambios.md › 3. Ventanas de cambio",
+          "recuperados": [
+            {
+              "referencia": "10_procedimiento_incidencias.md › 1. Prioridades",
+              "puntuacion": 6.1814
+            },
+            {
+              "referencia": "03_politica_uso_ia.md › 3. Reglas de uso",
+              "puntuacion": 4.3024
+            },
+            {
+              "referencia": "02_politica_seguridad_informacion.md › 2. Clasificación de la información",
+              "puntuacion": 3.5165
+            }
+          ]
+        },
+        {
+          "id": "R-10",
+          "tipo": "parafrasis",
+          "pregunta": "Si se cae todo de madrugada, ¿hay alguien de turno para atenderlo?",
+          "esperado": "10_procedimiento_incidencias.md › 2. Guardia",
+          "recuperados": [
+            {
+              "referencia": "06_politica_infraestructura_cloud.md › 9. Cambios",
+              "puntuacion": 2.1494
+            },
+            {
+              "referencia": "06_politica_infraestructura_cloud.md › 3. Entornos y nombres",
+              "puntuacion": 2.118
+            },
+            {
+              "referencia": "06_politica_infraestructura_cloud.md › 4. Etiquetas obligatorias",
+              "puntuacion": 1.7161
+            }
+          ]
+        }
+      ],
+      "latencia_media_ms": 0.2,
+      "tipo_puntuacion": "bm25",
+      "primer_resultado_con_fuente": [
+        {
+          "id": "R-01",
+          "acierto@1": true,
+          "puntuacion": 24.0262
+        },
+        {
+          "id": "R-02",
+          "acierto@1": true,
+          "puntuacion": 16.126
+        },
+        {
+          "id": "R-03",
+          "acierto@1": true,
+          "puntuacion": 13.0179
+        },
+        {
+          "id": "R-04",
+          "acierto@1": true,
+          "puntuacion": 10.7246
+        },
+        {
+          "id": "R-06",
+          "acierto@1": false,
+          "puntuacion": 4.3177
+        },
+        {
+          "id": "R-07",
+          "acierto@1": false,
+          "puntuacion": 3.569
+        },
+        {
+          "id": "R-08",
+          "acierto@1": false,
+          "puntuacion": 6.1814
+        },
+        {
+          "id": "R-09",
+          "acierto@1": false,
+          "puntuacion": 2.5506
+        },
+        {
+          "id": "R-10",
+          "acierto@1": false,
+          "puntuacion": 2.1494
+        },
+        {
+          "id": "R-11",
+          "acierto@1": false,
+          "puntuacion": 2.3125
+        },
+        {
+          "id": "R-12",
+          "acierto@1": true,
+          "puntuacion": 6.7113
+        },
+        {
+          "id": "R-14",
+          "acierto@1": true,
+          "puntuacion": 12.2464
+        },
+        {
+          "id": "R-15",
+          "acierto@1": true,
+          "puntuacion": 11.4229
+        }
+      ],
+      "min_puntuacion_top1_en_aciertos": 6.7113,
+      "sin_fuente": [
+        {
+          "id": "R-16",
+          "pregunta": "¿Cuál es el presupuesto anual de infraestructura en la nube de Atlántica?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 1. Alcance",
+          "puntuacion": 4.3172
+        },
+        {
+          "id": "R-17",
+          "pregunta": "¿Qué herramienta de monitorización usamos para las alertas de producción?",
+          "primer_resultado": "10_procedimiento_incidencias.md › 3. Flujo",
+          "puntuacion": 5.6562
+        },
+        {
+          "id": "R-18",
+          "pregunta": "¿Nos hacen descuento si reservamos las máquinas por un año (instancias reservadas o Savings Plans)?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 5. Cómputo",
+          "puntuacion": 3.6799
+        },
+        {
+          "id": "R-19",
+          "pregunta": "¿Qué versión de Terraform hay que usar para desplegar la infraestructura?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 2. Regiones",
+          "puntuacion": 4.6683
+        }
+      ]
+    },
+    {
+      "configuracion": "2. Semántica embeddinggemma (1500)",
+      "trozos": 33,
+      "indexado_s": 11.46,
+      "hit@1": 0.923,
+      "hit@3": 1,
+      "mrr@3": 0.962,
+      "hit@3_seccion": 0.923,
+      "fallos@3_seccion": [
+        "R-09"
+      ],
+      "fallos@3": [],
+      "latencia_media_ms": 63.0,
+      "tipo_puntuacion": "coseno",
+      "primer_resultado_con_fuente": [
+        {
+          "id": "R-01",
+          "acierto@1": true,
+          "puntuacion": 0.5179
+        },
+        {
+          "id": "R-02",
+          "acierto@1": true,
+          "puntuacion": 0.5309
+        },
+        {
+          "id": "R-03",
+          "acierto@1": true,
+          "puntuacion": 0.7626
+        },
+        {
+          "id": "R-04",
+          "acierto@1": true,
+          "puntuacion": 0.8089
+        },
+        {
+          "id": "R-06",
+          "acierto@1": true,
+          "puntuacion": 0.5886
+        },
+        {
+          "id": "R-07",
+          "acierto@1": false,
+          "puntuacion": 0.4128
+        },
+        {
+          "id": "R-08",
+          "acierto@1": true,
+          "puntuacion": 0.5148
+        },
+        {
+          "id": "R-09",
+          "acierto@1": true,
+          "puntuacion": 0.4071
+        },
+        {
+          "id": "R-10",
+          "acierto@1": true,
+          "puntuacion": 0.4664
+        },
+        {
+          "id": "R-11",
+          "acierto@1": true,
+          "puntuacion": 0.4633
+        },
+        {
+          "id": "R-12",
+          "acierto@1": true,
+          "puntuacion": 0.4688
+        },
+        {
+          "id": "R-14",
+          "acierto@1": true,
+          "puntuacion": 0.6484
+        },
+        {
+          "id": "R-15",
+          "acierto@1": true,
+          "puntuacion": 0.5041
+        }
+      ],
+      "min_puntuacion_top1_en_aciertos": 0.4071,
+      "sin_fuente": [
+        {
+          "id": "R-16",
+          "pregunta": "¿Cuál es el presupuesto anual de infraestructura en la nube de Atlántica?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 1. Alcance",
+          "puntuacion": 0.5954
+        },
+        {
+          "id": "R-17",
+          "pregunta": "¿Qué herramienta de monitorización usamos para las alertas de producción?",
+          "primer_resultado": "10_procedimiento_incidencias.md › 3. Flujo",
+          "puntuacion": 0.3454
+        },
+        {
+          "id": "R-18",
+          "pregunta": "¿Nos hacen descuento si reservamos las máquinas por un año (instancias reservadas o Savings Plans)?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 6. Bases de datos",
+          "puntuacion": 0.2865
+        },
+        {
+          "id": "R-19",
+          "pregunta": "¿Qué versión de Terraform hay que usar para desplegar la infraestructura?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 1. Alcance",
+          "puntuacion": 0.5313
+        }
+      ]
+    },
+    {
+      "configuracion": "3. Híbrida RRF k=60 (1500)",
+      "trozos": 33,
+      "indexado_s": 11.46,
+      "hit@1": 0.769,
+      "hit@3": 0.923,
+      "mrr@3": 0.846,
+      "hit@3_seccion": 0.769,
+      "fallos@3_seccion": [
+        "R-06",
+        "R-07",
+        "R-10"
+      ],
+      "fallos@3": [
+        {
+          "id": "R-10",
+          "tipo": "parafrasis",
+          "pregunta": "Si se cae todo de madrugada, ¿hay alguien de turno para atenderlo?",
+          "esperado": "10_procedimiento_incidencias.md › 2. Guardia",
+          "recuperados": [
+            {
+              "referencia": "02_politica_seguridad_informacion.md › 1. Objeto",
+              "puntuacion": 0.0291
+            },
+            {
+              "referencia": "02_politica_seguridad_informacion.md › 8. Incumplimientos",
+              "puntuacion": 0.029
+            },
+            {
+              "referencia": "02_politica_seguridad_informacion.md › 6. Incidentes de seguridad",
+              "puntuacion": 0.029
+            }
+          ]
+        }
+      ],
+      "latencia_media_ms": 61.5,
+      "tipo_puntuacion": "rrf",
+      "primer_resultado_con_fuente": [
+        {
+          "id": "R-01",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-02",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-03",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-04",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-06",
+          "acierto@1": true,
+          "puntuacion": 0.0325
+        },
+        {
+          "id": "R-07",
+          "acierto@1": false,
+          "puntuacion": 0.0318
+        },
+        {
+          "id": "R-08",
+          "acierto@1": false,
+          "puntuacion": 0.0315
+        },
+        {
+          "id": "R-09",
+          "acierto@1": true,
+          "puntuacion": 0.0325
+        },
+        {
+          "id": "R-10",
+          "acierto@1": false,
+          "puntuacion": 0.0291
+        },
+        {
+          "id": "R-11",
+          "acierto@1": true,
+          "puntuacion": 0.0311
+        },
+        {
+          "id": "R-12",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-14",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-15",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        }
+      ],
+      "min_puntuacion_top1_en_aciertos": 0.0311,
+      "sin_fuente": [
+        {
+          "id": "R-16",
+          "pregunta": "¿Cuál es el presupuesto anual de infraestructura en la nube de Atlántica?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 1. Alcance",
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-17",
+          "pregunta": "¿Qué herramienta de monitorización usamos para las alertas de producción?",
+          "primer_resultado": "10_procedimiento_incidencias.md › 3. Flujo",
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-18",
+          "pregunta": "¿Nos hacen descuento si reservamos las máquinas por un año (instancias reservadas o Savings Plans)?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 5. Cómputo",
+          "puntuacion": 0.0323
+        },
+        {
+          "id": "R-19",
+          "pregunta": "¿Qué versión de Terraform hay que usar para desplegar la infraestructura?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 1. Alcance",
+          "puntuacion": 0.0325
+        }
+      ]
+    },
+    {
+      "configuracion": "4. Semántica embeddinggemma (500)",
+      "trozos": 35,
+      "indexado_s": 5.28,
+      "hit@1": 0.923,
+      "hit@3": 1,
+      "mrr@3": 0.962,
+      "hit@3_seccion": 0.923,
+      "fallos@3_seccion": [
+        "R-09"
+      ],
+      "fallos@3": [],
+      "latencia_media_ms": 56.1,
+      "tipo_puntuacion": "coseno",
+      "primer_resultado_con_fuente": [
+        {
+          "id": "R-01",
+          "acierto@1": true,
+          "puntuacion": 0.5179
+        },
+        {
+          "id": "R-02",
+          "acierto@1": true,
+          "puntuacion": 0.5309
+        },
+        {
+          "id": "R-03",
+          "acierto@1": true,
+          "puntuacion": 0.7626
+        },
+        {
+          "id": "R-04",
+          "acierto@1": true,
+          "puntuacion": 0.8089
+        },
+        {
+          "id": "R-06",
+          "acierto@1": true,
+          "puntuacion": 0.5886
+        },
+        {
+          "id": "R-07",
+          "acierto@1": false,
+          "puntuacion": 0.4128
+        },
+        {
+          "id": "R-08",
+          "acierto@1": true,
+          "puntuacion": 0.5148
+        },
+        {
+          "id": "R-09",
+          "acierto@1": true,
+          "puntuacion": 0.4071
+        },
+        {
+          "id": "R-10",
+          "acierto@1": true,
+          "puntuacion": 0.4664
+        },
+        {
+          "id": "R-11",
+          "acierto@1": true,
+          "puntuacion": 0.4633
+        },
+        {
+          "id": "R-12",
+          "acierto@1": true,
+          "puntuacion": 0.4688
+        },
+        {
+          "id": "R-14",
+          "acierto@1": true,
+          "puntuacion": 0.6484
+        },
+        {
+          "id": "R-15",
+          "acierto@1": true,
+          "puntuacion": 0.5041
+        }
+      ],
+      "min_puntuacion_top1_en_aciertos": 0.4071,
+      "sin_fuente": [
+        {
+          "id": "R-16",
+          "pregunta": "¿Cuál es el presupuesto anual de infraestructura en la nube de Atlántica?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 1. Alcance",
+          "puntuacion": 0.5954
+        },
+        {
+          "id": "R-17",
+          "pregunta": "¿Qué herramienta de monitorización usamos para las alertas de producción?",
+          "primer_resultado": "10_procedimiento_incidencias.md › 3. Flujo",
+          "puntuacion": 0.3454
+        },
+        {
+          "id": "R-18",
+          "pregunta": "¿Nos hacen descuento si reservamos las máquinas por un año (instancias reservadas o Savings Plans)?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 6. Bases de datos",
+          "puntuacion": 0.2865
+        },
+        {
+          "id": "R-19",
+          "pregunta": "¿Qué versión de Terraform hay que usar para desplegar la infraestructura?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 1. Alcance",
+          "puntuacion": 0.5313
+        }
+      ]
+    },
+    {
+      "configuracion": "5. Híbrida RRF k=60 con código del documento",
+      "trozos": 33,
+      "indexado_s": 5.71,
+      "hit@1": 0.769,
+      "hit@3": 0.923,
+      "mrr@3": 0.846,
+      "hit@3_seccion": 0.769,
+      "fallos@3_seccion": [
+        "R-06",
+        "R-07",
+        "R-10"
+      ],
+      "fallos@3": [
+        {
+          "id": "R-10",
+          "tipo": "parafrasis",
+          "pregunta": "Si se cae todo de madrugada, ¿hay alguien de turno para atenderlo?",
+          "esperado": "10_procedimiento_incidencias.md › 2. Guardia",
+          "recuperados": [
+            {
+              "referencia": "06_politica_infraestructura_cloud.md › 9. Cambios",
+              "puntuacion": 0.0292
+            },
+            {
+              "referencia": "02_politica_seguridad_informacion.md › 6. Incidentes de seguridad",
+              "puntuacion": 0.029
+            },
+            {
+              "referencia": "02_politica_seguridad_informacion.md › 8. Incumplimientos",
+              "puntuacion": 0.0288
+            }
+          ]
+        }
+      ],
+      "latencia_media_ms": 57.3,
+      "tipo_puntuacion": "rrf",
+      "primer_resultado_con_fuente": [
+        {
+          "id": "R-01",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-02",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-03",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-04",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-06",
+          "acierto@1": true,
+          "puntuacion": 0.0325
+        },
+        {
+          "id": "R-07",
+          "acierto@1": false,
+          "puntuacion": 0.0318
+        },
+        {
+          "id": "R-08",
+          "acierto@1": false,
+          "puntuacion": 0.0315
+        },
+        {
+          "id": "R-09",
+          "acierto@1": true,
+          "puntuacion": 0.0323
+        },
+        {
+          "id": "R-10",
+          "acierto@1": false,
+          "puntuacion": 0.0292
+        },
+        {
+          "id": "R-11",
+          "acierto@1": true,
+          "puntuacion": 0.0311
+        },
+        {
+          "id": "R-12",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-14",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-15",
+          "acierto@1": true,
+          "puntuacion": 0.0328
+        }
+      ],
+      "min_puntuacion_top1_en_aciertos": 0.0311,
+      "sin_fuente": [
+        {
+          "id": "R-16",
+          "pregunta": "¿Cuál es el presupuesto anual de infraestructura en la nube de Atlántica?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 1. Alcance",
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-17",
+          "pregunta": "¿Qué herramienta de monitorización usamos para las alertas de producción?",
+          "primer_resultado": "10_procedimiento_incidencias.md › 3. Flujo",
+          "puntuacion": 0.0328
+        },
+        {
+          "id": "R-18",
+          "pregunta": "¿Nos hacen descuento si reservamos las máquinas por un año (instancias reservadas o Savings Plans)?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 5. Cómputo",
+          "puntuacion": 0.0323
+        },
+        {
+          "id": "R-19",
+          "pregunta": "¿Qué versión de Terraform hay que usar para desplegar la infraestructura?",
+          "primer_resultado": "06_politica_infraestructura_cloud.md › 9. Cambios",
+          "puntuacion": 0.0323
+        }
+      ]
+    }
+  ]
+}
