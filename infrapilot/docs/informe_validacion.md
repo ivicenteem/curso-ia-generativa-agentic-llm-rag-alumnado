@@ -73,7 +73,7 @@ Versión completa: `documental/rubrica_juez.md`.
 
 **Qué miramos primero:** los documentos que el juez da por aptos y el equipo no. Ese es el error grave, porque dejaría pasar una solicitud mala. Lo contrario solo cuesta una revisión de más.
 
-**La prueba no es ciega en E2-02.** Las PR #91 y #92 señalaron su error antes de que el equipo puntuara. Lo que las personas digan de ese documento no sirve para medir si lo habrían visto solas; sí sirve para ver si lo detecta el juez.
+**La prueba no es ciega del todo.** Fiorella vio las notas del juez antes de puntuar, porque es quien lo ejecuta. Alex supo antes de puntuar qué fallos tuvo una primera prueba del juez en E2-02 y E2-13. Además, en E2-02 nadie puntúa a ciegas: las PR #91 y #92 señalaron su error antes de que el equipo puntuara. Lo que las personas digan de ese documento no sirve para medir si lo habrían visto solas; sí sirve para ver si lo detecta el juez.
 
 **Antecedente.** En los ejercicios de esta sesión probamos dos modelos como jueces de otro documento, un informe de estado, con otra rúbrica: una versión correcta y cuatro estropeadas, dos veces cada una. Ninguno distinguió la correcta: `granite4:micro` respondió siempre «no cumple» y `gemma3:4b`, siempre «cumple» ([salida completa](https://github.com/ivicenteem/curso-ia-generativa-agentic-llm-rag-alumnado/blob/b731dd6/sesion_12_documentacion/ejercicios/prueba_juez_s12.txt)). No sustituye a esta calibración, pero explica por qué no damos por bueno al juez sin medirlo.
 
@@ -98,7 +98,7 @@ Los cinco primeros están descritos en la PR #91. De los seis, **cuatro los enco
 | --- | --- | --- | --- |
 | Comprobación `ventana` | Aceptaba fechas dentro de un cierre | Humana (Alex), con un texto de prueba | PR #89 |
 | Comprobación `marcha_atras` | Aceptaba «No es posible revertir el cambio» | Humana (Alex), con un texto de prueba | PR #89 |
-| Juez | La entrada no cabe en el contexto por defecto de Ollama en el equipo de prueba (4.096 tokens): E2-02 ocupa 5.548 y E2-01, 8.593 con `gemma3:4b`. El servidor responde con un error 400 | Humana (Alex), midiendo la entrada sin pedir notas | Pendiente: ampliar el contexto del servidor |
+| Juez | La entrada no cabe en el contexto por defecto de Ollama en el equipo de prueba (4.096 tokens): E2-02 ocupa 5.548 y E2-01, 8.593 con `gemma3:4b`. El servidor responde con un error 400 | Humana (Alex), midiendo la entrada sin pedir notas | Corregido: `OLLAMA_CONTEXT_LENGTH=16384`. Con la primera versión completa del juez ya se evaluaron los cinco documentos ([resultado](https://github.com/ivicenteem/curso-ia-generativa-agentic-llm-rag-alumnado/blob/ae409af/infrapilot/salidas/validacion.json)) |
 
 ## 6. Trazabilidad
 
