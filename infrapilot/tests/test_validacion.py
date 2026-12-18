@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import csv
+import json
 from typing import Any
 
+from comun import llm
 from documental import validacion as validador
 from documental.modelo import SECCIONES, Dato, Fuente, SolicitudCAB
 from documental.trazabilidad import ventana_propuesta
@@ -182,6 +185,8 @@ def test_juez_recibe_documento_y_datos_de_origen_con_esquema_y_temperatura_cero(
     assert "restaurar la configuración anterior" in llamada["entrada"].casefold()
     assert llamada["esquema"] is validador.JuicioSolicitud
     assert llamada["opciones"]["temperatura"] == 0
+    assert "prohibiciones, excepciones, negaciones" in llamada["opciones"]["sistema"]
+    assert "tanto la afirmación del documento como el dato de origen" in llamada["opciones"]["sistema"]
     assert juicio.puntuacion_total == 8
     assert juicio.cumple
 
@@ -194,6 +199,53 @@ def test_juez_elige_un_modelo_distinto_si_el_servidor_lo_ofrece(monkeypatch):
     solicitud.metadatos["modelo"] = validador.llm.MODELO_CHAT
 
     assert validador._modelo_juez(solicitud) == "otro-modelo"
+
+
+def test_evaluacion_con_llm_falso_guarda_json_csv_y_muestra_reproducible(tmp_path, monkeypatch):
+    monkeypatch.setenv("JUDGE_MODEL", "gemma3:4b")
+    respuesta = {
+        "fidelidad_datos": {"puntuacion": 2, "evidencia": "El total coincide con los datos."},
+        "no_inventa": {"puntuacion": 2, "evidencia": "No hay afirmaciones sin respaldo. "},
+        "marcha_atras": {"puntuacion": 2, "evidencia": "Restaura la configuración anterior."},
+        "claridad_cab": {"puntuacion": 2, "evidencia": "La solicitud se entiende."},
+        "observaciones": [],
+    }
+    falso = llm.usar_llm_falso([json.dumps(respuesta)] * 5)
+    solicitudes = []
+    for id_entrada in ("E2-01", "E2-02", "E2-04", "E2-10", "E2-13"):
+        solicitud = solicitud_valida()
+        solicitud.id_entrada = id_entrada
+        solicitud.metadatos.update(
+            peticion=f"Petición original {id_entrada}",
+            resultados={
+                "validar_peticion": {"conforme": True, "incumplimientos": []},
+                "estimar_coste": {"total": 44},
+            },
+        )
+        solicitudes.append(solicitud)
+
+    ruta_json = tmp_path / "salidas" / "validacion.json"
+    ruta_csv = tmp_path / "calibracion" / "notas_juez.csv"
+    informe = validador.ejecutar_evaluacion(solicitudes, ruta_validacion=ruta_json, ruta_notas=ruta_csv)
+
+    guardado = json.loads(ruta_json.read_text(encoding="utf-8"))
+    with ruta_csv.open(encoding="utf-8", newline="") as archivo:
+        notas_csv = list(csv.DictReader(archivo, delimiter=";"))
+    ids = [solicitud.id_entrada for solicitud in solicitudes]
+    assert guardado["huella_rubrica"] == validador.huella(validador.RUBRICA.read_text(encoding="utf-8"))
+    assert guardado["muestra_revision"] == {
+        "porcentaje": 20,
+        "semilla": 42,
+        "ids": validador.muestra_revision(ids, 20, semilla=42),
+    }
+    assert [doc["modelo_juez"] for doc in guardado["solicitudes"]] == ["gemma3:4b"] * 5
+    assert all(doc["segundos_juez"] >= 0 and doc["segundos_comprobaciones"] >= 0 for doc in guardado["solicitudes"])
+    assert [fila["id"] for fila in notas_csv] == ids
+    assert all(fila["fidelidad_datos"] == "2" for fila in notas_csv)
+    assert all(value == value.strip() for value in guardado["solicitudes"][0]["motivos"].values())
+    assert len(falso.recibidos) == 5
+    assert "Petición original E2-01" in falso.recibidos[0][-1]["content"]
+    assert informe["solicitudes"][0]["puntuacion_total"] == 8
 
 
 def test_muestra_revision_es_reproducible_y_respeta_el_minimo():
