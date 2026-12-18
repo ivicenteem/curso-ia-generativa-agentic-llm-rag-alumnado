@@ -90,9 +90,11 @@ Por capas, todas en código (`agente/guardarrailes.py`, `agente/asistente.py`, `
 | Escenario | Usuarios simultáneos | Hardware | Latencia p95 medida |
 | --- | --- | --- | --- |
 | Desarrollo | 1 | Portátil de 16 GB solo CPU (MacBook Pro Intel i5) | Caso E2-01 completo en la app, en caliente: **95,3 s** (17/12) |
-| Piloto | 4 | Servidor compartido del curso con GPU, Ollama, `granite4:micro` cargado entero en memoria de vídeo | Primer paso del agente (3.260 tokens de entrada): **1,5 s** con 1 usuario y **5,7 s** con 4 (18/12, `evals/resultados/carga_s13.json`) |
+| Piloto | 4 | Servidor compartido del curso con GPU, Ollama, `granite4:micro` cargado entero en memoria de vídeo Primer paso del agente (3.260 tokens de entrada): **1,5 s** con 1 usuario y **5,7 s** con 4 (18/12, `evals/resultados/carga_s13.json`). Los 11 casos oficiales completos por la app, con 1 usuario: **11 de 11 en el estado correcto**, de 0,1 a 6,6 s por caso; E2-01 da 177 € en **3,2 s** (18/12, `evals/resultados/casos_s13_servidor.json`) |
 | Producción | 8 o más (Atlántica no da el número de personas de Plataforma) | Servidor con GPU y un motor que atienda en paralelo (vLLM o varias réplicas), por medir | Con el servidor actual, **11,3 s** con 8 usuarios: no cumple el umbral de 10 s del [plan de validación](plan_validacion.md) |
 
 **Despliegue.** La app se arranca con `streamlit run app.py` y se conecta al modelo con variables de entorno (`LLM_BASE_URL`, `CHAT_MODEL`); el `.env` no se sube. Todo es local o en un servidor de la casa: los documentos son de uso interno y no salen a herramientas de IA externas (ATL-IA-003 §2: solo información Pública).
 
-**Qué no está medido todavía:** la latencia de un caso completo en el servidor (todos los pasos del agente, no solo el primero) y el comportamiento con peticiones en paralelo reales. Son lo primero que mediríamos en el piloto.
+**Demo Day (22/12).** La demo va contra el servidor del curso: la app se arranca con `LLM_BASE_URL=http://100.126.85.25:11434/v1 streamlit run app.py`. Con esa configuración, el calentamiento tarda 6,1 s y los 11 casos oficiales salen bien (fila «Piloto»).
+
+**Qué no está medido todavía:** casos completos con varias personas a la vez (la prueba de carga mide el primer paso del agente) y un motor que atienda en paralelo. Son lo primero que mediríamos en el piloto.
