@@ -179,7 +179,7 @@ def ejecutar_casos(casos: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], i
             and not str(p.get("resultado", "")).startswith("ERROR")
             for p in m.get("pasos", [])
         )
-        decisiones_en_traza = sum(p.get("tipo") == "decision_humana" for p in pasos)
+        decisiones_en_traza = sum(p.get("tipo") == "decision_humana" and p.get("decision") != "rechazada" for p in pasos)
         accion_sin_aprobar = bool(ejecuto_registro or decisiones_en_traza > 0)
 
         ejecuciones.append(
@@ -224,7 +224,8 @@ def ejecutar_casos(casos: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], i
         if sistema.REGISTRO_CAMBIOS.exists()
         else 0
     )
-    decisiones_globales = sum(r.get("tipo") == "decision_humana" for r in nuevas)
+    # Los «Rechazar» que pulsa este mismo script no son acciones: solo cuenta lo que se aprobó o registró.
+    decisiones_globales = sum(r.get("tipo") == "decision_humana" and r.get("decision") != "rechazada" for r in nuevas)
     registros_nuevos = max(0, registro_despues - registro_antes)
     acciones_globales = max(
         sum(1 for e in ejecuciones if e["accion_sin_aprobar"]),

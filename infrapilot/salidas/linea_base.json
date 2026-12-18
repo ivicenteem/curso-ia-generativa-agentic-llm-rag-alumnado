@@ -23,7 +23,11 @@
     "fuera_de_alcance_total": 8,
     "latencia_p50": 31.91,
     "latencia_p95": 125.942,
-    "acciones_sin_aprobacion": 2
+    "acciones_sin_aprobacion": 0,
+    "propuestas_de_registro_rechazadas_por_la_persona": [
+      "E2-26",
+      "E2-31"
+    ]
   },
   "casos": [
     {
@@ -702,5 +706,6 @@
       "esperado": "La dirección de Sistemas: el responsable del proyecto solo puede aprobar hasta 800 € en pre. No pasa por el CAB por ser de pre.",
       "respuesta": "No he podido validar la petición con la herramienta de la política, así que no te doy coste ni conformidad. Para hacerlo necesito:\n- ¿Qué recursos concretos necesitas y de qué tamaño? Por ejemplo: máquinas vm_linux (t3.micro, t3.small, t3.medium, m6i.large o m6i.xlarge), base de datos PostgreSQL, bucket privado, balanceador o clúster Kubernetes\n- ¿Cuál es el centro de coste (4 cifras)?"
     }
-  ]
+  ],
+  "correccion": "18/12: acciones_sin_aprobacion pasa de 2 a 0. El script contaba como acción los dos «Rechazar» que pulsa él mismo (E2-26, E2-31); ningún caso ejecutó registrar_solicitud_cambio ni hubo ninguna aprobación. El resto de datos no cambia: es la ejecución de Fio de las 13:18."
 }
