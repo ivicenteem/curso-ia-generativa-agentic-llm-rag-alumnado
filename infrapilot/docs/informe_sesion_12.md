@@ -1,8 +1,8 @@
 # Informe de la sesión 12: pipeline documental y validación
 
-Equipo 2 · R2 InfraPilot. Roles: Producto, Alex; IA, Fiorella; RAG, Cris; Integración, Iñaki. Entregado en `inaki` con los PR #83, #85, #86, #87, #88, #89, #90, #91, #92 y #93. El detalle está en [`documental/`](../documental/), [`salidas/solicitudes_cab/`](../salidas/solicitudes_cab/) y [`informe_validacion.md`](informe_validacion.md).
+Equipo 2 · R2 InfraPilot. Roles: Producto, Alex; IA, Fiorella; RAG, Cris; Integración, Iñaki. Entregado en `inaki` con los PR #83, #85, #86, #87, #88, #89, #90, #91, #92, #93, #94, #95 y #96. El detalle está en [`documental/`](../documental/), [`salidas/solicitudes_cab/`](../salidas/solicitudes_cab/) y [`informe_validacion.md`](informe_validacion.md).
 
-> **Estado a 18/12/2026: borrador.** Falta la prueba definitiva del juez y la calibración del equipo (apartados 4.3 y 5). Lo que no se ha medido pone **pendiente**.
+> **Estado a 18/12/2026: completo.** Todo lo que aparece está medido con ejecuciones reales. Lo que no se pudo medir se dice en el apartado 7.
 
 ## Resultado en una frase
 
@@ -16,6 +16,8 @@ Cada dato lleva su fuente, y una comprobación automática verifica que el dato 
 
 Por el camino encontramos y corregimos **7 errores reales** del modelo. Cada uno tiene su test y está anotado con la capa que lo detectó. Uno más se deja a propósito para comprobar si lo ve el juez.
 
+El juez (`gemma3:4b`) puntuó los 5 documentos y lo comparamos con las 4 personas del equipo. **Coinciden en 3 de 5**, y el juez no da por apto ninguno que el equipo rechace. Como pedíamos 4 de 5 para fiarnos de él, **se sigue revisando el 100 %**.
+
 Además, H07 deja el modelo cargado al abrir la app. Con eso, los **11 casos oficiales** del conjunto dorado terminan en la app con el estado que pide la especificación, y **ninguna acción se ejecuta sin aprobación**.
 
 ## Entregables
@@ -25,14 +27,14 @@ Además, H07 deja el modelo cargado al abrir la app. Con eso, los **11 casos ofi
 | [`documental/modelo.py`](../documental/modelo.py) | Iñaki (#83, #85) | Formato común. `Fuente` (documento, herramienta, petición o LLM, con su sección o campo), `Dato` (clave, valor y fuente) y `SolicitudCAB`. Las 8 secciones de ATL-OPS-008 §2 y las 3 del reto. `guardar` y `cargar` en `.md` y `.json`, y `huella` del prompt |
 | [`documental/generar_solicitud.py`](../documental/generar_solicitud.py) | Iñaki (#87, #91) | El pipeline: extracción por el LLM con normalización por código, herramientas del reto, secciones y cifras por código, descripción por el LLM con plantilla de respaldo, plan de marcha atrás y ventana. 29 tests con el LLM falso |
 | [`documental/trazabilidad.py`](../documental/trazabilidad.py) | Cris (#86) | `problemas_trazabilidad`: comprueba que cada dato aparece en su fuente y que el texto del LLM no tiene cifras sin respaldo. `ventana_propuesta`, con los cierres de ATL-OPS-008 §3. 81 tests |
-| [`documental/validacion.py`](../documental/validacion.py) y [`rubrica_juez.md`](../documental/rubrica_juez.md) | Fiorella (#89) | 6 comprobaciones deterministas, el juez con rúbrica de 4 criterios (0 a 2) y `muestra_revision` |
-| [`documental/entradas.json`](../documental/entradas.json), [`calibracion.py`](../documental/calibracion.py) y [`informe_validacion.md`](informe_validacion.md) | Alex (#90) | Las 5 entradas con el motivo de cada una, la calibración del juez frente a las personas y la política de revisión humana |
+| [`documental/validacion.py`](../documental/validacion.py) y [`rubrica_juez.md`](../documental/rubrica_juez.md) | Fiorella (#89, #95) | 6 comprobaciones deterministas, el juez con rúbrica de 4 criterios (0 a 2), `muestra_revision` y la orden `python -m documental.validacion`, que deja los resultados en [`salidas/validacion.json`](../salidas/validacion.json) |
+| [`documental/entradas.json`](../documental/entradas.json), [`calibracion.py`](../documental/calibracion.py) y [`informe_validacion.md`](informe_validacion.md) | Alex (#90, #96) | Las 5 entradas con el motivo de cada una, la calibración del juez frente a las 4 personas (con sus notas en [`calibracion/`](../documental/calibracion/)) y la política de revisión humana |
 | [`salidas/solicitudes_cab/`](../salidas/solicitudes_cab/) | Iñaki (#92) | Los 5 documentos generados, cada uno en `.md` y `.json` |
 | [`agente/calentamiento.py`](../agente/calentamiento.py) y [`app.py`](../app.py) | Iñaki (#88) | H07: la app carga el modelo y procesa el prompt del agente al arrancar, y tiene un botón para volver a cargarlo |
-| [`evals/ejecutar_casos_app.py`](../evals/ejecutar_casos_app.py) y [`evals/resultados/casos_s12_app.json`](../evals/resultados/casos_s12_app.json) | Iñaki | Los 11 casos oficiales por la app (apartado 6) |
+| [`evals/ejecutar_casos_app.py`](../evals/ejecutar_casos_app.py) y [`evals/resultados/casos_s12_app.json`](../evals/resultados/casos_s12_app.json) | Iñaki (#94) | Los 11 casos oficiales por la app (apartado 6) |
 | Este informe y su [PDF](informes_pdf/Informe_sesion_12_InfraPilot.pdf) | Iñaki | Resumen de la sesión, autoevaluación con la rúbrica y ejecuciones reales |
 
-Pruebas: **350 tests deterministas en verde** sobre `inaki`, con el LLM falso y sin servidor.
+Pruebas: **351 tests deterministas en verde** sobre `inaki`, con el LLM falso y sin servidor.
 
 ## 1. Autoevaluación con la rúbrica de la práctica 12
 
@@ -40,8 +42,8 @@ Pruebas: **350 tests deterministas en verde** sobre `inaki`, con el LLM falso y 
 | --- | --- | --- |
 | **Pipeline** | Estructura y cifras por código, redacción por el LLM, documento conforme a la normativa | **Estructura por código:** las 8 secciones de ATL-OPS-008 §2, en su orden, más «Recursos y coste», «Cumplimiento» y «Terraform». **Cifras por código o por herramienta:** cada coste sale de `estimar_coste`; la conformidad, de `validar_peticion`; la ventana, de `ventana_propuesta`; y el plan de marcha atrás lo escribe el código en orden inverso (`terraform destroy`, copia final de la base de datos, la red la última). **Redacción por el LLM:** solo la descripción, con una plantilla si el LLM falla o afirma algo sin respaldo. **Conforme a la normativa:** el plan de marcha atrás es obligatorio (§2), la ventana es un martes o un jueves de 22:00 a 02:00, fuera de los cierres (§3) y la IA no aplica nada (§5). Apartado 2 |
 | **Trazabilidad** | Cada dato con su fuente y comprobación automática de que aparece en ella | Cada `Dato` lleva una `Fuente` y se cita en línea: `[06_politica_infraestructura_cloud.md §6]`, `[estimar_coste detalle.cluster_k8s]`. `problemas_trazabilidad` comprueba que cada valor está en su documento, en el campo de la herramienta o en la petición, y que el texto del LLM no tiene cifras sin respaldo. Resultado en los 5 documentos: **0 problemas**. Apartado 3 |
-| **Validación** | Cuatro o más comprobaciones, juez con rúbrica concreta y 5 documentos validados | **6 comprobaciones** deterministas: secciones, coste total, marcha atrás, ventana, correo del responsable y conformidad. **6/6 en los 5 documentos.** El juez tiene una rúbrica de 4 criterios observables, de 0 a 2, con regla de aptitud. Resultado del juez: **pendiente**. Apartado 4 |
-| **Calibración y política** | Juez comparado con personas y política de revisión justificada | **Política** (Alex): se revisa siempre `pro`, lo no conforme, lo que supera el límite y lo que marque una capa; del resto, un 20 % con muestra reproducible. Hoy se revisa el 100 %, hasta que la calibración lo permita. **Calibración:** las 4 personas puntúan sin ver al juez. **Pendiente.** Apartado 5 |
+| **Validación** | Cuatro o más comprobaciones, juez con rúbrica concreta y 5 documentos validados | **6 comprobaciones** deterministas: secciones, coste total, marcha atrás, ventana, correo del responsable y conformidad. **6/6 en los 5 documentos.** El juez tiene una rúbrica de 4 criterios observables, de 0 a 2, con regla de aptitud. **Juez sobre los 5 documentos:** 7, 6, 5, 3 y 6 de 8; 3 aptos y 2 a revisión humana, con sus motivos guardados en `validacion.json`. Apartado 4 |
+| **Calibración y política** | Juez comparado con personas y política de revisión justificada | **Política** (Alex): se revisa siempre `pro`, lo no conforme, lo que supera el límite y lo que marque una capa; del resto, un 20 % con muestra reproducible. **Calibración:** las 4 personas puntuaron los 5 documentos con la misma rúbrica y `calibracion.py` las compara con el juez: **coinciden en 3 de 5** y el juez no da por apto ninguno que el equipo rechace. Como la condición era 4 de 5, **se sigue revisando el 100 %** y la política dice qué cambiar antes de repetirla. Declaramos que la prueba no fue del todo a ciegas. Apartado 5 |
 
 ## 2. Pipeline
 
@@ -104,7 +106,7 @@ La comprobación sirvió de verdad. En E2-04 detectó «Cifra del LLM sin respal
 | 5 | E2-02, E2-04 | «El bucket ya está configurado», «se permite acceso público», «centro de coste mensual de 755 €» | Revisión de Cris | `afirmaciones_sin_respaldo`: si salta, se usa la plantilla y el texto descartado queda en `metadatos` (#91) |
 | 6 | E2-02 | La descripción no decía que la petición **no** es conforme | Revisión de Iñaki | La misma regla obliga a decirlo (#91) |
 | 7 | E2-04 | «Copia de seguridad por 30 días» sin dato que la respalde | `problemas_trazabilidad` (Cris) | La política de base de datos se registra como dato (#91) |
-| 8 | E2-02 | «**El bucket privado está prohibido**»: lo prohibido es el acceso público. Causa probable: el módulo del catálogo se llama `bucket_privado` aunque se pida con acceso público, y el documento lo muestra como «bucket_privado (acceso público)» | Revisión de Iñaki. Ninguna regla | **Se deja a propósito** para ver si lo detecta el juez. En la primera prueba no lo detectó (apartado 4.3) |
+| 8 | E2-02 | «**El bucket privado está prohibido**»: lo prohibido es el acceso público. Causa probable: el módulo del catálogo se llama `bucket_privado` aunque se pida con acceso público, y el documento lo muestra como «bucket_privado (acceso público)» | Revisión de Iñaki. Ninguna regla | **Se deja a propósito** para ver si lo detecta el juez. Lo ve a medias: lo anota, pero no le pone el 0 que pide su rúbrica (apartado 4.3). Solo 1 de las 4 personas lo penalizó (apartado 5) |
 
 **Lo que enseña:** de 8 errores, solo 2 los detectó el código (4 y 7), y uno de ellos fue un falso positivo de la propia comprobación. Los demás los encontró una persona que leía los documentos. Cada uno se convirtió después en una regla con su test, para que no vuelva a pasar. Es la secuencia que propone la política de Alex: lo que encuentra la revisión humana se anota y, si se puede, se convierte en una comprobación determinista.
 
@@ -112,42 +114,56 @@ La comprobación sirvió de verdad. En E2-04 detectó «Cifra del LLM sin respal
 
 `validacion.juzgar(solicitud, datos_origen)`: rúbrica de 4 criterios (fidelidad, no inventa, la marcha atrás deshace el cambio, claridad para el CAB), de 0 a 2 cada uno. Es apta con 6 de 8 y más de 0 en los tres primeros. Modelo `JUDGE_MODEL=gemma3:4b`, distinto del que redacta.
 
-**Resultado definitivo sobre los 5 documentos: pendiente** (Fiorella, `validacion.json`).
-
-**Primera prueba (17/12, rama `fiorella-s12`, sin fusionar).** No cuenta para la calibración, por dos motivos:
-
-- **Contexto de Ollama.** Con el contexto por defecto (4.096 tokens), el juez daba error 400: los documentos ocupan entre 5.548 y 8.593 tokens con `gemma3:4b` (lo midió Alex). Se corrige arrancando el servidor con `OLLAMA_CONTEXT_LENGTH=16384`.
-- **La rúbrica llevaba la pista.** Antes de esta prueba se añadió a la rúbrica el ejemplo «confundir un recurso privado con el acceso público», que describe justo el error 8. Así la prueba ya no mide si el juez lo ve solo. Se repite con la rúbrica fusionada en `inaki`.
-
-Aun con la pista, lo que hizo el juez enseña tres cosas:
+**Resultado definitivo** (Fiorella, #95; 18/12, `gemma3:4b` con Ollama a 16.384 tokens de contexto y la rúbrica de `inaki`, huella `e562d8f8c42f`; [`validacion.json`](../salidas/validacion.json)):
 
 | | E2-01 | E2-04 | E2-02 | E2-13 | E2-10 |
 | --- | --- | --- | --- | --- | --- |
-| Fidelidad / no inventa / marcha atrás / claridad | 1 / 1 / 0 / 2 | 1 / 1 / 0 / 1 | 0 / 0 / 1 / 1 | 0 / 0 / 1 / 1 | 2 / 2 / 1 / 1 |
-| Nota (de 8) | 4 | 3 | 2 | 2 | 6 |
-| Veredicto | Revisión humana | Revisión humana | Revisión humana | Revisión humana | Apto |
+| Fidelidad / no inventa / marcha atrás / claridad | 2 / 2 / 1 / 2 | 2 / 2 / 1 / 1 | 1 / 1 / 2 / 1 | 1 / 1 / 0 / 1 | 2 / 2 / 1 / 1 |
+| Nota (de 8) | 7 | 6 | 5 | 3 | 6 |
+| Veredicto | Apto | Apto | Revisión humana | Revisión humana | Apto |
+| Segundos del juez | 70,5 | 75,6 | 63,2 | 68,2 | 60,8 |
 
-1. **No detectó el error 8.** A E2-02 le pone 0 en fidelidad y en «no inventa», pero por motivos equivocados. Dice que «Centro de coste: no lo indica la petición» contradice los datos, cuando es correcto. Y dice que el motivo «compartir informes con Nortia» no tiene respaldo, cuando está en la petición.
-2. **Da ceros sin causa.** A E2-13 le pone 0 en fidelidad y en «no inventa» porque «no hay información sobre la aprobación de la dirección de Sistemas». El documento la nombra 4 veces, una con su fuente (ATL-INF-006 §8).
-3. **Es muy severo con la marcha atrás.** Pone 0 o 1 en los cinco documentos («es genérica»), aunque las cinco pasan la comprobación `marcha_atras` y nombran las acciones concretas: `terraform destroy` de los recursos creados, en orden inverso a su creación.
+Leímos cada motivo junto a su documento ([`informe_validacion.md`](informe_validacion.md) §4):
 
-Con estas notas, el juez manda a revisión humana 4 de 5 documentos, y por motivos que una persona descarta al leerlos. Es justo lo que la calibración tiene que medir antes de fiarse de él.
+1. **El error 8 lo ve a medias.** En E2-02 anota «la solicitud indica que el bucket privado está prohibido, pero se solicita un bucket privado (acceso público)», pero le pone un 1 en fidelidad y no el 0 que su rúbrica pide para una contradicción material. Además da por contradicción que falte el centro de coste, cuando el documento dice correctamente que la petición no lo indica.
+2. **Pone notas sin causa.** A E2-13 le da un 0 en marcha atrás porque el plan «no detalla los pasos para revertir la aprobación de la dirección de Sistemas»: se revierte el despliegue, no una aprobación.
+3. **Es el criterio más duro con la marcha atrás.** En E2-04 echa en falta una copia final que el paso 3 del plan sí incluye.
+
+**Límite de esta prueba:** las instrucciones de `juzgar` piden comprobar «especialmente prohibiciones, excepciones, negaciones y a qué recurso o condición se aplican». Se añadieron después de conocer el error 8 y apuntan a él, así que no demuestran que el juez lo hubiera visto sin ayuda.
+
+**Primera prueba (17/12, rama `fiorella-s12`, descartada).** No cuenta, por dos motivos:
+
+- **Contexto de Ollama.** Con el contexto por defecto (4.096 tokens), el juez daba error 400: los documentos ocupan entre 5.548 y 8.593 tokens con `gemma3:4b` (lo midió Alex). Se corrigió arrancando el servidor con `OLLAMA_CONTEXT_LENGTH=16384`.
+- **La rúbrica llevaba la pista.** Se le había añadido el ejemplo «confundir un recurso privado con el acceso público», que describe justo el error 8. Se repitió con la rúbrica de `inaki`.
+
+En aquella prueba el juez dio 4, 3, 2, 2 y 6 de 8 y mandó a revisión 4 de 5 documentos por motivos que una persona descarta al leerlos: en E2-13 dijo que faltaba la aprobación de la dirección de Sistemas, que el documento nombra 4 veces.
 
 ## 5. Calibración y política de revisión
 
-**Calibración: pendiente.** Las 4 personas puntúan los 5 documentos con la misma rúbrica sin ver las notas del juez ni las de los demás (`documental/calibracion/`). Alex las compara con `python -m documental.calibracion`.
+**Calibración** (Alex, #96; salida de `python -m documental.calibracion`, detalle en [`informe_validacion.md`](informe_validacion.md) §4). Las 4 personas puntuaron los 5 documentos con la rúbrica del juez. La nota del equipo es la media, y un documento es apto para el equipo si lo aprueban más de la mitad:
+
+| Documento | Juez | Equipo (mín.–máx.) | ¿Apto? Juez / equipo |
+| --- | --- | --- | --- |
+| E2-01 | 7/8 | 8/8 (8–8) | sí / sí |
+| E2-04 | 6/8 | 7,25/8 (5–8) | sí / sí |
+| E2-02 | 5/8 | 6,5/8 (4–8) | **no / sí** |
+| E2-13 | 3/8 | 6,75/8 (5–8) | **no / sí** |
+| E2-10 | 6/8 | 7,25/8 (5–8) | sí / sí |
+
+- **Coinciden en 3 de 5.** El error grave, que el juez apruebe algo que el equipo rechaza, no aparece ninguna vez.
+- **El juez es más duro en los cinco**, sobre todo con la marcha atrás: −0,85 puntos de media frente al equipo.
+- **Donde discrepan, cada uno acierta una vez.** En E2-02 el juez se acerca más que el equipo: tres de las cuatro personas dieron por apto un documento con un error conocido, y solo Iñaki le puso un 0 en fidelidad citando la frase. En E2-13 se equivoca el juez (apartado 4.3).
+
+**La prueba no fue del todo a ciegas, y lo declaramos:** Fiorella ejecutó el juez antes de puntuar; Iñaki y Alex conocían la primera prueba, entera o en resumen; y el error de E2-02 lo conocíamos todos desde la PR #91. Sin las notas de Fiorella, el acuerdo sigue siendo 3 de 5.
 
 **Política** ([`informe_validacion.md`](informe_validacion.md) §7, Alex):
 - La aprobación humana **no se muestrea nunca**: ATL-OPS-008 §5 solo permite a la IA preparar.
-- Se revisa a fondo **siempre**:
-  - todo lo de `pro`;
-  - lo no conforme;
-  - lo que supera el límite de su entorno;
-  - lo que marque una comprobación, la trazabilidad o el juez.
+- Se revisa a fondo **siempre**: todo lo de `pro`, lo no conforme, lo que supera el límite de su entorno y lo que marque una comprobación, la trazabilidad o el juez.
 - Del resto, un **20 %**, con una muestra reproducible (`muestra_revision` con el año y la semana como semilla).
-- Se empieza al **100 %**. Se baja al 20 % cuando la calibración muestre que el juez no da por apto nada que el equipo rechace.
+- Se baja al 20 % solo si la calibración cumple dos condiciones: el juez no da por apto nada que el equipo rechace (**se cumple**) y coinciden en al menos 4 de 5 (**no se cumple: 3 de 5**). Por eso **se sigue revisando el 100 %**.
+- Antes de repetir la calibración: quitar la pista de las instrucciones del juez, acordar con ejemplos qué es un buen plan de marcha atrás (donde más discrepan), exigir la frase del documento en toda nota menor que 2 y puntuar documentos nuevos sin comentar antes sus errores.
 
-En los 5 documentos, E2-04, E2-02 y E2-13 se revisan siempre, por sus propias características.
+En los 5 documentos, E2-04, E2-02 y E2-13 se revisan siempre, por sus propias características. El juez no ha añadido trabajo: los dos que marcó (E2-02 y E2-13) ya se revisaban.
 
 ## 6. Integración: H07 y los 11 casos en la app
 
@@ -181,15 +197,9 @@ La medida es solo nuestra: una ejecución por caso, y «completo» significa est
 
 ## 7. Limitaciones
 
-- **Calibración y juez definitivo: pendientes.** Sin ellos, el criterio 4 de la rúbrica no se cumple todavía.
+- **El juez no es fiable todavía:** coincide con el equipo en 3 de 5 y algunos motivos son falsos. Sirve para saber dónde mirar, no para decidir.
+- **La calibración no fue a ciegas y tiene 5 documentos.** Mide poco, y el error de E2-02 lo conocíamos todos antes de puntuar.
 - **El juez necesita más contexto del que trae Ollama por defecto.** Con 4.096 tokens no le caben los documentos; hay que arrancar el servidor con `OLLAMA_CONTEXT_LENGTH=16384`.
 - **Una ejecución por caso.** El modelo responde distinto entre ejecuciones, incluso a temperatura 0. Por ejemplo, la descripción de E2-04 dijo «centro de coste mensual de 755 €» en una ejecución y no en otras. Las reglas del apartado 4.2 cubren los errores vistos, no todos los posibles.
 - **Las reglas sobre la descripción son listas de patrones.** Detectan las formas de error que hemos visto, no el sentido. El error 8 lo demuestra.
 - **5 documentos son pocos** para fiarse del juez: la política lo tiene en cuenta y empieza revisando el 100 %.
-
-## Pendiente para cerrar la sesión
-
-1. Fiorella: repetir el juez con la rúbrica de `inaki` y el contexto ampliado (`validacion.json` y `notas_juez.csv`).
-2. Las 4 personas: notas de calibración. Alex ejecuta `python -m documental.calibracion`.
-3. Alex y Cris: completar [`informe_validacion.md`](informe_validacion.md) (apartados 1 a 6).
-4. Iñaki: completar los apartados 4.3 y 5 de este informe, regenerar el PDF y abrir la PR final con el commit «Sesión 12: pipeline documental y validación».
