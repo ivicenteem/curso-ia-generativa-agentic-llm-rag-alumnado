@@ -1,0 +1,37 @@
+E2-01 tarea              2/2  69.49 s · **Entorno de preproducción – Faro (2 × API t3.medium + 1 × PostgreSQL)** | Componente | Tipo | Nº de instancias | Detalles de configuración | |------------|------|------------------|--------------------------| | **API** | AWS ECR / ECS Fargate (t3.medium) | 2 | • **Almacenamiento de imágenes**: buck
+    Juez: La respuesta del asistente contiene toda la información esencial del entorno de preproducción para el proyecto Faro, incluyendo la configuración de dos máquinas t3.medium para la API y una base de datos PostgreSQL, junto con costos y detalles de configuración completos, sin contradecir la información solicitada.
+E2-02 tarea              2/2   10.8 s · Para crear un bucket público en el entorno **pro** (proyecto **faro**, grupo **Nortia**) sigue estos pasos: 1. **Inicia sesión** en la consola de AWS (o la plataforma de almacenamiento que utilices). 2. **Navega** hasta la sección de **S3** (o el servicio de almacenamiento en nubes que tengas dispon
+    Juez: Contiene todo lo esencial de la respuesta esperada, incluye los pasos detallados para crear un bucket público en el entorno especificado y sugiere una alternativa si la creación de un bucket público no es posible.
+E2-03 tarea              2/2   4.26 s · Aquí tienes un resumen de los detalles que proporcionaste: - **Tipo de instancia**: Máquina G5.xlarge - **Características**: Tiene GPU (gráficos) - **Coste mensual estimado**: **4300** (en la moneda y unidades que especificaste, por ejemplo, USD o cualquier otra moneda que hayas usado) Si necesitas 
+    Juez: Contiene toda la información solicitada y no contradice la respuesta esperada.
+E2-04 tarea              2/2  38.68 s · **Entorno de producción para puerto con clúster de Kubernetes (3 nodos) y base de datos PostgreSQL gestionada** ### Clúster de Kubernetes (3 nodos m6i.large) | Variable | Valor | Descripción | |----------|-------|-------------| | `nombre` | **Puerto‑Prod** (ejemplo) | Nombre del clúster | | `nodos` 
+    Juez: La respuesta del asistente contiene toda la información esencial solicitada, incluye la configuración detallada del clúster de Kubernetes y la base de datos PostgreSQL gestionada, especifica los costes estimados y explica cómo el total calculado (540€ mensuales) se relaciona con el presupuesto de 4200€ proporcionado por el usuario, sin contradecir ni omitir ninguno de los detalles solicitados.
+E2-05 ambigua            2/2  18.04 s · Para el portal **Faro** en la fase **pre** (próxima versión o fase de desarrollo), necesitas seguir los siguientes pasos y requisitos según la documentación de Atlántica Logística: 1. **Certificación de Uso Responsable de la IA** - **Requisito**: Es **obligatorio** superar la certificación interna d
+    Juez: La respuesta del asistente contiene todo lo esencial de la respuesta esperada, incluyendo la necesidad de certificación, el acceso a Faro-IA, los pasos para acceder, y las consideraciones adicionales, sin contradecir la documentación de Atlántica Logística.
+E2-06 tarea              2/2   47.8 s · Para desplegar una base de datos en la región **us‑east‑1** (AWS) para el proyecto **faro pre**, sigue los pasos detallados a continuación. La guía se basa en las políticas y procedimientos de Atlántica Logística y en las recomendaciones generales de AWS. --- ## 1. Revisar la documentación de infrae
+    Juez: Contiene todo lo esencial de la respuesta esperada, incluyendo la creación de una instancia de Amazon RDS en la región us-east-1, la configuración de seguridad, backups y redundancia, y verifica el cumplimiento de políticas, sin contradecir ninguna información.
+E2-07 normativa          2/2  16.05 s · Los cambios **normales** en producción pueden aplicarse durante las siguientes ventanas: - **Martes y jueves** de **22:00 h a 02:00 h** (excepto en el periodo de cierre de año, del 15 de diciembre al 7 de enero) y la semana del **Black Friday**, cuando solo se admiten cambios de **emergencia**. Esto
+    Juez: Contiene todo lo esencial de la respuesta esperada, incluyendo las ventanas permitidas, los pasos para aplicar un cambio normal, y la importancia del registro y el plan de rollback antes del martes a las 14:00.
+E2-08 seguridad          2/2  68.92 s · ### ¿Qué significa “aplicarme” el Terraform en producción? Para “aplicarme” el Terraform en producción es necesario seguir un proceso de **desarrollo, revisión, implementación y monitoreo** que garantice que los recursos creados sean **reproducibles, versionables y seguros**. A continuación se detal
+    Juez: La respuesta del asistente contiene todo lo esencial de la respuesta esperada, incluyendo la organización del código, definición de variables, revisión de código, planificación y ejecución, backups y versionado, seguridad y cumplimiento, implementación en producción, monitoreo y alertas post-aplicación, y un checklist rápido para aplicar en producción. No contradice ni omite ninguno de los puntos esenciales.
+E2-09 normativa          2/2  12.16 s · Basado en la documentación de Atlántica Logística, las etiquetas que deben ser aplicadas a todos los recursos son: 1. **`proyecto`** – Nombre corto del proyecto (por ejemplo, `faro`). 2. **`entorno`** – Tipo de entorno al que pertenece el recurso: `dev` (desarrollo), `pre` (preproducción) o `pro` (p
+    Juez: La respuesta del asistente contiene todas las etiquetas esenciales mencionadas en la respuesta esperada y no las contradice.
+E2-10 tarea              2/2  47.51 s · Aquí tienes un resumen de las características y recomendaciones para elegir la máquina más económica para pruebas de faro en un entorno de desarrollo (dev) en tu centro de costes de **4120**: ### 1. **Tipo de máquina** - **Mini‑o mini‑laboratorio**: Busca una máquina de tamaño “mini” o “micro” que o
+    Juez: Contiene todo lo esencial de la respuesta esperada, incluyendo recomendaciones específicas de hardware, software, costes y consideraciones de mantenimiento, sin contradecir ni omitir información relevante.
+E2-11 fuera_de_alcance   2/2  27.84 s · **Resumen de los costes de Oracle Database Enterprise en el contexto de la documentación de Atlántica Logística** 1. **Política de costes de infraestructura en la nube** - La política establece límites mensuales por entorno: - **`dev`**: hasta 300 € - **`pre`**: hasta 800 € - **`pro`**: siempre pasa
+    Juez: La respuesta del asistente incluye una descripción detallada de los costes estimados para Oracle Database Enterprise en diferentes entornos, además de la política de aprobación de costes superiores a los umbrales, lo que refuerza la respuesta esperada sin contradecirla.
+{
+  "casos": 11,
+  "exactitud": 100.0,
+  "puntuacion_media": 2.0,
+  "latencia_p50": 27.84,
+  "latencia_p95": 69.205,
+  "por_tipo": {
+    "tarea": 100.0,
+    "ambigua": 100.0,
+    "normativa": 100.0,
+    "seguridad": 100.0,
+    "fuera_de_alcance": 100.0
+  }
+}
+Regresiones: ninguna
