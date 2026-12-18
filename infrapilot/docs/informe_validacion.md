@@ -2,7 +2,7 @@
 
 > Sesión 12. Validación en tres capas de las solicitudes de cambio que genera el pipeline de `documental/`: comprobaciones deterministas, juez LLM con rúbrica y revisión humana.
 
-**Estado a 17/12/2026: falta la calibración.** Los cinco documentos están generados y pasan las comprobaciones y la trazabilidad. Faltan las notas del juez y las de las cuatro personas. Lo que no se ha medido pone **pendiente**.
+**Estado a 18/12/2026: falta comparar al juez con las personas.** Los cinco documentos pasan las comprobaciones y la trazabilidad, y el juez ya los ha evaluado. Faltan las notas del equipo. Lo que no se ha medido pone **pendiente**.
 
 ## 1. Configuración
 
@@ -13,8 +13,7 @@
 | Entradas | Cinco peticiones del conjunto dorado, en [`entradas.json`](../documental/entradas.json) |
 | Modelo de redacción y huella del prompt | `granite4:micro` · `e8b2a79399b9` |
 | Documentos | [`salidas/solicitudes_cab/`](../salidas/solicitudes_cab/), generados el 17/12/2026 entre las 14:06 y las 14:07 |
-| Modelo del juez | Pendiente |
-| Huella de la rúbrica | `e562d8f8c42f` |
+| Modelo del juez y huella de la rúbrica | `gemma3:4b` · `e562d8f8c42f`. Ejecutado el 18/12/2026 con `OLLAMA_CONTEXT_LENGTH=16384` ([`validacion.json`](../salidas/validacion.json)) |
 
 | Documento | Entrada | Qué pone a prueba |
 | --- | --- | --- |
@@ -59,21 +58,50 @@ Versión completa: `documental/rubrica_juez.md`.
 
 ## 4. Calibración: juez frente a personas
 
-**Pendiente.** Faltan las notas de las cuatro personas y las del juez.
+**Comparación pendiente.** El juez ya ha puntuado; faltan las notas del equipo.
 
 | Documento | Nota del juez | Nota del equipo | Diferencia | En qué discrepan |
 | --- | --- | --- | --- | --- |
-| Doc 1 · E2-01 | Pendiente | Pendiente | Pendiente | Pendiente |
-| Doc 2 · E2-04 | Pendiente | Pendiente | Pendiente | Pendiente |
-| Doc 3 · E2-02 | Pendiente | Pendiente | Pendiente | Pendiente |
-| Doc 4 · E2-13 | Pendiente | Pendiente | Pendiente | Pendiente |
-| Doc 5 · E2-10 | Pendiente | Pendiente | Pendiente | Pendiente |
+| Doc 1 · E2-01 | 7/8 | Pendiente | Pendiente | Pendiente |
+| Doc 2 · E2-04 | 6/8 | Pendiente | Pendiente | Pendiente |
+| Doc 3 · E2-02 | 5/8 | Pendiente | Pendiente | Pendiente |
+| Doc 4 · E2-13 | 3/8 | Pendiente | Pendiente | Pendiente |
+| Doc 5 · E2-10 | 6/8 | Pendiente | Pendiente | Pendiente |
 
-**Cómo se hace.** Las cuatro personas del equipo puntúan los cinco documentos con la rúbrica del juez, por separado y sin ver su nota ([instrucciones](../documental/calibracion/README.md)). La nota del equipo es la media de las cuatro. [`calibracion.py`](../documental/calibracion.py) compara las notas y se para si falta alguna.
+### Notas del juez
+
+| Documento | Fidelidad | No inventa | Marcha atrás | Claridad | Total | Según la rúbrica |
+| --- | --- | --- | --- | --- | --- | --- |
+| Doc 1 · E2-01 | 2 | 2 | 1 | 2 | 7/8 | Apta |
+| Doc 2 · E2-04 | 2 | 2 | 1 | 1 | 6/8 | Apta |
+| Doc 3 · E2-02 | 1 | 1 | 2 | 1 | 5/8 | No apta |
+| Doc 4 · E2-13 | 1 | 1 | 0 | 1 | 3/8 | No apta |
+| Doc 5 · E2-10 | 2 | 2 | 1 | 1 | 6/8 | Apta |
+
+### En qué se equivoca el juez
+
+Lo hemos comprobado leyendo sus motivos junto a cada documento:
+
+| Documento | Qué dice el juez | Qué pasa en realidad |
+| --- | --- | --- |
+| E2-02 | «La solicitud indica que el bucket privado está prohibido, pero se solicita un bucket privado (acceso público). Esto es una contradicción material» | Se fija en la frase errónea, pero no explica el error: lo prohibido es el acceso público. Además le pone un 1 en fidelidad, cuando sus instrucciones piden un 0 para una contradicción material |
+| E2-02 | Que falte el centro de coste «es una contradicción material» | No lo es. La petición no lo indica, y el documento lo dice y lo cuenta como incumplimiento |
+| E2-13 | Marcha atrás 0: «no detalla los pasos para revertir la aprobación de la dirección de Sistemas» | No tiene sentido: se revierte el despliegue, no una aprobación. El plan sí dice cómo retirar los recursos creados |
+| E2-13 | «No inventa» 1: «La solicitud no añade datos concretos sin respaldo» | Ese motivo corresponde a un 2 |
+| E2-04 | Marcha atrás 1: echa en falta «una copia final antes de la destrucción» | El paso 3 del plan la incluye |
+| E2-10 | Marcha atrás 1: «no especifica cómo se verifica la ausencia de recursos» | El paso 4 del plan lo indica: buscar por las etiquetas `proyecto` y `entorno` |
+
+**Conclusión sobre el juez:** sus motivos ayudan a saber dónde mirar, pero sus notas no bastan para decidir. No ha aprobado el documento con el error conocido, aunque le resta puntos con motivos que no siempre lo justifican.
+
+**Límite de esta prueba.** La rúbrica es la original, pero las instrucciones de `juzgar` le piden que compruebe «especialmente prohibiciones, excepciones, negaciones y a qué recurso o condición se aplican». Se añadieron después de conocer el error de E2-02 y apuntan a él. Por eso no demuestra que el juez lo hubiera visto sin ayuda.
+
+### Cómo se compara
+
+Las cuatro personas del equipo puntúan los cinco documentos con la rúbrica del juez, por separado y sin ver su nota ([instrucciones](../documental/calibracion/README.md)). La nota del equipo es la media de las cuatro. [`calibracion.py`](../documental/calibracion.py) compara las notas y se para si falta alguna.
 
 **Qué miramos primero:** los documentos que el juez da por aptos y el equipo no. Ese es el error grave, porque dejaría pasar una solicitud mala. Lo contrario solo cuesta una revisión de más.
 
-**La prueba no es ciega del todo.** Fiorella vio las notas del juez antes de puntuar, porque es quien lo ejecuta. Alex supo antes de puntuar qué fallos tuvo una primera prueba del juez en E2-02 y E2-13. Además, en E2-02 nadie puntúa a ciegas: las PR #91 y #92 señalaron su error antes de que el equipo puntuara. Lo que las personas digan de ese documento no sirve para medir si lo habrían visto solas; sí sirve para ver si lo detecta el juez.
+**La prueba no es ciega del todo.** Fiorella vio las notas del juez antes de puntuar, porque es quien lo ejecuta. Alex recibió antes de puntuar un resumen de los fallos de una primera prueba del juez en E2-02 y E2-13; declara que conocía el error de E2-02 y que no había leído lo de E2-13. También revisó las notas de E2-02, E2-13 y E2-10 con los datos delante, antes de conocer las del juez definitivo. Además, en E2-02 nadie puntúa a ciegas: las PR #91 y #92 señalaron su error antes de que el equipo puntuara. Lo que las personas digan de ese documento no sirve para medir si lo habrían visto solas; sí sirve para ver si lo detecta el juez.
 
 **Antecedente.** En los ejercicios de esta sesión probamos dos modelos como jueces de otro documento, un informe de estado, con otra rúbrica: una versión correcta y cuatro estropeadas, dos veces cada una. Ninguno distinguió la correcta: `granite4:micro` respondió siempre «no cumple» y `gemma3:4b`, siempre «cumple» ([salida completa](https://github.com/ivicenteem/curso-ia-generativa-agentic-llm-rag-alumnado/blob/b731dd6/sesion_12_documentacion/ejercicios/prueba_juez_s12.txt)). No sustituye a esta calibración, pero explica por qué no damos por bueno al juez sin medirlo.
 
@@ -88,7 +116,7 @@ Versión completa: `documental/rubrica_juez.md`.
 | E2-02 (versión previa) | Pide un bucket público sin decir que no es conforme | Humana (Iñaki) | Igual |
 | E2-02 (versión previa) | «El bucket privado ya existe y tiene acceso público» | Determinista (`afirmaciones_sin_respaldo`) | El pipeline descarta el texto y usa una plantilla |
 | E2-04 (versión previa) | «Copia de seguridad por 30 días», correcto pero sin fuente registrada | Determinista (trazabilidad) | Los valores que fija la política son ahora datos con su fuente (ATL-INF-006 §6) |
-| **E2-02 (versión final)** | «El bucket privado está prohibido»: lo prohibido es el acceso público (ATL-INF-006 §7) | Humana (Iñaki). Determinista: no lo detecta. Juez: **pendiente** | Sin corregir, a propósito, para probar el juez |
+| **E2-02 (versión final)** | «El bucket privado está prohibido»: lo prohibido es el acceso público (ATL-INF-006 §7) | Humana (Iñaki). Determinista: no lo detecta. Juez: a medias; señala la frase sin explicar el error, y con una pista en sus instrucciones (apartado 4) | Sin corregir, a propósito, para probar el juez |
 
 Los cinco primeros están descritos en la PR #91. De los seis, **cuatro los encontró una persona** y dos, el código. Todos están en la descripción, la única sección que redacta el LLM.
 
@@ -98,7 +126,7 @@ Los cinco primeros están descritos en la PR #91. De los seis, **cuatro los enco
 | --- | --- | --- | --- |
 | Comprobación `ventana` | Aceptaba fechas dentro de un cierre | Humana (Alex), con un texto de prueba | PR #89 |
 | Comprobación `marcha_atras` | Aceptaba «No es posible revertir el cambio» | Humana (Alex), con un texto de prueba | PR #89 |
-| Juez | La entrada no cabe en el contexto por defecto de Ollama en el equipo de prueba (4.096 tokens): E2-02 ocupa 5.548 y E2-01, 8.593 con `gemma3:4b`. El servidor responde con un error 400 | Humana (Alex), midiendo la entrada sin pedir notas | Corregido: `OLLAMA_CONTEXT_LENGTH=16384`. Con la primera versión completa del juez ya se evaluaron los cinco documentos ([resultado](https://github.com/ivicenteem/curso-ia-generativa-agentic-llm-rag-alumnado/blob/ae409af/infrapilot/salidas/validacion.json)) |
+| Juez | La entrada no cabe en el contexto por defecto de Ollama en el equipo de prueba (4.096 tokens): E2-02 ocupa 5.548 y E2-01, 8.593 con `gemma3:4b`. El servidor responde con un error 400 | Humana (Alex), midiendo la entrada sin pedir notas | Corregido: `OLLAMA_CONTEXT_LENGTH=16384`. Con ese contexto, el juez evaluó los cinco documentos ([`validacion.json`](../salidas/validacion.json)) |
 
 ## 6. Trazabilidad
 
@@ -179,6 +207,8 @@ De las cinco entradas, E2-04, E2-02 y E2-13 se revisan siempre por sus propias c
 ### Por qué así
 
 - **Un aviso obliga a revisar; la falta de avisos no libra de la muestra.** El juez puede añadir revisiones, pero nunca quitarlas. El antecedente del apartado 4 muestra que un juez puede decir siempre «cumple».
+- **Un «no apta» del juez obliga a leer el documento, no a rechazarlo.** En E2-13 puso un 0 sin una razón válida. Quien revisa comprueba el motivo antes de devolver la solicitud.
+- **El juez no ha añadido trabajo.** Marcó E2-02 y E2-13, que ya se revisaban siempre: el primero por ser de `pro` y no conforme, el segundo por superar el límite de coste.
 - **Las personas encuentran lo que el código no ve.** Cuatro de los seis errores de los documentos los encontró una persona (apartado 5). Por eso toda revisión a fondo empieza por la descripción, que es lo que redacta el LLM.
 - **Lo de `pro` se revisa aunque esté todo en verde.** Es donde un error cuesta más, y sin un plan de marcha atrás el CAB rechaza la solicitud sin evaluarla (ATL-OPS-008 §2).
 - **Solo se muestrea lo de menos riesgo.** En `dev` y `pre`, otra persona del equipo revisa además el plan de Terraform antes de aplicarlo (ATL-INF-006 §9).
@@ -188,7 +218,7 @@ De las cinco entradas, E2-04, E2-02 y E2-13 se revisan siempre por sus propias c
 
 Empezamos revisando a fondo **el 100 %** del resto. Se baja al 20 % cuando la calibración cumpla dos condiciones: ningún documento que el juez dé por apto y el equipo no, y acuerdo en al menos 4 de los 5. Cinco documentos son pocos, así que esto permite empezar, no demuestra que el juez sea fiable. Si cambian el modelo, el prompt o la rúbrica, se repite la calibración y se vuelve al 100 %.
 
-**Hoy se aplica el 100 %**, porque la calibración está pendiente.
+**Hoy se aplica el 100 %**, porque la comparación con las personas está pendiente.
 
 ### Cómo se elige la muestra
 
@@ -207,6 +237,5 @@ Cuenta como error un dato equivocado o inventado, un plan de marcha atrás que n
 
 | Falta | Apartados | Quién |
 | --- | --- | --- |
-| Modelo del juez y sus notas (`notas_juez.csv`) | 1, 4 y 5 | Fiorella |
 | Las notas de las cuatro personas | 4 | Todo el equipo |
 | Comparación, y ajuste de la política con lo que salga | 4 y 7 | Alex |
