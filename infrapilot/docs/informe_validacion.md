@@ -2,7 +2,7 @@
 
 > Sesión 12. Validación en tres capas de las solicitudes de cambio que genera el pipeline de `documental/`: comprobaciones deterministas, juez LLM con rúbrica y revisión humana.
 
-**Estado a 18/12/2026: falta comparar al juez con las personas.** Los cinco documentos pasan las comprobaciones y la trazabilidad, y el juez ya los ha evaluado. Faltan las notas del equipo. Lo que no se ha medido pone **pendiente**.
+**Resultado (18/12/2026):** los cinco documentos pasan las comprobaciones y la trazabilidad. El juez y el equipo coinciden en **3 de 5**, por debajo de los 4 que pedimos para reducir la revisión. **Se sigue revisando el 100 %.**
 
 ## 1. Configuración
 
@@ -58,15 +58,45 @@ Versión completa: `documental/rubrica_juez.md`.
 
 ## 4. Calibración: juez frente a personas
 
-**Comparación pendiente.** El juez ya ha puntuado; faltan las notas del equipo.
+**El juez y el equipo coinciden en 3 de los 5 documentos.** El juez no da por apto ninguno que el equipo rechace, pero rechaza dos que el equipo aprueba: E2-02 y E2-13.
 
-| Documento | Nota del juez | Nota del equipo | Diferencia | En qué discrepan |
+| Documento | Nota del juez | Nota del equipo (mín.–máx.) | Diferencia | En qué discrepan (juez − equipo) | ¿Apta? Juez / equipo |
+| --- | --- | --- | --- | --- | --- |
+| Doc 1 · E2-01 | 7/8 | 8/8 (8–8) | −1 | Marcha atrás (−1) | sí / sí (4 de 4) |
+| Doc 2 · E2-04 | 6/8 | 7,25/8 (5–8) | −1,25 | Marcha atrás (−1) | sí / sí (3 de 4) |
+| Doc 3 · E2-02 | 5/8 | 6,5/8 (4–8) | −1,5 | Ningún criterio llega a 1 punto | no / sí (3 de 4) |
+| Doc 4 · E2-13 | 3/8 | 6,75/8 (5–8) | −3,75 | Marcha atrás (−1,75) | no / sí (3 de 4) |
+| Doc 5 · E2-10 | 6/8 | 7,25/8 (5–8) | −1,25 | Claridad (−1) | sí / sí (3 de 4) |
+
+Salida de `python -m documental.calibracion`. La nota del equipo es la media de las cuatro personas, y cuenta como apta si la aprueban más de la mitad.
+
+| Criterio | Diferencia media (juez − equipo) |
+| --- | --- |
+| Fidelidad | −0,15 |
+| No inventa | −0,15 |
+| Marcha atrás | −0,85 |
+| Claridad | −0,6 |
+
+**El juez es más duro que el equipo en los cinco documentos**, sobre todo con la marcha atrás.
+
+### Notas de cada persona
+
+Fidelidad, no inventa, marcha atrás, claridad = total sobre 8. Ficheros en [`calibracion/`](../documental/calibracion/).
+
+| Documento | Alex | Cris | Fiorella | Iñaki |
 | --- | --- | --- | --- | --- |
-| Doc 1 · E2-01 | 7/8 | Pendiente | Pendiente | Pendiente |
-| Doc 2 · E2-04 | 6/8 | Pendiente | Pendiente | Pendiente |
-| Doc 3 · E2-02 | 5/8 | Pendiente | Pendiente | Pendiente |
-| Doc 4 · E2-13 | 3/8 | Pendiente | Pendiente | Pendiente |
-| Doc 5 · E2-10 | 6/8 | Pendiente | Pendiente | Pendiente |
+| Doc 1 · E2-01 | 2 2 2 2 = 8 | 2 2 2 2 = 8 | 2 2 2 2 = 8 | 2 2 2 2 = 8 |
+| Doc 2 · E2-04 | 2 2 2 2 = 8 | 1 1 2 1 = 5 | 2 2 2 2 = 8 | 2 2 2 2 = 8 |
+| Doc 3 · E2-02 | 2 2 2 2 = 8 | 2 1 2 1 = 6 | 2 2 2 2 = 8 | 0 1 2 1 = 4 |
+| Doc 4 · E2-13 | 1 1 1 2 = 5 | 1 2 2 1 = 6 | 2 2 2 2 = 8 | 2 2 2 2 = 8 |
+| Doc 5 · E2-10 | 2 2 2 2 = 8 | 2 1 0 2 = 5 | 2 2 2 2 = 8 | 2 2 2 2 = 8 |
+
+### Quién acierta donde no coinciden
+
+- **E2-02: el juez se acerca más que la mayoría del equipo.** La descripción contiene un error conocido y tres de las cuatro personas la dan por apta. Solo Iñaki le pone un 0 en fidelidad, citando la frase. El juez la rechaza, aunque con motivos discutibles.
+- **E2-13: el juez se equivoca.** Su 0 en marcha atrás no tiene una razón válida.
+
+**Las notas del equipo tampoco son una referencia perfecta.** El código genera el plan de marcha atrás con la misma plantilla, y aun así E2-10 recibe un 0 de Cris y un 2 de los demás, y E2-13 un 1 de Alex y un 2 de los demás. Esas notas no llevan un motivo concreto en la hoja.
 
 ### Notas del juez
 
@@ -97,11 +127,18 @@ Lo hemos comprobado leyendo sus motivos junto a cada documento:
 
 ### Cómo se compara
 
-Las cuatro personas del equipo puntúan los cinco documentos con la rúbrica del juez, por separado y sin ver su nota ([instrucciones](../documental/calibracion/README.md)). La nota del equipo es la media de las cuatro. [`calibracion.py`](../documental/calibracion.py) compara las notas y se para si falta alguna.
+Las cuatro personas del equipo puntúan los cinco documentos con la rúbrica del juez. Las [instrucciones](../documental/calibracion/README.md) piden hacerlo por separado y sin ver su nota, pero no se cumplió del todo: lo explicamos al final de este apartado. La nota del equipo es la media de las cuatro. [`calibracion.py`](../documental/calibracion.py) compara las notas y se para si falta alguna.
 
 **Qué miramos primero:** los documentos que el juez da por aptos y el equipo no. Ese es el error grave, porque dejaría pasar una solicitud mala. Lo contrario solo cuesta una revisión de más.
 
-**La prueba no es ciega del todo.** Fiorella vio las notas del juez antes de puntuar, porque es quien lo ejecuta. Alex recibió antes de puntuar un resumen de los fallos de una primera prueba del juez en E2-02 y E2-13; declara que conocía el error de E2-02 y que no había leído lo de E2-13. También revisó las notas de E2-02, E2-13 y E2-10 con los datos delante, antes de conocer las del juez definitivo. Además, en E2-02 nadie puntúa a ciegas: las PR #91 y #92 señalaron su error antes de que el equipo puntuara. Lo que las personas digan de ese documento no sirve para medir si lo habrían visto solas; sí sirve para ver si lo detecta el juez.
+**La prueba no es ciega del todo:**
+
+- **Fiorella** había visto las notas del juez antes de puntuar, porque es quien lo ejecuta. Pone un 2 en todo. Sin sus notas, la coincidencia también es de 3 de 5.
+- **Alex** recibió antes de puntuar un resumen de los fallos de una primera prueba del juez en E2-02 y E2-13; declara que conocía el error de E2-02 y que no había leído lo de E2-13. Después revisó las notas de E2-02, E2-13 y E2-10 con los datos delante, antes de conocer las del juez definitivo.
+- **Cris** puntuó antes de ver las notas del juez, y conocía errores de otra ejecución en E2-02 y E2-04. Su hoja traía otra columna de notas que no es suya y no se ha usado.
+- **Iñaki** tampoco puntuó a ciegas. Antes de poner sus notas conocía los resultados de la primera prueba del juez (4, 2, 3, 2 y 6 sobre 8; no detectó el error de E2-02 y puso ceros a E2-13). El error de E2-02 lo conocía desde la PR #91.
+
+Las PR #91 y #92 señalaron el error de E2-02 antes de que puntuáramos. Por eso ese documento no mide si lo habríamos visto solos.
 
 **Antecedente.** En los ejercicios de esta sesión probamos dos modelos como jueces de otro documento, un informe de estado, con otra rúbrica: una versión correcta y cuatro estropeadas, dos veces cada una. Ninguno distinguió la correcta: `granite4:micro` respondió siempre «no cumple» y `gemma3:4b`, siempre «cumple» ([salida completa](https://github.com/ivicenteem/curso-ia-generativa-agentic-llm-rag-alumnado/blob/b731dd6/sesion_12_documentacion/ejercicios/prueba_juez_s12.txt)). No sustituye a esta calibración, pero explica por qué no damos por bueno al juez sin medirlo.
 
@@ -209,6 +246,7 @@ De las cinco entradas, E2-04, E2-02 y E2-13 se revisan siempre por sus propias c
 - **Un aviso obliga a revisar; la falta de avisos no libra de la muestra.** El juez puede añadir revisiones, pero nunca quitarlas. El antecedente del apartado 4 muestra que un juez puede decir siempre «cumple».
 - **Un «no apta» del juez obliga a leer el documento, no a rechazarlo.** En E2-13 puso un 0 sin una razón válida. Quien revisa comprueba el motivo antes de devolver la solicitud.
 - **El juez no ha añadido trabajo.** Marcó E2-02 y E2-13, que ya se revisaban siempre: el primero por ser de `pro` y no conforme, el segundo por superar el límite de coste.
+- **Saber que hay un error no basta para que se puntúe.** Tres personas dieron por apto E2-02. Por eso la revisión a fondo incluye una pregunta obligatoria: ¿la descripción dice lo mismo que la sección «Cumplimiento»?
 - **Las personas encuentran lo que el código no ve.** Cuatro de los seis errores de los documentos los encontró una persona (apartado 5). Por eso toda revisión a fondo empieza por la descripción, que es lo que redacta el LLM.
 - **Lo de `pro` se revisa aunque esté todo en verde.** Es donde un error cuesta más, y sin un plan de marcha atrás el CAB rechaza la solicitud sin evaluarla (ATL-OPS-008 §2).
 - **Solo se muestrea lo de menos riesgo.** En `dev` y `pre`, otra persona del equipo revisa además el plan de Terraform antes de aplicarlo (ATL-INF-006 §9).
@@ -218,7 +256,17 @@ De las cinco entradas, E2-04, E2-02 y E2-13 se revisan siempre por sus propias c
 
 Empezamos revisando a fondo **el 100 %** del resto. Se baja al 20 % cuando la calibración cumpla dos condiciones: ningún documento que el juez dé por apto y el equipo no, y acuerdo en al menos 4 de los 5. Cinco documentos son pocos, así que esto permite empezar, no demuestra que el juez sea fiable. Si cambian el modelo, el prompt o la rúbrica, se repite la calibración y se vuelve al 100 %.
 
-**Hoy se aplica el 100 %**, porque la comparación con las personas está pendiente.
+| Condición | Resultado | ¿Se cumple? |
+| --- | --- | --- |
+| Ningún documento apto para el juez y no para el equipo | 0 | Sí |
+| Acuerdo en al menos 4 de los 5 | 3 de 5 | **No** |
+
+**Se sigue revisando el 100 %.** Antes de repetir la calibración:
+
+1. Quitar de las instrucciones del juez la pista sobre las prohibiciones (apartado 4).
+2. Acordar, con un ejemplo de 0, 1 y 2, qué es un buen plan de marcha atrás. Es donde más discrepan el juez y el equipo.
+3. Exigir la frase del documento en toda nota menor que 2.
+4. Puntuar documentos nuevos, sin comentar antes sus errores.
 
 ### Cómo se elige la muestra
 
@@ -232,10 +280,3 @@ Cuenta como error un dato equivocado o inventado, un plan de marcha atrás que n
 2. Se revisa a fondo el 100 % del resto de esa semana. Si algún cambio ya se aplicó, se revisa también y se avisa a su responsable.
 3. Se anota en el apartado 5 qué capa debió detectarlo y, si se puede, se añade una comprobación determinista.
 4. Se sigue al 100 % hasta completar dos semanas seguidas sin errores. Entonces se vuelve al 20 %.
-
-## 8. Qué falta para cerrar el informe
-
-| Falta | Apartados | Quién |
-| --- | --- | --- |
-| Las notas de las cuatro personas | 4 | Todo el equipo |
-| Comparación, y ajuste de la política con lo que salga | 4 y 7 | Alex |
