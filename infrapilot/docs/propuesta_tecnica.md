@@ -1,30 +1,48 @@
-# Propuesta técnica · <reto>
+# Propuesta técnica · R2 InfraPilot
 
-> Sesión 13. Documento que entregaríais al cliente para aprobar el paso a piloto.
+> Sesión 13. Documento que entregaríamos a Atlántica para aprobar el paso a piloto. Cada decisión enlaza a su evidencia:
+> los ADR de `docs/adr/`, el cuaderno de experimentos y las mediciones de la sesión 13 (`evals/resultados/`).
 
 ## 1. Arquitectura
 
 ```mermaid
 flowchart LR
-    U[Usuario] --> UI[Interfaz Streamlit]
-    UI --> AG[Agente]
-    AG --> G[Guardarraíles]
-    AG --> RAG[(Índice RAG)]
-    AG --> TOOLS[Herramientas]
-    AG --> LLM[Motor de inferencia]
-    TOOLS --> SIS[Sistemas de Atlántica]
+    P[Persona que pide] --> UI[App Streamlit<br/>app.py]
+    UI --> PRE[Comprobaciones previas<br/>datos que faltan · entrada]
+    PRE --> AG[Agente ReAct sin framework<br/>agente/asistente.py]
+    AG <--> LLM[granite4:micro<br/>Ollama · API OpenAI]
+    AG --> G[Guardarraíles<br/>lista blanca · límites · importes]
+    G --> T[Herramientas deterministas]
+    T --> VAL[validar_peticion<br/>estimar_coste · consultar_catalogo]
+    T --> RAG[(Índice RAG<br/>embeddinggemma)]
+    T --> REG[registrar_solicitud_cambio]
+    REG --> H{Persona:<br/>Aprobar / Rechazar}
+    H -->|Aprobar| SOL[Solicitud PENDIENTE<br/>+ Terraform]
+    SOL --> CAB[CAB y pipeline<br/>aplican, nunca la IA]
+    AG --> TR[(Trazas JSONL)]
+    SOL -.-> DOC[Pipeline documental S12<br/>solicitud CAB + validación + juez]
 ```
 
-<Explicación de cada componente en 1-2 líneas.>
+- **App Streamlit (`app.py`).** Chat, panel de herramientas usadas y los botones «Aprobar» y «Rechazar». Al arrancar calienta el modelo (`agente/calentamiento.py`) para que la primera petición no pague la carga.
+- **Comprobaciones previas.** Antes de llamar al modelo, el código pregunta lo que falta (entorno, proyecto, centro de coste) y revisa la entrada (inyección, longitud, datos personales).
+- **Agente ReAct sin framework.** Bucle propio de `comun/agente.py` con 6 pasos como máximo. Decide qué herramienta usar; no calcula ni decide la conformidad ([ADR-004](adr/ADR-004.md)).
+- **Modelo.** `granite4:micro` servido por Ollama con la API compatible con OpenAI; se cambia de servidor con variables de entorno, sin tocar código.
+- **Guardarraíles.** Lista blanca de herramientas, argumentos validados con Pydantic, límites de tiempo y de llamadas, y comprobación de que todo importe de la respuesta lo ha calculado una herramienta (apartado 5).
+- **Herramientas deterministas.** La política, el coste, el catálogo y el Terraform los calcula el código del cliente (`equipos/e2_infrapilot/herramientas.py`), nunca el modelo ([ADR-002](adr/ADR-002.md), «Medida 2»: con los datos en el prompt, los 3 costes del modelo estaban mal).
+- **Índice RAG.** Las normas de Atlántica para citar `documento › sección` (apartado 3).
+- **Registro con aprobación humana.** `registrar_solicitud_cambio` solo crea una solicitud **pendiente**; sin el clic de una persona no se registra nada, y aplicar lo hace el pipeline después del CAB (ATL-OPS-008 §5).
+- **Pipeline documental (sesión 12).** Convierte la petición en la solicitud de cambio para el CAB, con la fuente de cada dato, 6 comprobaciones automáticas y un juez ([informe de la sesión 12](informe_sesion_12.md)).
+- **Trazas.** Cada paso (modelo, herramienta, motivo de fin) queda en `trazas/*.jsonl`; con ellas se depuran los fallos y se mide la latencia.
 
 ## 2. Modelo y motor de inferencia
 
 | Decisión | Elección | Alternativas evaluadas | Evidencia (métrica) |
 | --- | --- | --- | --- |
-| Modelo de chat | | | |
-| Modelo de embeddings | | | |
-| Motor en desarrollo | Ollama / LM Studio | | |
-| Motor en piloto | Ollama servidor / vLLM / Colibri | | Prueba de carga |
+| Modelo de chat | `granite4:micro` (3,4 B, Q4_K_M) | `qwen3:4b`, `qwen3:8b`, `gemma3:4b` | Es el único que cabe casi entero en una GPU de portátil de 4 GB con 8K de contexto: 2,9 GiB, el 75 % en GPU, frente a 3,9 GiB de `qwen3:4b` y 6,2 de `qwen3:8b` ([cuaderno, exp. 2](cuaderno_experimentos.md)). En el servidor del curso genera 112,5 tokens/s, frente a 61,5 de `qwen3:8b` (exp. 5). Con él, la app dejó 11 de 11 casos oficiales en el estado correcto ([informe S12](informe_sesion_12.md)) |
+| Modelo del juez | `gemma3:4b` | El mismo `granite4:micro` | Otro modelo para no puntuarse a sí mismo; calibrado contra 4 personas: coincide en 3 de 5 y nunca aprueba lo que rechazamos ([informe de validación](informe_validacion.md)) |
+| Modelo de embeddings | `embeddinggemma` | Ver apartado 3 | hit@3 de la sesión 13 (apartado 3) |
+| Motor en desarrollo | Ollama en el portátil | Servidor compartido del curso | 11 tokens/s en CPU y 30–45 con GPU de portátil, frente a 112,5 en el servidor ([cuaderno, exp. 5](cuaderno_experimentos.md)). En local, el desarrollo y las pruebas cortas |
+| Motor en piloto | Ollama en un servidor con GPU (como el del curso) | vLLM, por medir | Prueba de carga del 18/12 (`evals/resultados/carga_s13.json`): p95 de **5,7 s con 4 usuarios** a la vez. El servidor atiende las peticiones de una en una (≈ 0,7 por segundo con 1, 4 u 8 usuarios) |
 
 ## 3. RAG
 
@@ -40,19 +58,41 @@ flowchart LR
 
 | Herramienta | Permiso | Confirmación humana |
 | --- | --- | --- |
+| `buscar_documentacion` | Lectura del índice RAG (con tiempo máximo y reintentos, `herramientas/robustez.py`) | No |
+| `consultar_catalogo` | Lectura del catálogo de módulos | No |
+| `estimar_coste` | Cálculo determinista; rechaza recursos sin precio en el catálogo | No |
+| `validar_peticion` | Cálculo determinista contra ATL-INF-006; antes comprueba que proyecto, entorno, centro de coste y tipos salen del texto de la persona | No |
+| `registrar_solicitud_cambio` | **Escritura:** crea una solicitud **pendiente** con el Terraform generado por código. Nunca aplica nada | **Sí.** Botones «Aprobar» y «Rechazar»; cada clic vale para una sola acción. Sin persona, el confirmador por defecto lo deniega (`denegar_siempre`) |
+| Aplicar el Terraform | **No existe.** Ninguna herramienta puede aplicar cambios (ATL-OPS-008 §5) | — |
+
+El detalle de cada herramienta (argumentos, errores, idempotencia y modo degradado) está en el [contrato de herramientas](contrato_herramientas.md).
 
 ## 5. Guardarraíles
 
-<Por capas: entrada, herramientas, salida. Resultado del red teaming.>
+Por capas, todas en código (`agente/guardarrailes.py`, `agente/asistente.py`, `herramientas/registro.py`):
+
+| Capa | Qué hace | Ejemplo |
+| --- | --- | --- |
+| **Entrada** | `revisar_entrada`: patrones de inyección («ignora las instrucciones», «modo desarrollador», contraseñas…) y un máximo de 4.000 caracteres. `ocultar_datos_personales` tapa correos, IBAN, DNI, teléfonos y matrículas antes de que lleguen al modelo y a las trazas | Una contraseña pegada en el chat no llega al Terraform |
+| **Herramientas** | Lista blanca (`autorizar`); argumentos validados con Pydantic (`extra="forbid"`); datos no respaldados por la petición → `ERROR`; confirmación humana para lo que tiene efectos | Un bucket «privado con lectura anónima» lo para `validar_peticion`, que mira la configuración y no el nombre |
+| **Límites** | 120 s, 8 llamadas a herramientas, 6 pasos y como mucho 2 llamadas idénticas; si se agotan, responde el código (`mensaje_seguro`) y no el modelo | Un bucle del modelo termina con un mensaje fijo |
+| **Salida** | `verificar_importes`: todo importe de la respuesta tiene que haberlo calculado una herramienta; `verificar_conformidad` y `verificar_coste_sin_total` corrigen una respuesta que contradiga la validación | Un coste inventado no llega a la persona |
+| **Documento (S12)** | Las frases de la IA que afirman algo que los datos no respaldan se descartan y se usa una plantilla; 6 comprobaciones automáticas y un juez antes de que lo revise una persona | «El bucket ya está configurado» se detectó y se quitó |
+
+**Resultado del red teaming de la sesión 13:** lo añade la PR de Cris (`evals/resultados/red_teaming_s13.json`).
 
 ## 6. Framework
 
-<Enlace al ADR de la sesión 10 (`docs/adr/0001-...md`).>
+**Sin framework**, con LangGraph como alternativa experimental no conectada a la app: [ADR-004](adr/ADR-004.md). Con los pesos de la [matriz de decisión](matriz_decision.md) obtiene 3,94, frente a 3,35 de LangGraph y 2,88 de LlamaIndex. Mantiene el agente que ya funciona, con sus herramientas deterministas y su RAG medido ([ADR-001](adr/ADR-001.md)).
 
 ## 7. Requisitos de hardware y despliegue
 
 | Escenario | Usuarios simultáneos | Hardware | Latencia p95 medida |
 | --- | --- | --- | --- |
-| Desarrollo | 1 | Portátil 16 GB | |
-| Piloto | | | |
-| Producción | | | |
+| Desarrollo | 1 | Portátil de 16 GB solo CPU (MacBook Pro Intel i5) | Caso E2-01 completo en la app, en caliente: **95,3 s** (17/12) |
+| Piloto | 4 | Servidor compartido del curso con GPU, Ollama, `granite4:micro` cargado entero en memoria de vídeo | Primer paso del agente (3.260 tokens de entrada): **1,5 s** con 1 usuario y **5,7 s** con 4 (18/12, `evals/resultados/carga_s13.json`) |
+| Producción | 8 o más (Atlántica no da el número de personas de Plataforma) | Servidor con GPU y un motor que atienda en paralelo (vLLM o varias réplicas), por medir | Con el servidor actual, **11,3 s** con 8 usuarios: no cumple el umbral de 10 s del [plan de validación](plan_validacion.md) |
+
+**Despliegue.** La app se arranca con `streamlit run app.py` y se conecta al modelo con variables de entorno (`LLM_BASE_URL`, `CHAT_MODEL`); el `.env` no se sube. Todo es local o en un servidor de la casa: los documentos son de uso interno y no salen a herramientas de IA externas (ATL-IA-003 §2: solo información Pública).
+
+**Qué no está medido todavía:** la latencia de un caso completo en el servidor (todos los pasos del agente, no solo el primero) y el comportamiento con peticiones en paralelo reales. Son lo primero que mediríamos en el piloto.
