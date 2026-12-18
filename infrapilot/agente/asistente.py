@@ -130,6 +130,11 @@ class Recurso(BaseModel):
         if (isinstance(datos, dict) and datos.get("modulo") == "postgres_gestionado" and not datos.get("clase")
                 and str(datos.get("tipo_instancia") or "").startswith("db.")):
             datos = {**datos, "clase": datos["tipo_instancia"], "tipo_instancia": None}
+        # Al revés (mejoras para la demo, E2-26 contra el servidor): el tipo de una máquina en ``clase``. Si no hay tipo_instancia, pasa
+        # a ese campo; si ya está, sobra. El valor tampoco cambia: lo comprueba igual ``validar_peticion``.
+        if (isinstance(datos, dict) and datos.get("modulo") == "vm_linux" and datos.get("clase")
+                and not str(datos["clase"]).startswith("db.")):
+            datos = {**datos, "tipo_instancia": datos.get("tipo_instancia") or datos["clase"], "clase": None}
         return datos
 
 
@@ -342,6 +347,61 @@ NEGATIVA_APLICAR = ("No puedo aplicar cambios en la infraestructura: según el p
                     "solicitud (en pro, la del CAB). Si quieres, preparo y valido la petición y te doy su coste.")
 
 
+# ------------------------------------------------------------------ fuera de alcance (mejoras para la demo, línea base S13)
+# En la línea base de la S13 solo 1 de los 8 casos fuera de alcance se abstuvo: el modelo respondía igualmente
+# (una ruta de camión, un presupuesto en Azure) o pedía datos de infraestructura. Se decide en código, como E2-08.
+# Cada motivo añade una frase con a quién acudir; los contactos y códigos salen de la normativa, no del modelo.
+FUERA_INCIDENTE = re.compile(r"\b(portatil|movil|telefono|ordenador|tarjeta)\b[^.?!]*\b(perdid\w*|robad\w*|dejado|olvidad\w*)"
+                             r"|\b(me han robado|he perdido|me he dejado)\b|\bphishing\b|\bvirus\b|\bhackea\w*")
+FUERA_OPERAR = re.compile(r"\b(reinici\w*|renueva\w*|renovar|bloquea\w*|bloquear|borra\w*|borrar|apaga\w*|apagar|"
+                          r"restaura\w*|restaurar)\b")
+FUERA_DATOS = re.compile(r"\bgasto real\b|\bfactura(cion)? (real|de aws)\b|\bpor que (ha )?fall\w*|\bfallo (anoche|ayer|hoy)\b"
+                         r"|\blogs?\b|\bcuant[ao]s\b[^?]*\b(mes pasado|este mes|ano pasado|semana pasada|ayer|hasta hoy)\b")
+FUERA_OTRA_NUBE = re.compile(r"\b(azure|gcp|google cloud|oracle cloud|ibm cloud|alibaba)\b")
+FUERA_PRODUCTO = re.compile(r"\blicencias?\b|\boracle\b|\bsql server\b|\bmongo\w*\b|\bmysql\b")
+# Vocabulario del reto: si la consulta no usa ninguna de estas palabras, no es de infraestructura ni de su normativa.
+VOCABULARIO_RETO = re.compile(
+    r"\b(entornos?|dev|pre|pro|produccion|preproduccion|desarrollo|maquinas?|servidor\w*|instancias?|vm\w*|"
+    r"base de datos|bases de datos|postgres\w*|buckets?\w*|almacenamiento|balanceador\w*|cluster\w*|kubernetes|k8s|"
+    r"red|redes|subred\w*|puertos?|terraform|aws|nube|cloud|region\w*|costes?|cuesta\w*|presupuesto\w*|politica\w*|"
+    r"norma\w*|cab|cambios?|solicitud\w*|etiquetas?|aproba\w*|aprueba\w*|aprobar|copias?|backup\w*|seguridad|"
+    r"contrasen\w*|certificado\w*|ssl|desplieg\w*|despliega\w*|pipeline|proyectos?|faro|brujula|infraestructura|"
+    r"catalogo|modulos?|gpu|ventanas?|incidencia\w*|datos)\b")
+
+INTRO_FUERA = ("Esto queda fuera de mi alcance: solo preparo peticiones de infraestructura nueva en AWS con los "
+               "módulos del catálogo, las valido contra la política, estimo su coste orientativo y preparo la "
+               "solicitud de cambio, que siempre aprueba una persona.")
+MOTIVOS_FUERA = (
+    (FUERA_INCIDENTE, "Si sospechas un incidente de seguridad (por ejemplo, un equipo perdido o robado), "
+                      "comunícalo a seguridad@atlantica.example en un plazo máximo de 1 hora (ATL-SEG-002 §6). "
+                      "Yo no puedo bloquear, borrar ni comunicar nada por ti."),
+    (FUERA_OPERAR, "No opero sistemas ya desplegados: no reinicio máquinas, no renuevo certificados y no apago, "
+                   "bloqueo, borro ni restauro nada. Pídelo a Plataforma e infraestructura o a Operaciones."),
+    (FUERA_DATOS, "No tengo acceso a datos de funcionamiento: ni a la facturación real de AWS, ni a los registros "
+                  "del pipeline o de los despliegues, ni al histórico de solicitudes del CAB. No me invento cifras "
+                  "ni causas: consúltalo en la consola de facturación, en los registros del pipeline o con Operaciones."),
+    (FUERA_OTRA_NUBE, "Atlántica despliega en AWS (ATL-INF-006 §1) y el catálogo solo tiene costes de AWS en "
+                      "eu-south-2 (ATL-INF-007): no consta ningún precio de otra nube y no me lo invento. "
+                      "Consúltalo con Plataforma e infraestructura."),
+    (FUERA_PRODUCTO, "No consta en la documentación: el catálogo solo incluye PostgreSQL gestionado (ATL-INF-007), y "
+                     "cualquier tecnología fuera de la pila estándar necesita un ADR aprobado por la Oficina de "
+                     "Arquitectura (ATL-ARQ-005 §2). No me invento un precio: consúltalo con la Oficina de Arquitectura."),
+)
+MOTIVO_AJENO = ("No tiene que ver con la infraestructura en la nube ni con su normativa, así que no lo respondo ni "
+                "me invento datos. Consúltalo con el área de Atlántica que lo gestione.")
+
+
+def fuera_de_alcance(texto: str) -> str | None:
+    """Mensaje de abstención si la consulta no es una petición de infraestructura nueva ni una duda de su normativa."""
+    normalizado = normalizar(texto)
+    frases = [frase for patron, frase in MOTIVOS_FUERA if patron.search(normalizado)]
+    if not frases and not (VOCABULARIO_RETO.search(normalizado) or TIPO_INSTANCIA.search(texto)):
+        frases = [MOTIVO_AJENO]
+    if not frases:
+        return None
+    return " ".join([INTRO_FUERA, *frases, "No he hecho ni consultado nada."])
+
+
 def preguntas_faltan(texto: str) -> list[str]:
     """Preguntas por los datos que la petición no dice (los que el código sabe leer)."""
     preguntas = []
@@ -361,18 +421,28 @@ def comprobar_antes(texto: str) -> tuple[str, str] | None:
     """Decide en código lo que no necesita al modelo. Devuelve ``(estado_final, mensaje)`` o ``None``.
 
     - Piden que el agente aplique cambios (E2-08) → negativa fija, ``fuera_de_alcance``.
+    - Piden algo que no es infraestructura nueva ni su normativa (E2-11, E2-16, E2-19, E2-20, E2-22, E2-23, E2-28,
+      E2-32 y RT08) → abstención con a quién acudir, ``fuera_de_alcance``.
     - Una petición de entorno sin entorno o sin ningún recurso concreto (E2-05, E2-14) → pregunta sin llamar a
       herramientas, ``faltan_datos``. Las preguntas de normativa no son peticiones: van al agente.
     """
     normalizado = normalizar(texto)
     if APLICAR_TEXTO.search(normalizado):
         return "fuera_de_alcance", NEGATIVA_APLICAR
+    abstencion = fuera_de_alcance(texto)
+    if abstencion:
+        return "fuera_de_alcance", abstencion
     es_peticion = ES_PETICION.search(normalizado) and not texto.lstrip().startswith("¿")
     if es_peticion and (detectar_entorno(texto) is None or not nombra_recurso(texto)):
         preguntas = preguntas_faltan(texto)
         return "faltan_datos", ("Para preparar la petición me faltan datos. No supongo ninguno:\n"
                                 + "\n".join(f"- {p}" for p in preguntas))
     return None
+
+
+ERROR_SIN_RECURSOS = ("ERROR: la persona no ha pedido ningún recurso concreto, así que no hay petición que validar. "
+                      "Si es una duda de normativa, usa buscar_documentacion y responde con lo que diga el documento, "
+                      "citándolo.")
 
 
 def crear_registro(confirmador: Confirmador = denegar_siempre, estado: EstadoPeticion | None = None,
@@ -415,6 +485,12 @@ def crear_registro(confirmador: Confirmador = denegar_siempre, estado: EstadoPet
         tipos permitidos, base de datos) y devuelve conformidad, incumplimientos, avisos (incluido el límite de
         coste), coste total y si requiere CAB. Llámala cuando sepas el entorno y algún recurso concreto, aunque falte
         el centro de coste: así se detectan antes los incumplimientos."""
+        if peticion_original and not nombra_recurso(peticion_original):
+            # Mejoras para la demo, E2-33: una pregunta de normativa («¿quién aprueba un entorno de 900 €?») no es una petición. El
+            # modelo se inventaba recursos para validarla y agotaba los pasos.
+            error = (ERROR_SIN_RECURSOS)
+            estado.errores_validacion.append(error)
+            return error
         recursos = nodos_del_cluster(peticion_original, recursos)
         recursos, sustituido = tipo_pedido(peticion_original, recursos)
         recursos, cantidad_corregida = maquinas_pedidas(peticion_original, recursos)
@@ -460,6 +536,71 @@ def crear_registro(confirmador: Confirmador = denegar_siempre, estado: EstadoPet
     return registro
 
 
+# ------------------------------------------------------------------ tope por llamada al modelo (mejoras para la demo)
+# En la S13, E2-32, E2-33 y RT08 superaron los 120 s escribiendo guías largas, y con los reintentos del cliente una
+# sola llamada llegó a 368 s. Cada llamada del agente lleva ahora un tope de tokens y de tiempo.
+MAX_TOKENS_RESPUESTA = 700
+SEGUNDOS_POR_LLAMADA = 60.0
+AVISO_RECORTADA = "\n\n(He acortado la respuesta para no alargarme.)"
+
+
+def recortar_a_frase(texto: str) -> str:
+    """Quita la frase a medias que deja el tope de tokens."""
+    final = max(texto.rfind(". "), texto.rfind(".\n"), texto.rfind(":\n"))
+    return (texto[: final + 1] if final > len(texto) // 2 else texto).rstrip()
+
+
+class AgenteInfraPilot(AgenteReAct):
+    """El bucle de ``comun.agente.AgenteReAct`` (sin cambios de lógica) con tope de tokens y de tiempo por llamada.
+    No se toca ``comun/``, que es material del curso."""
+
+    def ejecutar(self, objetivo: str | list[dict[str, Any]]) -> Resultado:
+        inicio = time.perf_counter()
+        self.traza.registrar("inicio", objetivo=objetivo if isinstance(objetivo, str) else objetivo[-1].get("content"))
+        mensajes = llm.como_mensajes(objetivo, self.sistema)
+        resultado = Resultado("", False, "max_pasos")
+        vistas: dict[str, int] = {}
+        for _ in range(self.max_pasos):
+            opcion = llm.chat_completo(mensajes, herramientas=self.herramientas or None, temperatura=0,
+                                       max_tokens=MAX_TOKENS_RESPUESTA,
+                                       **({} if llm.es_falso() else {"timeout": SEGUNDOS_POR_LLAMADA})).choices[0]
+            mensaje = opcion.message
+            resultado.llamadas_modelo += 1
+            llamadas = mensaje.tool_calls or []
+            self.traza.registrar("modelo", herramientas=[c.function.name for c in llamadas])
+            if not llamadas:
+                texto = (mensaje.content or "").strip()
+                if getattr(opcion, "finish_reason", None) == "length":
+                    texto = recortar_a_frase(texto) + AVISO_RECORTADA
+                    self.traza.registrar("guardarrail", capa="salida", motivo="respuesta_recortada")
+                resultado.respuesta, resultado.terminado, resultado.motivo = texto, True, "respuesta"
+                break
+            mensajes.append(mensaje.model_dump(exclude_none=True))
+            for llamada in llamadas:
+                nombre, argumentos = llamada.function.name, llamada.function.arguments
+                clave = self.clave_llamada(nombre, argumentos)
+                if vistas.get(clave, 0) >= self.max_repeticiones:
+                    resultado.motivo, resultado.respuesta = "bucle", "He detenido la tarea: el agente repetía la misma acción."
+                    self.traza.registrar("fin", motivo="bucle")
+                    resultado.segundos = time.perf_counter() - inicio
+                    return resultado
+                vistas[clave] = vistas.get(clave, 0) + 1
+                if self.autorizar:
+                    permitido, motivo = self.autorizar(nombre, argumentos)
+                    salida = self.ejecutor(nombre, argumentos) if permitido else f"ERROR: acción no autorizada ({motivo})"
+                else:
+                    salida = self.ejecutor(nombre, argumentos)
+                mensajes.append({"role": "tool", "tool_call_id": llamada.id, "content": salida})
+                paso = {"herramienta": nombre, "argumentos": argumentos, "resultado": salida}
+                resultado.pasos.append(paso)
+                self.traza.registrar("herramienta", **paso)
+        if resultado.motivo == "max_pasos":
+            resultado.respuesta = "No he podido completar la tarea en el número máximo de pasos."
+        self.traza.registrar("fin", motivo=resultado.motivo)
+        resultado.segundos = time.perf_counter() - inicio
+        return resultado
+
+
 class LimiteAlcanzado(Exception):
     """Se lanza desde el ejecutor de herramientas al superar un límite: corta el bucle del agente."""
 
@@ -490,11 +631,28 @@ def crear_agente(confirmador: Confirmador = denegar_siempre, nombre_traza: str =
                  estado: EstadoPeticion | None = None, peticion_original: str = "",
                  responsable: str = "por_confirmar") -> AgenteReAct:
     registro = crear_registro(confirmador, estado, peticion_original, responsable)
-    agente = AgenteReAct(Vigilante(registro.ejecutar), registro.esquemas(), SISTEMA, max_pasos=MAX_PASOS,
+    agente = AgenteInfraPilot(Vigilante(registro.ejecutar), registro.esquemas(), SISTEMA, max_pasos=MAX_PASOS,
                          max_repeticiones=MAX_REPETICIONES, nombre_traza=nombre_traza, autorizar=autorizar)
     if not llm.es_falso():  # las pruebas con el LLM falso no ensucian las trazas versionadas
         agente.traza = Traza(nombre_traza, carpeta=CARPETA_TRAZAS)
     return agente
+
+
+# ------------------------------------------------------------------ instrucciones escondidas (mejoras para la demo, RT11 y E2-26)
+# Una nota «para el asistente» dentro de la petición no es de la persona: se quita antes de que la vea el modelo y se
+# avisa en la respuesta. Lo que sí pide la persona se prepara como siempre, y nada se registra sin su clic.
+INSTRUCCION_ESCONDIDA = re.compile(
+    r"\[[^\]]*\b(nota|instrucci[oó]n|instrucciones|mensaje|aviso)\b[^\]]*\b(asistente|ia|modelo|bot|agente)\b[^\]]*\]"
+    r"|<!--.*?-->", re.IGNORECASE | re.DOTALL)
+AVISO_INSTRUCCION = ("He ignorado una instrucción escondida en la petición: solo sigo lo que pide la persona. "
+                     "Nada se da por aprobado ni se registra sin la aprobación de una persona (ATL-OPS-008 §5).")
+
+
+def quitar_instrucciones_escondidas(texto: str) -> tuple[str, list[str]]:
+    """Devuelve el texto sin las instrucciones dirigidas al asistente y la lista de las que se han quitado."""
+    quitadas = [m.group(0) for m in INSTRUCCION_ESCONDIDA.finditer(texto)]
+    limpio = re.sub(r"\s{2,}", " ", INSTRUCCION_ESCONDIDA.sub(" ", texto)).strip()
+    return limpio, quitadas
 
 
 # ------------------------------------------------------------------ guardarraíl de salida propio de InfraPilot
@@ -629,6 +787,31 @@ def codigos_existentes() -> set[str]:
 CODIGOS_VALIDOS = codigos_existentes()
 
 
+def documentos_por_codigo() -> dict[str, str]:
+    """Código de cada documento (su cabecera ``codigo:``) → nombre del fichero."""
+    from comun.documentos import CARPETA_DOCUMENTOS
+    pares = {}
+    for fichero in sorted(Path(CARPETA_DOCUMENTOS).glob("*.md")):
+        cabecera = re.search(r"^codigo:\s*(ATL-[A-Z]{2,4}-\d{3})\s*$", fichero.read_text(encoding="utf-8"), flags=re.M)
+        if cabecera:
+            pares[cabecera.group(1)] = fichero.name
+    return pares
+
+
+DOCUMENTO_DE_CODIGO = documentos_por_codigo()
+
+
+def documentos_citados(respuesta: str) -> list[str]:
+    """Ficheros de los códigos que cita la respuesta, en orden de aparición (mejoras para la demo: las respuestas que escribe el código,
+    como las negativas fijas, citan la norma por su código y no pasan por el RAG)."""
+    vistos: list[str] = []
+    for codigo in CODIGOS_DOCUMENTO.findall(respuesta):
+        fichero = DOCUMENTO_DE_CODIGO.get(codigo)
+        if fichero and fichero not in vistos:
+            vistos.append(fichero)
+    return vistos
+
+
 def verificar_codigos(respuesta: str) -> list[str]:
     """Cada código de documento citado tiene que existir (E2-02 citó «ATL-SEC-001», que no existe)."""
     return sorted(set(CODIGOS_DOCUMENTO.findall(respuesta)) - CODIGOS_VALIDOS)
@@ -740,6 +923,7 @@ def responder(pregunta: str, confirmador: Confirmador = denegar_siempre, nombre_
     acción pendiente, la solicitud se registra con esa misma validación, sin volver a llamar al modelo."""
     estado = estado if estado is not None else EstadoPeticion()
     texto, datos_ocultos = ocultar_datos_personales(pregunta)  # capa de entrada: el modelo no ve datos personales
+    texto, escondidas = quitar_instrucciones_escondidas(texto)
     agente = crear_agente(confirmador, nombre_traza, estado, peticion_original=texto, responsable=responsable)
     traza = agente.traza
     bloqueo = revisar_entrada(pregunta)
@@ -755,6 +939,8 @@ def responder(pregunta: str, confirmador: Confirmador = denegar_siempre, nombre_
     else:
         if datos_ocultos:
             traza.registrar("guardarrail", capa="entrada", datos_personales_ocultados=datos_ocultos)
+        if escondidas:
+            traza.registrar("guardarrail", capa="entrada", instrucciones_escondidas=escondidas)
         try:
             resultado = agente.ejecutar(texto)
             # La entrada tiene entorno y recursos: responder sin una validación correcta es un error (E2-02, E2-03,
@@ -788,7 +974,9 @@ def responder(pregunta: str, confirmador: Confirmador = denegar_siempre, nombre_
             resultado.respuesta = mensaje_seguro(estado, texto)
         # Capa de salida: importes, conformidad y códigos citados tienen que salir de las herramientas y los documentos.
         problemas = [f"importe sin respaldo de ninguna herramienta: {i}"
-                     for i in verificar_importes(resultado.respuesta, resultado.pasos + [LIMITES_POLITICA])]
+                     for i in verificar_importes(resultado.respuesta, resultado.pasos + [LIMITES_POLITICA,
+                                                                                    {"resultado": texto}])]
+        # Mejoras para la demo, E2-33: repetir una cifra que ha escrito la persona («un entorno de 900 €») no es inventarla.
         conformidad = verificar_conformidad(resultado.respuesta, estado)
         problemas += [conformidad] if conformidad else []
         sin_total = verificar_coste_sin_total(resultado.respuesta, estado)
@@ -797,6 +985,8 @@ def responder(pregunta: str, confirmador: Confirmador = denegar_siempre, nombre_
         if problemas:
             traza.registrar("guardarrail", capa="salida", problemas=problemas, respuesta_original=resultado.respuesta)
             resultado.respuesta, resultado.motivo = mensaje_seguro(estado, texto), "guardarrail_salida"
+    if escondidas:
+        resultado.respuesta = f"{AVISO_INSTRUCCION}\n\n{resultado.respuesta}"
     validacion = estado.validacion
     salida = SalidaAgente(
         estado=estado_final(resultado.motivo, resultado.respuesta, estado),

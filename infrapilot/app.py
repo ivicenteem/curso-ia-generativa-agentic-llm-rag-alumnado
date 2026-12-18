@@ -23,6 +23,7 @@ import streamlit as st
 
 import entorno  # noqa: F401  (configura sys.path)
 from agente.asistente import (
+    documentos_citados,
     CARPETA_TRAZAS,
     MENSAJE_ACCION_RECHAZADA,
     crear_registro,
@@ -60,9 +61,10 @@ ETIQUETAS_HERRAMIENTA = {
 
 
 # ------------------------------------------------------------------ lógica (sin Streamlit, para poder probarla)
-def fuentes(pasos: list[dict[str, Any]]) -> list[str]:
-    """Fuentes de una respuesta: los fragmentos ``[n] documento › sección`` que devolvió el RAG y las herramientas
-    que dieron datos (validación y coste). Los pasos con error no cuentan como fuente."""
+def fuentes(pasos: list[dict[str, Any]], texto: str = "") -> list[str]:
+    """Fuentes de una respuesta: los fragmentos ``[n] documento › sección`` que devolvió el RAG, las herramientas
+    que dieron datos (validación y coste) y el documento de cada código ``ATL-…`` que cita el texto (mejoras para la demo). Los pasos
+    con error no cuentan como fuente."""
     vistas: list[str] = []
     for paso in pasos:
         if paso["resultado"].startswith("ERROR"):
@@ -72,6 +74,8 @@ def fuentes(pasos: list[dict[str, Any]]) -> list[str]:
         else:
             nuevas = [ETIQUETAS_HERRAMIENTA[paso["herramienta"]]] if paso["herramienta"] in ETIQUETAS_HERRAMIENTA else []
         vistas += [f for f in nuevas if f not in vistas]
+    ya = " ".join(vistas)
+    vistas += [f"{fichero} (citado)" for fichero in documentos_citados(texto) if fichero not in ya]
     return vistas
 
 
@@ -100,7 +104,7 @@ def turno(pregunta: str, responsable: str) -> tuple[dict[str, Any], dict[str, An
                       "pulsa «Aprobar» o «Rechazar».")
         else:
             texto += "\n\nNo se puede registrar ninguna solicitud: la petición no es conforme con la política."
-    mensaje = {"rol": "assistant", "texto": texto, "fuentes": fuentes(resultado.pasos),
+    mensaje = {"rol": "assistant", "texto": texto, "fuentes": fuentes(resultado.pasos, texto),
                "herramientas": [p["herramienta"] for p in resultado.pasos], "segundos": round(resultado.segundos, 1),
                "pasos": [{**p, "resultado": p["resultado"][:1500]} for p in resultado.pasos]}
     return mensaje, pendiente
