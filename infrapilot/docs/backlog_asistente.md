@@ -66,7 +66,7 @@ Sin hueco: ['H10']
 
 - **Todas las *Must* caben.** La única historia sin hueco es H10 (*Could*). Las sesiones 12 y 13 tienen 2 y 1 puntos más de los que se usan: es el margen para H10 o para un incremento que no se termine en la sesión 11.
 - **El plan encaja con las prácticas.** El red teaming (H03) y la línea base (H05) son de la sesión 13. Volver a evaluar (H04, H06) es el primer paso de la sesión 14.
-- **No son historias:** el checklist del MVP, el `git tag v1.0` y el ensayo de la demo de la sesión 14 ([PRACTICA_14](../../sesion_14_proyecto_final/ejercicios/PRACTICA_14.md) §1). Se hacen en el mismo bloque antes de las 10:45 del 23/12. Si no da tiempo, se recorta H06, la *Must* con menor valor/esfuerzo.
+- **No son historias:** el checklist del MVP, el `git tag v1.0` y el ensayo de la demo de la sesión 14 ([PRACTICA_14](../../sesion_14_proyecto_final/ejercicios/PRACTICA_14.md) §1). Se hacen en el mismo bloque antes de las 10:45 del 22/12. Si no da tiempo, se recorta H06, la *Must* con menor valor/esfuerzo.
 
 ## 4. Fuera de alcance (*Won't*)
 
