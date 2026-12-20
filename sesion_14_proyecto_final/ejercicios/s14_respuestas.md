@@ -46,5 +46,5 @@ Entrega completa: no (3 pendientes)
 
 **Dos lecturas de la salida:**
 
-- **«230 pruebas» no es el número de pruebas que ejecuta pytest.** Con `pytest` pasan 351, porque varias funciones están parametrizadas y cada caso cuenta aparte. El verificador cuenta funciones, sin ejecutarlas.
+- **«230 pruebas» no es el número de pruebas que ejecuta pytest.** Con `pytest` pasan 378 (prueba de reproducibilidad sobre `inaki`, `b3b1f5c`), porque varias funciones están parametrizadas y cada caso cuenta aparte. El verificador cuenta funciones, sin ejecutarlas.
 - **«Sin secretos» solo mira patrones conocidos.** No encontraría una clave con otro formato, ni una contraseña escrita en un `.txt` o en una traza `.jsonl`, porque esas extensiones no se revisan.
