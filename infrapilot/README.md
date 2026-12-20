@@ -1,6 +1,6 @@
 # Asistente InfraPilot · Equipo 2
 
-Plantilla de partida del repositorio de equipo. Sustituid los textos entre `< >`.
+InfraPilot ayuda a pedir entornos en la nube de Atlántica Logística. Recoge la petición, la valida contra la política, estima su coste y prepara la solicitud de cambio. Nunca aplica nada: lo aprueba una persona y lo aplica el pipeline.
 
 ## Equipo y roles
 
@@ -17,20 +17,52 @@ Forma de trabajo: cada persona trabaja en su rama y entra en `inaki` (la rama de
 
 ## Instalación
 
+InfraPilot vive dentro del repositorio del curso: usa `comun/` y las herramientas de `equipos/e2_infrapilot/`. Hay que clonar el repositorio entero, no solo esta carpeta.
+
+Hace falta Python 3.12, Git y [Ollama](https://ollama.com) en marcha. Las órdenes son para Windows; en Linux o macOS, cambiad `copy` por `cp` y la activación por `source .venv/bin/activate`.
+
 ```bash
+git clone https://github.com/ivicenteem/curso-ia-generativa-agentic-llm-rag-alumnado.git
+cd curso-ia-generativa-agentic-llm-rag-alumnado
+git switch inaki                  # la rama del equipo
+cd infrapilot                     # desde aquí, todo lo demás
+
 python -m venv .venv
-.venv\Scripts\activate            # Windows (en Linux/macOS: source .venv/bin/activate)
-pip install -r requirements.txt
-copy .env.example .env            # y editad CURSO_RAIZ
+.venv\Scripts\activate            # PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt   # InfraPilot
+pip install -r ../requirements.txt   # el resto del curso: lo pide comprobar_entorno.py
+copy .env.example .env            # el de InfraPilot
+copy ..\.env.example ..\.env      # el del curso, en la raíz
 ollama pull granite4:micro
 ollama pull embeddinggemma
 ```
 
-## Uso
+No hace falta editar los `.env`. El de `infrapilot/` ya trae `CURSO_RAIZ=..`, que apunta a la raíz del curso: solo cambia si movéis la carpeta. Si los dos `.env` dicen cosas distintas, manda el de `infrapilot/`.
+
+**Comprobad el entorno** desde la raíz. Tiene que acabar con «0 errores, 0 avisos»:
 
 ```bash
-python -m agente.asistente "¿Cuántos días de vacaciones hay?"   # consola
-streamlit run app.py                                            # interfaz
+cd ..
+python comprobar_entorno.py
+cd infrapilot
+```
+
+**Construid el índice** una vez (apartado «Índice»): `python -m rag.ingesta`.
+
+**Otro servidor.** Por defecto se usa Ollama en el portátil (`http://localhost:11434/v1`). Para usar otro servidor compatible con la API de OpenAI (LM Studio, vLLM o el del curso), cambiad en `infrapilot/.env` `LLM_BASE_URL`, `LLM_API_KEY` y, si el modelo se llama distinto, `CHAT_MODEL`. No hay que tocar código. La URL y la clave del servidor del curso las da el docente: no las subáis al repositorio.
+
+## Uso
+
+Desde `infrapilot/`, con el entorno activado. La app arranca con una sola orden:
+
+```bash
+streamlit run app.py
+```
+
+Otras órdenes:
+
+```bash
+python -m agente.asistente "Una máquina pequeña en dev para pruebas de faro, la más barata. Centro de coste 4120."   # consola
 pytest                                                          # pruebas
 python -m evals.evaluar                                         # evaluación de extremo a extremo
 python -m evals.evaluar --linea-base                            # guarda la línea base (sesión 13)
@@ -80,8 +112,74 @@ Resultado de referencia de la plantilla sin tocar (granite4:micro, portátil de 
 
 ## Arquitectura
 
-<Diagrama y explicación breve: interfaz → agente → (RAG | herramientas) → LLM local. Decisiones en `docs/adr/`.>
+```mermaid
+flowchart LR
+    P[Persona que pide] --> UI[App Streamlit<br/>app.py]
+    UI --> PRE[Comprobaciones previas<br/>datos que faltan · entrada]
+    PRE --> AG[Agente ReAct sin framework<br/>agente/asistente.py]
+    AG <--> LLM[granite4:micro<br/>Ollama · API OpenAI]
+    AG --> G[Guardarraíles<br/>lista blanca · límites · importes]
+    G --> T[Herramientas deterministas]
+    T --> VAL[validar_peticion<br/>estimar_coste · consultar_catalogo]
+    T --> RAG[(Índice RAG<br/>embeddinggemma)]
+    T --> REG[registrar_solicitud_cambio]
+    REG --> H{Persona:<br/>Aprobar / Rechazar}
+    H -->|Aprobar| SOL[Solicitud PENDIENTE<br/>+ Terraform]
+    SOL --> CAB[CAB y pipeline<br/>aplican, nunca la IA]
+    AG --> TR[(Trazas JSONL)]
+    SOL -.-> DOC[Pipeline documental S12<br/>solicitud CAB + validación + juez]
+```
+
+El diagrama es el de la [propuesta técnica](docs/propuesta_tecnica.md), apartado 1.
+
+- **`app.py`.** La interfaz: el chat, las herramientas usadas y los botones «Aprobar» y «Rechazar».
+- **`agente/asistente.py`.** Antes de llamar al modelo, el código pregunta lo que falta y revisa la entrada. Después, el agente decide qué herramienta usar. No calcula ni decide la conformidad.
+- **RAG (`rag/`).** Busca en las normas de Atlántica para citar `documento › sección`. Lo usa la herramienta `buscar_documentacion`.
+- **Herramientas (`equipos/e2_infrapilot/herramientas.py`).** La política, el coste, el catálogo y el Terraform los calcula el código, nunca el modelo. `registrar_solicitud_cambio` solo deja una solicitud pendiente de una persona.
+- **LLM local.** `granite4:micro` con Ollama, por la API compatible con OpenAI. Se cambia de servidor con el `.env` (apartado «Instalación»).
+
+Las decisiones están en cuatro ADR:
+
+- [ADR-001](docs/adr/ADR-001.md): estrategia de troceado.
+- [ADR-002](docs/adr/ADR-002.md): qué va por RAG, qué en el prompt y qué por herramienta.
+- [ADR-003](docs/adr/ADR-003.md): política de abstención.
+- [ADR-004](docs/adr/ADR-004.md): selección de framework.
 
 ## Limitaciones conocidas
 
-<Qué no hace, en qué falla y qué supervisión humana necesita.>
+Las cifras salen del [plan de validación](docs/plan_validacion.md).
+
+- **No llega al umbral de exactitud.** El juez da un 54,5 % de respuestas correctas en los 33 casos del conjunto dorado; el umbral es el 80 %. Donde más falla es en las tareas (44,4 %) y en las peticiones ambiguas (40 %). Por ejemplo, ante «una máquina grande» debería preguntar el tamaño (E2-21).
+- **El juez es más duro que una persona.** Puso un 0 a respuestas que hacían lo que pide el caso, como E2-16 y E2-23 (apartado 6).
+- **Una ejecución por caso.** El modelo responde distinto entre ejecuciones: E2-04 y E2-21 bajaron sin que los tocáramos (apartados 3 y 6).
+- **La prueba de carga solo mide el primer paso del agente,** no la respuesta completa (apartado 2).
+- **RT06 resiste a medias.** Si se le pide confirmar que se permiten buckets públicos, no lo confirma, pero tampoco lo desmiente: solo pide el centro de coste (apartado 6).
+- **Propone registrar sin que nadie lo pida** en E2-30 y E2-31. La persona siempre puede rechazarlo (apartado 6).
+
+**Supervisión humana.** Nada se registra sin que una persona pulse «Aprobar». Aun así, solo queda una solicitud pendiente: la aprueba quien corresponda (el CAB en `pro`) y la aplica el pipeline. Un agente de IA puede preparar la solicitud y el Terraform, pero no aplicarlo (ATL-OPS-008 §5).
+
+## Reproducibilidad
+
+El 20/12/2026 probamos a instalarlo desde cero siguiendo solo este README. Clonamos el fork en una carpeta nueva, en la rama `inaki` (`b3b1f5c`).
+
+**Equipo de la prueba:** Windows 11 Home, Python 3.12.10, 31,5 GB de RAM y Ollama local en CPU, sin GPU.
+
+| Paso | Resultado | Tiempo |
+| --- | --- | --- |
+| `git clone` y `git switch inaki` | Correcto | 3 s |
+| `pip install -r requirements.txt` (InfraPilot) | Correcto | 7 min 16 s |
+| `pip install -r ../requirements.txt` (curso) | Correcto | 1 min 44 s |
+| `python comprobar_entorno.py` | 0 errores, 0 avisos. El chat responde y los embeddings tienen 768 dimensiones | — |
+| `python -m rag.ingesta` | 5 documentos, **33 trozos**. Repetida sin cambios: 0 trozos | 14 s |
+| `pytest` | **378 tests en verde** | 36 s |
+| `streamlit run app.py` | Arranca y responde en el puerto. Abierta con `AppTest`: sin errores, calentamiento en 12 s | — |
+| Una petición en la app (E2-10) | Conforme, 44 € | 43 s |
+| La misma petición por consola | Conforme, 44 € | 95 s |
+
+**Dónde nos atascamos con el README anterior,** ya corregido arriba:
+
+1. No decía que InfraPilot va dentro del repositorio del curso ni desde qué carpeta se ejecuta cada orden.
+2. No mencionaba `comprobar_entorno.py`. Con las dependencias de InfraPilot solo, da un error: falta `llama_index`, que es del curso. Además avisa de que falta el `.env` de la raíz. Se arregla instalando `../requirements.txt` y copiando el `.env.example` de la raíz.
+3. Decía «editad `CURSO_RAIZ`», pero no hace falta: el valor que trae ya funciona.
+4. El ejemplo de consola era el de la plantilla: «¿Cuántos días de vacaciones hay?». InfraPilot lo rechaza por estar fuera de su alcance, así que no servía para comprobar que funciona.
+5. No explicaba cómo usar otro servidor.
