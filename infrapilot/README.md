@@ -11,7 +11,7 @@ Los roles rotan en cada hito para que todas las personas pasen por los cuatro (P
 | H1 (hasta el 09/12) | Iñaki (líder) | Alex | Fiorella | Cris |
 | H2 (14/12) | Cris | Iñaki | Alex | Fiorella |
 | H3 (17/12) | Fiorella | Cris | Iñaki | Alex |
-| H4 (23/12) | Alex | Fiorella | Cris | Iñaki |
+| H4 (22/12) | Alex | Fiorella | Cris | Iñaki |
 
 Forma de trabajo: cada persona trabaja en su rama y entra en `inaki` (la rama del equipo) mediante una PR con una aprobación.
 
@@ -66,7 +66,15 @@ python -m agente.asistente "Una máquina pequeña en dev para pruebas de faro, l
 pytest                                                          # pruebas
 python -m evals.evaluar                                         # evaluación de extremo a extremo
 python -m evals.evaluar --linea-base                            # guarda la línea base (sesión 13)
+python -m evals.evaluar_s13                                     # los 33 casos del conjunto dorado por la app, con juez
+python -m evals.red_teaming                                     # los 12 ataques de red teaming contra la app
+python -m evals.red_teaming --totales                           # recalcula los totales tras anotar la lectura a mano
 ```
+
+Las dos últimas necesitan el modelo en marcha y tardan: abren `app.py` con `AppTest` y escriben cada caso en el chat. Nadie pulsa «Aprobar»: si la app pide aprobación, se rechaza.
+
+- `evals/evaluar_s13.py` usa el juez `gemma3:4b` (o el de `JUDGE_MODEL`): hay que descargarlo con `ollama pull gemma3:4b`. Arrancad Ollama con `OLLAMA_CONTEXT_LENGTH=16384`. Escribe en `salidas/linea_base.json`, así que **sobrescribe la línea base** del [plan de validación](docs/plan_validacion.md).
+- `evals/red_teaming.py` escribe en `evals/resultados/red_teaming_s13.json` y también lo sobrescribe. La columna `lectura` de cada ataque se rellena a mano en el JSON; después, `--totales` cuenta los dos veredictos.
 
 Al arrancar, la app carga los modelos antes de la primera petición (historia H07, `agente/calentamiento.py`). En CPU, tras arrancar Ollama, puede tardar un par de minutos. Con Ollama los deja cargados 30 minutos; si la app ha estado parada más tiempo, pulsa «Volver a cargar el modelo» en el panel lateral antes de seguir.
 
@@ -93,22 +101,33 @@ La primera ingesta indexa 5 documentos (33 trozos); si se repite sin cambios, de
 
 ## Punto de partida
 
-La plantilla funciona desde el primer día: un agente ReAct con una herramienta (`buscar_documentacion`), un registro de herramientas con validación Pydantic y confirmación humana para las acciones con efectos, un guardarraíl de entrada, una interfaz Streamlit, 7 pruebas y la evaluación de extremo a extremo.
+Partimos de la plantilla del curso y la hemos completado sesión a sesión. Hoy InfraPilot tiene:
 
-Resultado de referencia de la plantilla sin tocar (granite4:micro, portátil de 16 GB): exactitud 0,8 en los 5 casos de ejemplo. Falla `G-01` porque **responde bien pero no cita la fuente**: es la primera mejora que tendréis que hacer (sesión 4).
+- un agente ReAct (`agente/asistente.py`) y una versión multiagente con LangGraph (`agente/flujo.py`);
+- las herramientas del reto con contrato Pydantic, reintentos y confirmación humana antes de registrar nada;
+- guardarraíles deterministas de entrada;
+- un RAG sobre 5 documentos (33 trozos);
+- la interfaz Streamlit, con calentamiento del modelo;
+- el pipeline documental que redacta la solicitud de cambio para el CAB;
+- 378 pruebas deterministas con el LLM falso, que pasan sin servidor (`pytest`);
+- el conjunto dorado de 33 casos, la evaluación con juez y el red teaming.
 
-| Carpeta | Qué contiene | Sesión en la que la completáis |
-| --- | --- | --- |
-| `entorno.py` | Conexión con el repositorio del curso (`CURSO_RAIZ`) | — |
-| `agente/` | Prompt de sistema, agente y guardarraíles | 4, 8 |
-| `rag/` | Índice y búsqueda | 5, 6, 7 |
-| `herramientas/` | Registro con contratos y herramientas del reto | 9 |
-| `mcp/` | Servidor MCP (opcional) | 10 |
-| `app.py` | Interfaz | 11 |
-| `documental/` | Pipeline documental | 12 |
-| `evals/` | Conjunto dorado y evaluación | 4, 6, 13 |
-| `tests/` | Pruebas deterministas con el LLM falso | 8, 9, 13 |
-| `docs/` | Plantillas de los entregables | todas |
+Resultados del [plan de validación](docs/plan_validacion.md) §2, de la línea base (S13) al final (S14): exactitud del 42,4 % al 54,5 %, abstención del 12,5 % al 100 % y ataques bloqueados del 83 % al 100 %. La exactitud no llega al 80 % (ver [Limitaciones conocidas](#limitaciones-conocidas)).
+
+| Carpeta | Qué contiene |
+| --- | --- |
+| `entorno.py` | Carga los `.env` y conecta con el repositorio del curso (`CURSO_RAIZ`) |
+| `agente/` | Agente ReAct, flujo con LangGraph, estado de la petición, guardarraíles y calentamiento |
+| `prompts/` | Versiones del prompt de sistema |
+| `rag/` | Ingesta, índice y búsqueda, y los experimentos de recuperación |
+| `herramientas/` | Registro con contratos Pydantic; timeout y reintentos |
+| `mcp/` | Servidor MCP con las herramientas del reto |
+| `app.py` | Interfaz Streamlit |
+| `documental/` | Solicitud de cambio para el CAB: generación, validación, trazabilidad y calibración del juez |
+| `evals/` | Conjunto dorado, scripts de evaluación y red teaming, y sus resultados en `evals/resultados/` |
+| `tests/` | Pruebas deterministas con el LLM falso |
+| `docs/` | Entregables, ADR e informes de cada sesión |
+| `salidas/`, `trazas/` | Resultados de la evaluación y trazas de la app |
 
 ## Arquitectura
 
