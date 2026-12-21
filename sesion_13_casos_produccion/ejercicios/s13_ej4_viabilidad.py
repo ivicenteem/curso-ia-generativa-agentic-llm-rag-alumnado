@@ -54,6 +54,20 @@ def resumen(c: CasoNegocio) -> str:
 
 
 if __name__ == "__main__":
-    # Informe semanal de PMO Copilot: 119 min ahorrados × 4 semanas × 6 jefes de proyecto, 45 €/h.
-    pmo = CasoNegocio("PMO Copilot", 119 / 60 * 4 * 6, 45, 18_000, 250, riesgo=2, madurez_datos=4)
-    print(resumen(pmo))
+    # InfraPilot: 121 minutos ahorrados por petición y 20 peticiones al mes.
+    # Se conserva el coste de 45 €/h del ejemplo PMO de este mismo ejercicio.
+    caso = CasoNegocio("InfraPilot · escenario base", 121 / 60 * 20, 45, 18_000, 250, riesgo=4, madurez_datos=4)
+    print(resumen(caso))
+
+    # Sensibilidad indicada para el equipo: 56 minutos por petición y riesgo 3.
+    for peticiones in (10, 40):
+        sensibilidad = CasoNegocio(
+            f"InfraPilot · sensibilidad {peticiones} peticiones/mes",
+            56 / 60 * peticiones,
+            45,
+            18_000,
+            250,
+            riesgo=3,
+            madurez_datos=4,
+        )
+        print(resumen(sensibilidad))
