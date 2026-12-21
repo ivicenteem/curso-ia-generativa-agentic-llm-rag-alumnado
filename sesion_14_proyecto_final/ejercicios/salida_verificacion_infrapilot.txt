@@ -1,16 +1,16 @@
 | Comprobación | Resultado | Detalle |
 | --- | --- | --- |
-| documento README.md | ❌ | 2262 caracteres; 2 huecos de plantilla sin rellenar |
-| documento docs/ficha_agente.md | ❌ | 1012 caracteres; 13 huecos de plantilla sin rellenar |
-| documento docs/canvas_caso_uso.md | ❌ | 1149 caracteres; 13 huecos de plantilla sin rellenar |
-| documento docs/propuesta_tecnica.md | ❌ | 1453 caracteres; 4 huecos de plantilla sin rellenar |
-| documento docs/plan_validacion.md | ❌ | 1301 caracteres; 3 huecos de plantilla sin rellenar |
-| documento docs/informe_evaluacion.md | ❌ | 1092 caracteres; 2 huecos de plantilla sin rellenar |
-| conjunto dorado | ❌ | 5 casos válidos |
-| pruebas automáticas | ❌ | 7 pruebas |
+| documento README.md | ✅ | 13807 caracteres |
+| documento docs/ficha_agente.md | ✅ | 6977 caracteres |
+| documento docs/canvas_caso_uso.md | ✅ | 9807 caracteres |
+| documento docs/propuesta_tecnica.md | ✅ | 14492 caracteres |
+| documento docs/plan_validacion.md | ✅ | 20542 caracteres |
+| documento docs/informe_evaluacion.md | ✅ | 10405 caracteres |
+| conjunto dorado | ✅ | 33 casos válidos |
+| pruebas automáticas | ✅ | 237 pruebas |
 | sin secretos | ✅ |  |
 | existe app.py | ✅ | existe |
 | existe requirements.txt | ✅ | existe |
 | existe carpeta rag/ | ✅ | existe |
 
-Entrega completa: no (8 pendientes)
+Entrega completa: sí

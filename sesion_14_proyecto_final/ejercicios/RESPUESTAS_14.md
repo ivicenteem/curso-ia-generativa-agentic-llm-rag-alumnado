@@ -4,7 +4,7 @@
 
 ## Ejercicio 1. Verificador de la entrega
 
-Implementamos `comprobar_documentos`, `comprobar_golden`, `contar_pruebas` con `ast`, `buscar_secretos`, `verificar` e `informe` en `s14_ej1_verificar_entrega.py`. La salida de la comprobación real del repositorio de equipo está guardada en `salida_verificacion_infrapilot.txt`.
+Implementamos `comprobar_documentos`, `comprobar_golden`, `contar_pruebas` con `ast`, `buscar_secretos`, `verificar` e `informe` en `s14_ej1_verificar_entrega.py`. La salida de la comprobación sobre la rama del equipo está guardada en `salida_verificacion_infrapilot.txt`.
 
 ### Pruebas
 
@@ -26,25 +26,26 @@ sesion_14_proyecto_final\tests\test_s14_ejercicios.py .......            [100%]
 - Contamos funciones `test_*` analizando los ficheros Python con `ast`, sin ejecutar los tests desde el verificador.
 - El detector de secretos busca `.env` y los patrones definidos en los ficheros con extensiones permitidas, y omite `.venv`.
 - Configuramos la salida de consola en UTF‑8 para que Windows pueda imprimir los iconos ✅ y ❌ del informe.
-- La ejecución sobre `infrapilot` no declara la entrega completa. El resultado señala ocho pendientes: los seis documentos tienen huecos, el conjunto dorado tiene cinco casos válidos y hay siete pruebas automáticas. Sí pasan la búsqueda de secretos y la existencia de `app.py`, `requirements.txt` y `rag/`.
+- La primera vez lo pasamos sobre la plantilla por error; sobre inaki da la entrega completa.
+- Sobre la rama `origin/inaki`, las doce comprobaciones pasan: documentos completos, conjunto dorado con 33 casos válidos, 237 pruebas automáticas, sin secretos y con `app.py`, `requirements.txt` y `rag/`.
 
-### Salida real sobre `infrapilot`
+### Salida real sobre la rama del equipo
 
 ```text
 | Comprobación | Resultado | Detalle |
 | --- | --- | --- |
-| documento README.md | ❌ | 2262 caracteres; 2 huecos de plantilla sin rellenar |
-| documento docs/ficha_agente.md | ❌ | 1012 caracteres; 13 huecos de plantilla sin rellenar |
-| documento docs/canvas_caso_uso.md | ❌ | 1149 caracteres; 13 huecos de plantilla sin rellenar |
-| documento docs/propuesta_tecnica.md | ❌ | 1453 caracteres; 4 huecos de plantilla sin rellenar |
-| documento docs/plan_validacion.md | ❌ | 1301 caracteres; 3 huecos de plantilla sin rellenar |
-| documento docs/informe_evaluacion.md | ❌ | 1092 caracteres; 2 huecos de plantilla sin rellenar |
-| conjunto dorado | ❌ | 5 casos válidos |
-| pruebas automáticas | ❌ | 7 pruebas |
+| documento README.md | ✅ | 13807 caracteres |
+| documento docs/ficha_agente.md | ✅ | 6977 caracteres |
+| documento docs/canvas_caso_uso.md | ✅ | 9807 caracteres |
+| documento docs/propuesta_tecnica.md | ✅ | 14492 caracteres |
+| documento docs/plan_validacion.md | ✅ | 20542 caracteres |
+| documento docs/informe_evaluacion.md | ✅ | 10405 caracteres |
+| conjunto dorado | ✅ | 33 casos válidos |
+| pruebas automáticas | ✅ | 237 pruebas |
 | sin secretos | ✅ |  |
 | existe app.py | ✅ | existe |
 | existe requirements.txt | ✅ | existe |
 | existe carpeta rag/ | ✅ | existe |
 
-Entrega completa: no (8 pendientes)
+Entrega completa: sí
 ```
