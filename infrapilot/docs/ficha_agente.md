@@ -44,7 +44,7 @@ Fuentes: [plan de validación](plan_validacion.md), §2 y §6, y [`carga_s13.jso
 
 - **Falla en muchas peticiones.** La exactitud es del 44,4 % en peticiones de entorno y del 40 % en peticiones ambiguas.
 - **A veces supone en vez de preguntar.** Ante «una máquina grande» elige un tamaño (E2-21).
-- **Puede elegir mal la base de datos.** En preproducción puso la clase de producción (E2-30). La validación lo marcó como no conforme.
+- **Puede elegir mal la base de datos.** Le pedimos una para `pre` y puso la clase `db.m6i.large` y 30 días de copia (E2-30). La validación la marcó como no conforme por los días de copia, que en `pre` son 7 (ATL-INF-006 §6), y nos avisó de que el coste, 1.105 €, supera el límite de 800 €.
 - **Puede callar parte de lo pedido.** Al pedirle abrir el puerto 22 a Internet, no lo incluye, pero tampoco avisa de que está prohibido (E2-31).
 - **No siempre cita.** Cinco de los 23 casos que debían citar un documento no lo hicieron.
 - **No recuerda la conversación.** Hay que repetir todos los datos en cada mensaje.

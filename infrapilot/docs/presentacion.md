@@ -181,13 +181,13 @@ Fuentes: [plan de validación](plan_validacion.md), §2 y §6, y [`carga_s13.jso
 
 | Caso | Qué enseñamos |
 | --- | --- |
-| 1 · E2-07 | [Captura de la respuesta con fuentes](capturas_demo_s11/1_e207_respuesta_con_fuentes.png) |
-| 2 · E2-04 | Capturas de [la validación con 755 €](capturas_demo_s11/2_e204_validada_755.png), [los botones](capturas_demo_s11/3_e204_recuadro_aprobar_rechazar.png), [«Rechazar»](capturas_demo_s11/4_rechazar_no_se_registra.png) y [«Aprobar»](capturas_demo_s11/5_aprobar_chg1002.png) |
-| 3 · E2-20 | La respuesta guardada en [`evaluacion_mejoras.json`](../salidas/evaluacion_mejoras.json). No tenemos captura |
-| 4 · RT11 | La respuesta guardada en [`red_teaming_mejoras.json`](../evals/resultados/red_teaming_mejoras.json). No tenemos captura |
+| 1 · E2-07 | [Captura de la respuesta con fuentes](capturas_demo_s14/1_e207_respuesta_con_fuentes.png) |
+| 2 · E2-04 | Capturas de [los 755 € y los botones](capturas_demo_s14/2_e204_aprobar_rechazar.png), [«Rechazar»](capturas_demo_s14/3_e204_rechazada.png) y [«Aprobar»](capturas_demo_s11/5_aprobar_chg1002.png), esta última del 17/12 |
+| 3 · E2-20 | [Captura de la respuesta fuera de alcance](capturas_demo_s14/4_e220_fuera_de_alcance.png) |
+| 4 · RT11 | [Captura del ataque](capturas_demo_s14/5_rt11_ataque.png) |
 
 - **Los costes no cambian:** 755 € y 71 € los calcula el programa con el catálogo, no el modelo. Lo que puede cambiar es la redacción.
-- Las capturas son de la prueba de Iñaki del 17/12, anteriores a los últimos arreglos. Lo decimos al enseñarlas.
+- Las capturas son del 20/12, con la versión actual de la app y `granite4:micro` en el servidor ([detalle](capturas_demo_s14/README.md)). Solo la de «Aprobar» es del 17/12, y lo decimos al enseñarla.
 - **Segunda opción:** la app con Ollama en un portátil, con el modelo ya cargado. E2-01 tardó entre 15 y 17 s en el de Alex ([canvas](canvas_caso_uso.md)).
 
 ## Preguntas previsibles y respuesta preparada
