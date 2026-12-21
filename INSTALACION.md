@@ -232,13 +232,22 @@ git pull
 ```
 
 - Comprueba que Ollama está funcionando (su icono junto al reloj).
-- `git pull` trae los materiales de la sesión. Si se queja de que tienes cambios locales en tus ejercicios, guárdalos antes, actualiza y recupéralos:
+- `git pull` trae los materiales de la sesión. Si trabajas en un *fork* o en tu propia rama, si `git pull` se queja de tus cambios locales o si da conflictos, usa estas órdenes. Sirven en cualquier rama y **conservan tus ejercicios**: donde tú y el profesor habéis cambiado lo mismo, se queda tu versión.
 
 ```powershell
-git stash
-git pull
-git stash pop
+git add -A
+git commit -m "Mi trabajo"
+git branch -f antes-de-actualizar
+git pull --no-rebase --no-edit -X ours https://github.com/yustech/curso-ia-generativa-agentic-llm-rag-alumnado.git main
+git checkout antes-de-actualizar -- "sesion_0[1-5]*/ejercicios/*.py"
+git commit -m "Conservar mis ejercicios de las sesiones 1 a 5"
 ```
+
+- Si algún `git commit` responde `nothing to commit`, sigue con la orden siguiente: no había nada que guardar.
+- La rama `antes-de-actualizar` es tu copia de seguridad: guarda todo tal como estaba antes de actualizar.
+- Si ya estabas a medias de una fusión con conflictos, ejecuta antes `git merge --abort`.
+- Para subirlo después a tu *fork*: `git push`.
+- Las soluciones del profesor de las sesiones ya trabajadas están en `soluciones_profesor/`, para que las compares con las tuyas.
 
 Si alguna vez tienes dudas sobre tu entorno, vuelve a ejecutar `python comprobar_entorno.py`.
 
