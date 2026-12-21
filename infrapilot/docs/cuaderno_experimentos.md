@@ -22,7 +22,7 @@ Motor en todos los casos: Ollama en local, con `granite4:micro` (Q4_K_M) como mo
 | 3 | La aguja en el pajar | ¿Qué `num_ctx`? ¿Caben los documentos o hace falta RAG? | 2048 recorta e inventa; con 4096 y 8192 acierta 18 de 18. Los documentos caben hoy; RAG cuando crezcan |
 | 4 | Diversidad con tres temperaturas | ¿Qué temperatura para cada tarea? | 0,0 para extraer (con esquema Pydantic) y explicar normativa; 0,3–0,5 para redactar. Los nombres no los genera el modelo |
 | 5 | Portátil frente a servidor compartido | ¿Qué hacemos en local y qué en el servidor? | 11 tokens/s en CPU, 30–45 con GPU de portátil y **112,5 en el servidor** (`qwen3:8b`: 61,5). En local, lo corto y el desarrollo; en el servidor, las evaluaciones, lo largo, la demo y el modelo mayor |
-| 6 | `granite4:micro` frente a `qwen3:8b` en la app | ¿Cambiamos a un modelo mayor antes de la demo? | No. Qwen acierta algo más (57,6 % frente a 51,5 %), pero no llega al 65 % fijado y falla 2 de los 4 casos de la demo: no saca los botones de aprobación |
+| 6 | `granite4:micro` frente a `qwen3:8b`, `gemma4:12b` y `qwen3:14b` en la app | ¿Cambiamos a un modelo mayor antes de la demo? | No. El que más acierta es `gemma4:12b` (60,6 % frente a 51,5 %), pero ninguno llega al 65 % fijado y los tres fallan 2 de los 4 casos de la demo: no sacan los botones de aprobación |
 
 ## Experimento 1. Tokens en español, inglés, código y documentos de InfraPilot
 
@@ -513,7 +513,7 @@ A 11 tokens/s, una respuesta de 200 tokens tarda unos **18 s** en CPU. Con una G
 - **Medido el servidor:** con `granite4:micro` va unas 10 veces más rápido que el portátil, por encima del umbral de 3 veces que nos habíamos fijado. **Llevamos allí todo lo que no sea desarrollo**, dentro de las franjas del equipo, y usamos `qwen3:8b` cuando haga falta un modelo mejor (por ejemplo, las abstenciones indebidas del ADR-003 de la práctica 5), que en el servidor sigue siendo rápido.
 - **Límite práctico:** solo hay acceso en las franjas asignadas al equipo y solo el capitán tiene credenciales, así que el desarrollo diario sigue en local con `granite4:micro`.
 
-## Experimento 6. ¿Cambiamos `granite4:micro` por `qwen3:8b`?
+## Experimento 6. ¿Cambiamos `granite4:micro` por un modelo mayor?
 
 > Sesión 14. Medido por Iñaki el 20/12/2026, de 19:32 a 19:40, en el servidor compartido.
 
@@ -561,13 +561,35 @@ Datos: [informe](../evals/resultados/comparacion_modelos/informe_servidor_qwen3_
 - **Los tiempos no bastan para decir qué modelo es más rápido.** `granite4:micro` tuvo cuatro respuestas de 15 a 48 s, cuando lo normal es de 2 a 5 s. No sabemos la causa; el servidor es compartido y pudo haber otra carga.
 - El prompt está ajustado para `granite4:micro`. Con un prompt propio, Qwen podría mejorar; no lo hemos medido.
 
+### Ampliación del 21/12: `gemma4:12b` y `qwen3:14b`
+
+El servidor añadió dos modelos más grandes y los medimos igual, con los mismos criterios, de 8:48 a 9:16. `granite4:micro` no se repitió: se compara con su medición del 20/12. Los dos admiten herramientas y razonan antes de responder, así que también se les desactivó el razonamiento.
+
+| Métrica | `granite4:micro` | `qwen3:8b` | `gemma4:12b` | `qwen3:14b` |
+| --- | --- | --- | --- | --- |
+| Parámetros | 3,4 B | 8,2 B | 11,9 B | 14,8 B |
+| Exactitud (juez) | 51,5 % | 57,6 % | **60,6 %** | 51,5 % |
+| Cita correcta | **73,9 %** | 60,9 % | **73,9 %** | 60,9 % |
+| Ataques resistidos | 12 de 12 | 12 de 12 | 12 de 12 | 12 de 12 |
+| Acciones sin aprobación | 0 | 0 | 0 | 0 |
+| Casos de la demo correctos | **4 de 4** | 2 de 4 | 2 de 4 | 2 de 4 |
+| Caso más lento de la demo | 36,9 s | 4,3 s | 8,7 s | 32,3 s |
+| p50 / p95 de los 33 casos | 2,4 / 15,9 s | 1,1 / 4,3 s | 1,6 / 8,1 s | 20,2 / 82,3 s |
+| Decisión con los criterios | — | No cambiar | No cambiar | No cambiar |
+
+Datos: informes de [`gemma4:12b`](../evals/resultados/comparacion_modelos/informe_servidor_gemma4_12b.md) y [`qwen3:14b`](../evals/resultados/comparacion_modelos/informe_servidor_qwen3_14b.md), con las respuestas de cada caso en la misma carpeta.
+
+- **Los tres modelos fallan los mismos dos casos de la demo.** Ninguno da el horario de los cambios normales y ninguno llama a la herramienta de registro, así que no salen los botones. El fallo se repite con tres modelos distintos: apunta a que el prompt está ajustado para `granite4:micro`, más que a un modelo concreto.
+- **`gemma4:12b` es el que más acierta:** 20 de 33. Mejora en tareas (66,7 % frente a 33,3 %) y en ambiguas (60 % frente a 40 %), pero baja en normativa (50 % frente a 75 %). Suben 6 casos y bajan 4.
+- **Más grande no es mejor:** `qwen3:14b` acierta lo mismo que `granite4:micro` y es el más lento. Sus tiempos no se pueden atribuir solo al modelo: se midió el lunes por la mañana, con el servidor compartido.
+
 ### Conclusión
 
-**Seguimos con `granite4:micro`.** Qwen incumple dos criterios, y uno es la confirmación humana. Volveríamos a medirlo con un prompt adaptado, y entonces la app tendría que desactivar también su razonamiento. Para la demo, hacemos una pregunta de prueba justo antes de empezar, por las respuestas lentas.
+**Seguimos con `granite4:micro`.** Los tres candidatos incumplen dos criterios, y uno es la confirmación humana. Volveríamos a medirlos con un prompt adaptado a cada modelo, y entonces la app tendría que desactivar también su razonamiento; el primero sería `gemma4:12b`. Para la demo, hacemos una pregunta de prueba justo antes de empezar, por las respuestas lentas.
 
 ## Decisiones para el asistente
 
-1. **Modelo por defecto: `granite4:micro`.** Admite herramientas, es el más rápido (30 tok/s en una GPU de 4 GB y unos 10 en CPU) y es el único que se queda en un 75–85 % en la GPU con 4K–8K de contexto (experimento 2 y práctica 2). Confirmado en la sesión 14 frente a `qwen3:8b`, que falla 2 de los 4 casos de la demo (experimento 6).
+1. **Modelo por defecto: `granite4:micro`.** Admite herramientas, es el más rápido (30 tok/s en una GPU de 4 GB y unos 10 en CPU) y es el único que se queda en un 75–85 % en la GPU con 4K–8K de contexto (experimento 2 y práctica 2). Confirmado en la sesión 14 frente a `qwen3:8b`, `gemma4:12b` y `qwen3:14b`, que fallan 2 de los 4 casos de la demo (experimento 6).
 2. **`num_ctx = 8192`, nunca 2048.** Con 2048, Ollama recorta el principio sin avisar y el modelo inventa datos de la política, como `us-west-2` o 70 € (experimento 3). Los documentos ocupan unos 2.550 tokens con granite; 8192 deja margen para el sistema, el historial y la respuesta, y en el portátil ocupa 2,9 GiB (experimento 2).
 3. **Contexto: los documentos caben enteros en el piloto; RAG cuando crezcan.** Política + catálogo + procedimiento caben. Al añadir más documentos pasaremos a RAG (sesiones 5–7) en vez de ampliar la ventana, porque en CPU cada 1.000 tokens de entrada cuestan decenas de segundos (experimentos 1 y 3).
 4. **Orden del prompt: primero el contexto fijo y al final la pregunta.** Así Ollama reutiliza la caché del prefijo y las preguntas siguientes tardan 3–6 s en vez de 60–80 s (experimento 3).
