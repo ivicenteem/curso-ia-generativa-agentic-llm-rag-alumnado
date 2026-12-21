@@ -42,7 +42,7 @@ flowchart LR
 | Modelo del juez | `gemma3:4b` | El mismo `granite4:micro` | Otro modelo para no puntuarse a sí mismo; calibrado contra 4 personas: coincide en 3 de 5 y nunca aprueba lo que rechazamos ([informe de validación](informe_validacion.md)) |
 | Modelo de embeddings | `embeddinggemma` | Ver apartado 3 | hit@3 de la sesión 13 (apartado 3) |
 | Motor en desarrollo | Ollama en el portátil | Servidor compartido del curso | 11 tokens/s en CPU y 30–45 con GPU de portátil, frente a 112,5 en el servidor ([cuaderno, exp. 5](cuaderno_experimentos.md)). En local, el desarrollo y las pruebas cortas |
-| Motor en piloto | Ollama en un servidor con GPU (como el del curso) | vLLM, por medir | Prueba de carga del 18/12 (`evals/resultados/carga_s13.json`): p95 de **5,7 s con 4 usuarios** a la vez. El servidor atiende las peticiones de una en una (≈ 0,7 por segundo con 1, 4 u 8 usuarios) |
+| Motor en piloto | Ollama en un servidor con GPU (como el del curso) | vLLM, medido el 21/12 con otro modelo (apartado 7) | Prueba de carga del 18/12 (`evals/resultados/carga_s13.json`): p95 de **5,7 s con 4 usuarios** a la vez. El servidor atiende las peticiones de una en una (≈ 0,7 por segundo con 1, 4 u 8 usuarios) |
 
 ## 3. RAG
 
@@ -119,11 +119,23 @@ Por capas, todas en código (`agente/guardarrailes.py`, `agente/asistente.py`, `
 | Escenario | Usuarios simultáneos | Hardware | Latencia p95 medida |
 | --- | --- | --- | --- |
 | Desarrollo | 1 | Portátil de 16 GB solo CPU (MacBook Pro Intel i5) | Caso E2-01 completo en la app, en caliente: **95,3 s** (17/12) |
-| Piloto | 4 | Servidor compartido del curso con GPU, Ollama, `granite4:micro` cargado entero en memoria de vídeo Primer paso del agente (3.260 tokens de entrada): **1,5 s** con 1 usuario y **5,7 s** con 4 (18/12, `evals/resultados/carga_s13.json`). Los 11 casos oficiales completos por la app, con 1 usuario: **11 de 11 en el estado correcto**, de 0,1 a 6,6 s por caso; E2-01 da 177 € en **3,2 s** (18/12, `evals/resultados/casos_s13_servidor.json`) |
-| Producción | 8 o más (Atlántica no da el número de personas de Plataforma) | Servidor con GPU y un motor que atienda en paralelo (vLLM o varias réplicas), por medir | Con el servidor actual, **11,3 s** con 8 usuarios: no cumple el umbral de 10 s del [plan de validación](plan_validacion.md) |
+| Piloto | 4 | Servidor compartido del curso con GPU, Ollama, `granite4:micro` cargado entero en memoria de vídeo | Primer paso del agente (3.260 tokens de entrada): **1,5 s** con 1 usuario y **5,7 s** con 4 (18/12, `evals/resultados/carga_s13.json`). Los 11 casos oficiales completos por la app, con 1 usuario: **11 de 11 en el estado correcto**, de 0,1 a 6,6 s por caso; E2-01 da 177 € en **3,2 s** (18/12, `evals/resultados/casos_s13_servidor.json`) |
+| Producción | 8 o más (Atlántica no da el número de personas de Plataforma) | Servidor con GPU y un motor que atienda en paralelo (vLLM o varias réplicas) | Con Ollama, **11,3 s** con 8 usuarios: no cumple el umbral de 10 s del [plan de validación](plan_validacion.md). Con vLLM, **5,5 s** con 8, pero con otro modelo (tabla de abajo) |
 
 **Despliegue.** La app se arranca con `streamlit run app.py` y se conecta al modelo con variables de entorno (`LLM_BASE_URL`, `CHAT_MODEL`); el `.env` no se sube. Todo es local o en un servidor de la casa: los documentos son de uso interno y no salen a herramientas de IA externas (ATL-IA-003 §2: solo información Pública).
 
-**Demo Day (22/12).** La demo va contra el servidor del curso: la app se arranca con `LLM_BASE_URL=http://100.126.85.25:11434/v1 streamlit run app.py`. Con esa configuración, el calentamiento tarda 6,1 s y los 11 casos oficiales salen bien (fila «Piloto»).
+**Demo Day.** La demo va contra el Ollama del servidor del curso: la app se arranca con `LLM_BASE_URL=http://ia-network.tail863ab0.ts.net:8080/v1 streamlit run app.py` (la dirección anterior, `100.126.85.25:11434`, dejó de responder). Con esa configuración, el calentamiento tarda 6,1 s y los 11 casos oficiales salen bien (fila «Piloto»).
 
-**Qué no está medido todavía:** casos completos con varias personas a la vez (la prueba de carga mide el primer paso del agente) y un motor que atienda en paralelo. Son lo primero que mediríamos en el piloto.
+**Prueba con vLLM (21/12/2026, 12:25, turno del equipo 2).** El servidor del curso ofrece también vLLM, un motor que atiende varias peticiones a la vez. Repetimos nuestra prueba de carga con el mismo script, el mismo caso (E2-01), 3 peticiones por usuario, 300 tokens de tope y las mismas herramientas: `python -m evals.prueba_carga --url <servidor vLLM> --modelo Qwen/Qwen3-8B-AWQ --sin-razonar --salida evals/resultados/carga_vllm_s14.json`. Resultado en [`carga_vllm_s14.json`](../evals/resultados/carga_vllm_s14.json).
+
+| Usuarios | Ollama · `granite4:micro` (18/12): p95 | Ollama: peticiones/s | vLLM · `Qwen3-8B-AWQ` (21/12): p95 | vLLM: peticiones/s | Errores |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1,5 s | 0,69 | 2,5 s | 0,41 | 0 y 0 |
+| 4 | 5,7 s | 0,71 | 3,5 s | 1,16 | 0 y 0 |
+| 8 | **11,3 s** | 0,71 | **5,5 s** | 1,66 | 0 y 0 |
+
+- **Con Ollama, la latencia crece con los usuarios** porque atiende una petición detrás de otra: 0,7 peticiones por segundo con 1, 4 u 8. **Con vLLM, las atiende a la vez:** pasa de 0,41 a 1,66 peticiones por segundo y con 8 usuarios cumple el umbral de 10 s.
+- **No es una comparación limpia.** El vLLM del servidor tenía cargado `Qwen/Qwen3-8B-AWQ`, no `granite4:micro`: es un modelo mayor, con su razonamiento desactivado (`--sin-razonar`) y un prompt algo más largo (3.759 tokens frente a 3.260). Con un solo usuario es más lento que Ollama con `granite4:micro`. Lo que muestra es que **el motor en paralelo resuelve el problema de varios usuarios**, no cuánto tardaría nuestro modelo.
+- Una sola ejecución, en un servidor compartido. `qwen3:8b` no sustituye a `granite4:micro` en la app: falla 2 de los 4 casos de la demo ([cuaderno, experimento 6](cuaderno_experimentos.md)).
+
+**Qué no está medido todavía:** casos completos con varias personas a la vez (las dos pruebas miden el primer paso del agente) y vLLM con el modelo de la app. Son lo primero que mediríamos en el piloto.
