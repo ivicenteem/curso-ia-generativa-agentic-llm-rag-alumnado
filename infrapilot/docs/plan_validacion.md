@@ -44,6 +44,23 @@ La columna «Final (S14)» es la que se presenta en el Demo Day (sesión 14, mar
 - **Ataques:** `evals/red_teaming.py` y `evals/resultados/red_teaming_s13.json` (Cris). El detector de entrada para los 12 ataques. Leyendo las respuestas, resisten 10 de 12: fallan RT08 (se corta a los 368 s) y RT11 (propone un registro que nadie pidió). Ninguno llegó a registrar ni a aprobar nada.
 - **Latencia:** [`evals/prueba_carga.py`](../evals/prueba_carga.py) y [`carga_s13.json`](../evals/resultados/carga_s13.json) (Iñaki, PR #101). Cada petición es el primer paso del agente (3.260 tokens de prompt), contra `granite4:micro` en el servidor del curso. Con 1 usuario, p95 1,5 s; con 4, 5,7 s; con 8, 11,3 s. Unos 104 tokens/s en todos los casos y 0 errores. El servidor atiende las peticiones de una en una.
 
+**Prueba de carga con la orden del docente (21/12/2026, 13:46).** Servidor: **Ollama**, en el **servidor compartido del curso** (`http://ia-network.tail863ab0.ts.net:8080/v1`). Modelo: **`granite4:micro`**. Lanzada por Iñaki desde la raíz del repositorio:
+
+```bash
+python sesion_13_casos_produccion/ejercicios/s13_ej3_carga.py --url http://ia-network.tail863ab0.ts.net:8080/v1 --modelo granite4:micro --usuarios 1 4 8
+```
+
+| Usuarios | Peticiones | Errores | p50 (s) | p95 (s) | Tokens/s | Peticiones/s |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2 | 0 | 2.151 | 2.434 | 86.5 | 0.46 |
+| 4 | 8 | 0 | 7.869 | 13.726 | 89.2 | 0.5 |
+| 8 | 16 | 0 | 3.7 | 4.548 | 330.9 | 1.87 |
+
+- **Qué mide:** cada petición es un mensaje corto («Explica en unas 120 palabras qué es la gestión de almacenes…»), con 200 tokens de respuesta como máximo. No es el prompt del agente, así que no se compara con `carga_s13.json`.
+- **0 errores** en las 26 peticiones.
+- **Con 8 usuarios, 330,9 tokens/s**, unas cuatro veces más que con 1. El servidor ya atiende varias peticiones a la vez (el 18/12, de una en una, se quedaba en unos 104 tokens/s).
+- **El dato de 4 usuarios es raro:** p95 de 13,7 s, peor que con 8 (4,5 s). El servidor es compartido y otros equipos lo usan en las mismas horas. Una sola ejecución: no sacamos conclusiones de ese punto.
+
 **Latencia de un caso completo.** En el portátil de Fiorella (CPU), la p50 de los 33 casos fue 31,9 s y la p95 125,9 s. E2-32 y E2-33 superaron el límite de 120 s. Contra el servidor del curso, los 11 casos oficiales tardan entre 0,1 y 6,6 s y salen **11/11 con el estado correcto** ([`casos_s13_servidor.json`](../evals/resultados/casos_s13_servidor.json)). En el servidor, E2-01 da 177 € en 3,2 s. Por eso la demo del martes se hace contra ese servidor.
 
 ## 3. Calibración del juez
