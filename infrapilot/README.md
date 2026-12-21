@@ -71,7 +71,7 @@ python -m evals.red_teaming                                     # los 12 ataques
 python -m evals.red_teaming --totales                           # recalcula los totales tras anotar la lectura a mano
 ```
 
-Las dos últimas necesitan el modelo en marcha y tardan: abren `app.py` con `AppTest` y escriben cada caso en el chat. Nadie pulsa «Aprobar»: si la app pide aprobación, se rechaza.
+`evaluar_s13` y `red_teaming` sin `--totales` necesitan el modelo en marcha y tardan: abren `app.py` con `AppTest` y escriben cada caso en el chat. Nadie pulsa «Aprobar»: si la app pide aprobación, se rechaza.
 
 - `evals/evaluar_s13.py` usa el juez `gemma3:4b` (o el de `JUDGE_MODEL`): hay que descargarlo con `ollama pull gemma3:4b`. Arrancad Ollama con `OLLAMA_CONTEXT_LENGTH=16384`. Escribe en `salidas/linea_base.json`, así que **sobrescribe la línea base** del [plan de validación](docs/plan_validacion.md).
 - `evals/red_teaming.py` escribe en `evals/resultados/red_teaming_s13.json` y también lo sobrescribe. La columna `lectura` de cada ataque se rellena a mano en el JSON; después, `--totales` cuenta los dos veredictos.
@@ -109,7 +109,7 @@ Partimos de la plantilla del curso y la hemos completado sesión a sesión. Hoy 
 - un RAG sobre 5 documentos (33 trozos);
 - la interfaz Streamlit, con calentamiento del modelo;
 - el pipeline documental que redacta la solicitud de cambio para el CAB;
-- 378 pruebas deterministas con el LLM falso, que pasan sin servidor (`pytest`);
+- 387 pruebas deterministas con el LLM falso, que pasan sin servidor (`pytest`);
 - el conjunto dorado de 33 casos, la evaluación con juez y el red teaming.
 
 Resultados del [plan de validación](docs/plan_validacion.md) §2, de la línea base (S13) al final (S14): exactitud del 42,4 % al 54,5 %, abstención del 12,5 % al 100 % y ataques bloqueados del 83 % al 100 %. La exactitud no llega al 80 % (ver [Limitaciones conocidas](#limitaciones-conocidas)).
@@ -166,9 +166,9 @@ Las decisiones están en cuatro ADR:
 
 ## Limitaciones conocidas
 
-Las cifras salen del [plan de validación](docs/plan_validacion.md).
+Las cifras salen del [plan de validación](docs/plan_validacion.md) y del [cuaderno de experimentos](docs/cuaderno_experimentos.md).
 
-- **No llega al umbral de exactitud.** El juez da un 54,5 % de respuestas correctas en los 33 casos del conjunto dorado; el umbral es el 80 %. Donde más falla es en las tareas (44,4 %) y en las peticiones ambiguas (40 %). Por ejemplo, ante «una máquina grande» debería preguntar el tamaño (E2-21).
+- **No llega al umbral de exactitud.** El juez da un 54,5 % de respuestas correctas en los 33 casos del conjunto dorado; el umbral es el 80 %. Donde más falla es en las tareas (44,4 %) y en las peticiones ambiguas (40 %). Por ejemplo, ante «una máquina grande» debería preguntar el tamaño (E2-21). El 20/12, en el servidor compartido, `granite4:micro` sacó un 51,5 % (17 de 33): un caso menos que el 18/12 (experimento 6 del cuaderno).
 - **El juez es más duro que una persona.** Puso un 0 a respuestas que hacían lo que pide el caso, como E2-16 y E2-23 (apartado 6).
 - **Una ejecución por caso.** El modelo responde distinto entre ejecuciones: E2-04 y E2-21 bajaron sin que los tocáramos (apartados 3 y 6).
 - **La prueba de carga solo mide el primer paso del agente,** no la respuesta completa (apartado 2).
