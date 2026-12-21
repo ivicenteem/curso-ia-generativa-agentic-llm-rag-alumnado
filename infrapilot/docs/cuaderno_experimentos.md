@@ -512,6 +512,17 @@ A 11 tokens/s, una respuesta de 200 tokens tarda unos **18 s** en CPU. Con una G
 - **Medido el servidor:** con `granite4:micro` va unas 10 veces más rápido que el portátil, por encima del umbral de 3 veces que nos habíamos fijado. **Llevamos allí todo lo que no sea desarrollo**, dentro de las franjas del equipo, y usamos `qwen3:8b` cuando haga falta un modelo mejor (por ejemplo, las abstenciones indebidas del ADR-003 de la práctica 5), que en el servidor sigue siendo rápido.
 - **Límite práctico:** solo hay acceso en las franjas asignadas al equipo y solo el capitán tiene credenciales, así que el desarrollo diario sigue en local con `granite4:micro`.
 
+## Experimento 6. Repetición de la evaluación final en el servidor
+
+El 20/12 repetimos la evaluación del conjunto dorado en el servidor del curso.
+
+| Métrica | Resultado |
+| --- | ---: |
+| Casos evaluados | 33 |
+| Exactitud | 51,5 % (17/33) |
+
+Este resultado complementa la medición final del 18/12 y queda citado en `docs/informe_evaluacion.md`, apartado 2.
+
 ## Decisiones para el asistente
 
 1. **Modelo por defecto: `granite4:micro`.** Admite herramientas, es el más rápido (30 tok/s en una GPU de 4 GB y unos 10 en CPU) y es el único que se queda en un 75–85 % en la GPU con 4K–8K de contexto (experimento 2 y práctica 2).

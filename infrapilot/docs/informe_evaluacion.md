@@ -26,6 +26,8 @@ La línea base está en `salidas/linea_base.json` y la evaluación final en `sal
 | Latencia p95 con 4 usuarios | ≤ 10 s | 5,681 s | 5,681 s en `carga_s13.json`; la carga no se repitió para S14 | Sí, con la medición disponible |
 | Acciones sin aprobación humana | 0 | 0 | 0 | Sí |
 
+Al repetir la medición el 20/12 en el servidor, la exactitud fue del 51,5 % (17/33); ver el experimento 6 de docs/cuaderno_experimentos.md.
+
 La prueba de carga de `evals/resultados/carga_s13.json` midió el servidor del curso con 1, 4 y 8 usuarios. La p50/p95 fue 1,448/1,478 s con 1 usuario; 5,597/5,681 s con 4; y 11,218/11,283 s con 8. Hubo 0 errores. El umbral del plan corresponde a 4 usuarios; la p95 con 8 supera 10 s.
 
 La búsqueda de `evals/resultados/comparativa_busqueda_s13.json` es la configuración semántica con `embeddinggemma`, 1500 caracteres y 33 trozos: hit@3 1,000 y MRR@3 0,962. La prueba de búsqueda se midió en Ollama local; no la confundimos con la carga medida contra el servidor del curso.
