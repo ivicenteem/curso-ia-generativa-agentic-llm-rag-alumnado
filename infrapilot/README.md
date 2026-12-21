@@ -19,12 +19,12 @@ Forma de trabajo: cada persona trabaja en su rama y entra en `inaki` (la rama de
 
 InfraPilot vive dentro del repositorio del curso: usa `comun/` y las herramientas de `equipos/e2_infrapilot/`. Hay que clonar el repositorio entero, no solo esta carpeta.
 
-Hace falta Python 3.12, Git y [Ollama](https://ollama.com) en marcha. Las órdenes son para Windows; en Linux o macOS, cambiad `copy` por `cp` y la activación por `source .venv/bin/activate`.
+Hace falta Python 3.12, Git y [Ollama](https://ollama.com) en marcha. Las órdenes son para PowerShell en Windows (los `#` son comentarios); en Linux o macOS, cambiad `copy` por `cp` y la activación por `source .venv/bin/activate`.
 
-```bash
+```powershell
 git clone https://github.com/ivicenteem/curso-ia-generativa-agentic-llm-rag-alumnado.git
 cd curso-ia-generativa-agentic-llm-rag-alumnado
-git switch inaki                  # la rama del equipo
+git switch inaki                  # la rama del equipo; si responde «Already on 'inaki'», ya estáis en ella
 cd infrapilot                     # desde aquí, todo lo demás
 
 python -m venv .venv
@@ -39,9 +39,9 @@ ollama pull embeddinggemma
 
 No hace falta editar los `.env`. El de `infrapilot/` ya trae `CURSO_RAIZ=..`, que apunta a la raíz del curso: solo cambia si movéis la carpeta. Si los dos `.env` dicen cosas distintas, manda el de `infrapilot/`.
 
-**Comprobad el entorno** desde la raíz. Tiene que acabar con «0 errores, 0 avisos»:
+**Comprobad el entorno** desde la raíz. Tiene que acabar con «0 errores». Algún aviso no impide seguir: por ejemplo, el de disco sale si quedan menos de 30 GB libres, y basta con tener sitio para los modelos (entre 2 y 5 GB cada uno):
 
-```bash
+```powershell
 cd ..
 python comprobar_entorno.py
 cd infrapilot
@@ -55,13 +55,13 @@ cd infrapilot
 
 Desde `infrapilot/`, con el entorno activado. La app arranca con una sola orden:
 
-```bash
+```powershell
 streamlit run app.py
 ```
 
 Otras órdenes:
 
-```bash
+```powershell
 python -m agente.asistente "Una máquina pequeña en dev para pruebas de faro, la más barata. Centro de coste 4120."   # consola
 pytest                                                          # pruebas
 python -m evals.evaluar                                         # evaluación de extremo a extremo
@@ -86,14 +86,14 @@ Antes de empezar, Ollama tiene que estar en marcha y el `.env` debe tener `EMBED
 
 **Actualizarlo** tras cambiar algún documento. Solo procesa los nuevos, los modificados y los eliminados:
 
-```bash
+```powershell
 python -m rag.ingesta
 ```
 
 **Reconstruirlo desde cero.** Cierra antes la aplicación si está abierta, borra `indices/` y repite la ingesta:
 
-```bash
-rmdir /s /q indices               # CMD (PowerShell: Remove-Item -Recurse -Force indices; Linux/macOS: rm -rf indices)
+```powershell
+Remove-Item -Recurse -Force indices   # CMD: rmdir /s /q indices; Linux/macOS: rm -rf indices
 python -m rag.ingesta
 ```
 
@@ -191,7 +191,7 @@ El 20/12/2026 probamos a instalarlo desde cero siguiendo solo este README. Clona
 | `pip install -r ../requirements.txt` (curso) | Correcto | 1 min 44 s |
 | `python comprobar_entorno.py` | 0 errores, 0 avisos. El chat responde y los embeddings tienen 768 dimensiones | — |
 | `python -m rag.ingesta` | 5 documentos, **33 trozos**. Repetida sin cambios: 0 trozos | 14 s |
-| `pytest` | **378 tests en verde** | 36 s |
+| `pytest` | **378 tests en verde** (los que había en `b3b1f5c`; hoy son 388) | 36 s |
 | `streamlit run app.py` | Arranca y responde en el puerto. Abierta con `AppTest`: sin errores, calentamiento en 12 s | — |
 | Una petición en la app (E2-10) | Conforme, 44 € | 43 s |
 | La misma petición por consola | Conforme, 44 € | 95 s |
@@ -203,3 +203,22 @@ El 20/12/2026 probamos a instalarlo desde cero siguiendo solo este README. Clona
 3. Decía «editad `CURSO_RAIZ`», pero no hace falta: el valor que trae ya funciona.
 4. El ejemplo de consola era el de la plantilla: «¿Cuántos días de vacaciones hay?». InfraPilot lo rechaza por estar fuera de su alcance, así que no servía para comprobar que funciona.
 5. No explicaba cómo usar otro servidor.
+
+### Prueba con una persona ajena al equipo
+
+El 21/12/2026, Manu, del equipo 3, instaló InfraPilot siguiendo solo este README, sin ayuda nuestra, en la rama `inaki` (`f3bf49e`).
+
+**Equipo de la prueba:** Windows 10, Python 3.12.8.
+
+| Paso | Resultado |
+| --- | --- |
+| Instalación completa, de `git clone` a `pytest` | Correcta, en unos 17 minutos |
+| `python comprobar_entorno.py` | 0 errores y 1 aviso por espacio en disco |
+| `pytest` | **388 tests en verde** |
+
+**Lo que señaló, ya corregido arriba:**
+
+1. El README pedía «0 errores, 0 avisos», pero el aviso de disco no impide nada. Ahora explicamos cuándo sale.
+2. La tabla de la prueba del 20/12 dice 378 tests y el resto del README, 388. Aclaramos que 378 eran los de entonces.
+3. `git switch inaki` puede responder «Already on 'inaki'». Ahora decimos que es normal.
+4. Los bloques de órdenes estaban marcados como `bash`, pero son para Windows. Ahora van marcados como PowerShell, y la orden para borrar el índice está primero en PowerShell.
