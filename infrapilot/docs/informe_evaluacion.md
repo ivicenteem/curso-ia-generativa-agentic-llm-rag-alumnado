@@ -81,6 +81,6 @@ La validación también corrigió dos problemas que aparecieron en una medición
 
 ## 6. Conclusión
 
-InfraPilot puede entrar en un piloto acotado solo con revisión humana del 100 % de las respuestas y decisiones mientras el juez no esté calibrado. No está listo para operar sin esa supervisión: la exactitud final es 54,5 % frente al umbral de 80 % y la cita correcta es 78,3 % frente al 90 %. El piloto debe mantener la aprobación humana antes de cualquier cambio y medir de nuevo los errores de ambigüedad, coste y seguridad. También debemos calibrar el juez con los diez casos de `docs/calibracion_juez_s14.md`; la columna de Fiorella queda pendiente de sus notas.
+InfraPilot puede entrar en un piloto acotado solo con revisión humana del 100 % de las respuestas y decisiones mientras el juez no esté calibrado. No está listo para operar sin esa supervisión: la exactitud final es 54,5 % frente al umbral de 80 % y la cita correcta es 78,3 % frente al 90 %. El piloto debe mantener la aprobación humana antes de cualquier cambio y medir de nuevo los errores de ambigüedad, coste y seguridad. En la calibración manual de diez casos coincidimos con el juez en 7 de 10; discrepamos en E2-07, E2-17 y E2-22 (ver `docs/calibracion_juez_s14.md`).
 
 Las regresiones E2-04 (2 → 1) y E2-21 (1 → 0) quedan explícitas. La latencia final de caso completo mejora, pero la medición base fue en portátil y la final en el servidor, por lo que no atribuimos toda esa diferencia a los cambios de software.
