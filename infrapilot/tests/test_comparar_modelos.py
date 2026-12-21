@@ -66,3 +66,21 @@ def test_cada_candidato_tiene_su_informe():
     assert cm.ruta_informe("qwen3:8b", True).name == "informe_servidor_qwen3_8b.md"
     assert cm.ruta_informe("gemma4:12b", True) != cm.ruta_informe("qwen3:14b", True)
     assert cm.ruta_informe("qwen3:8b", False).name == "informe_local_qwen3_8b.md"
+
+
+def test_informe_no_necesita_el_servidor(tmp_path, monkeypatch):
+    import json
+    import sys
+
+    monkeypatch.setattr(cm, "CARPETA", tmp_path)
+    monkeypatch.setenv("COMPARAR_SERVIDOR", "servidor del curso")
+    for modelo, buenos in (("a", 5), ("b", 7)):
+        cm.ruta_de(modelo).write_text(json.dumps(_datos(buenos, modelo)), encoding="utf-8")
+
+    def sin_servidor(*_):
+        raise AssertionError("el informe no debe pedir la dirección del servidor")
+
+    monkeypatch.setattr(cm, "entorno_servidor", sin_servidor)
+    monkeypatch.setattr(sys, "argv", ["comparar_modelos", "informe", "--servidor", "--modelos", "a", "b"])
+    assert cm.main() == 0
+    assert "Decisión" in cm.ruta_informe("b", True).read_text(encoding="utf-8")

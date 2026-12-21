@@ -422,6 +422,10 @@ def main() -> int:
             return hijo_comprobar(args.modelos)
         return hijo_medir(args.modelos[0], args.partes, args.desde_cero)
 
+    if args.orden == "informe":  # solo lee lo guardado: no necesita la dirección ni la clave del servidor
+        os.environ["COMPARAR_SERVIDOR"] = "servidor del curso" if args.servidor else "local"
+        return escribir_informe(args.modelos, args.servidor)
+
     variables = entorno_servidor(args.servidor, args.url)
     base = [sys.executable, "-m", "evals.comparar_modelos", args.orden, "--hijo", "--modelos"]
     if args.orden == "comprobar":
@@ -433,15 +437,21 @@ def main() -> int:
             if codigo:
                 return codigo
     os.environ["COMPARAR_SERVIDOR"] = variables["COMPARAR_SERVIDOR"]
-    rutas = [ruta_de(m) for m in args.modelos]
+    escribir_informe(args.modelos, args.servidor)
+    return 0
+
+
+def escribir_informe(modelos: list[str], servidor: bool) -> int:
+    """Tabla y decisión con los dos modelos ya medidos. 1 si falta alguno."""
+    rutas = [ruta_de(m) for m in modelos]
     if len(rutas) != 2 or not all(r.exists() for r in rutas):
         print("Para el informe hacen falta los dos modelos medidos en el mismo sitio. Hay:",
               ", ".join(r.name for r in rutas if r.exists()) or "ninguno")
-        return 0 if args.orden == "medir" else 1
+        return 1
     texto = informe(*(json.loads(r.read_text(encoding="utf-8")) for r in rutas))
-    destino = ruta_informe(args.modelos[1], args.servidor)
+    destino = ruta_informe(modelos[1], servidor)
     destino.write_text(texto, encoding="utf-8")
-    print("\n" + texto + f"\nGuardado en {destino.relative_to(RAIZ)}")
+    print("\n" + texto + f"\nGuardado en {destino.name}")
     return 0
 
 
