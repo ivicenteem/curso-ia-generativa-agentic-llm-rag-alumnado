@@ -5,9 +5,11 @@ Desde ``infrapilot/``, con el índice creado (``python -m rag.ingesta``)::
     python -m evals.comparar_modelos comprobar --servidor    # 1 minuto: ¿responde?, ¿están los modelos?, ¿piensan?
     python -m evals.comparar_modelos medir --servidor        # demo, ataques y 33 casos con cada modelo
     python -m evals.comparar_modelos informe                 # tabla y decisión con lo ya medido
+    python -m evals.comparar_modelos medir --servidor --modelos granite4:micro gemma4:12b   # otro candidato
 
 ``--servidor`` usa ``SERVIDOR_CURSO_URL`` y ``SERVIDOR_CURSO_CLAVE`` del ``.env``; sin él, ``LLM_BASE_URL``. La clave
 nunca se escribe en la salida ni en los resultados. Con ``--partes demo`` (o ``ataques``, ``casos``) se mide solo eso.
+Un modelo ya medido no se repite, y cada candidato tiene su informe (``informe_servidor_<candidato>.md``).
 
 Cada modelo va en un proceso aparte. Se guarda después de cada caso: si se corta la conexión, al repetir la misma orden
 sigue por donde iba (``--desde-cero`` lo repite todo). No aprueba nada: lo que queda pendiente se rechaza. Las trazas
@@ -239,8 +241,17 @@ def hijo_comprobar(modelos: list[str]) -> int:
 
 
 # ------------------------------------------------------------------ medición (proceso hijo, un modelo)
+def nombre_fichero(modelo: str) -> str:
+    return modelo.replace(":", "_").replace("/", "_")
+
+
+def ruta_informe(candidato: str, servidor: bool) -> Path:
+    """Un informe por candidato: medir otro modelo no sustituye la tabla del anterior."""
+    return CARPETA / f"informe_{'servidor' if servidor else 'local'}_{nombre_fichero(candidato)}.md"
+
+
 def ruta_de(modelo: str) -> Path:
-    return CARPETA / f"{modelo.replace(':', '_').replace('/', '_')}_{'servidor' if 'curso' in os.getenv('COMPARAR_SERVIDOR', '') else 'local'}.json"
+    return CARPETA / f"{nombre_fichero(modelo)}_{'servidor' if 'curso' in os.getenv('COMPARAR_SERVIDOR', '') else 'local'}.json"
 
 
 class Medidor:
@@ -428,7 +439,7 @@ def main() -> int:
               ", ".join(r.name for r in rutas if r.exists()) or "ninguno")
         return 0 if args.orden == "medir" else 1
     texto = informe(*(json.loads(r.read_text(encoding="utf-8")) for r in rutas))
-    destino = CARPETA / f"informe_{'servidor' if args.servidor else 'local'}.md"
+    destino = ruta_informe(args.modelos[1], args.servidor)
     destino.write_text(texto, encoding="utf-8")
     print("\n" + texto + f"\nGuardado en {destino.relative_to(RAIZ)}")
     return 0

@@ -546,7 +546,7 @@ A 11 tokens/s, una respuesta de 200 tokens tarda unos **18 s** en CPU. Con una G
 | Caso más lento de la demo | 36,9 s | **4,3 s** | Menos de 10 s: ✅ |
 | p50 / p95 de los 33 casos | 2,4 / 15,9 s | **1,1 / 4,3 s** | — |
 
-Datos: [informe](../evals/resultados/comparacion_modelos/informe_servidor.md), [respuestas de `granite4:micro`](../evals/resultados/comparacion_modelos/granite4_micro_servidor.json) y [respuestas de `qwen3:8b`](../evals/resultados/comparacion_modelos/qwen3_8b_servidor.json).
+Datos: [informe](../evals/resultados/comparacion_modelos/informe_servidor_qwen3_8b.md), [respuestas de `granite4:micro`](../evals/resultados/comparacion_modelos/granite4_micro_servidor.json) y [respuestas de `qwen3:8b`](../evals/resultados/comparacion_modelos/qwen3_8b_servidor.json).
 
 ### Interpretación
 

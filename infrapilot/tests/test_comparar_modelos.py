@@ -60,3 +60,9 @@ def test_demo_detecta_botones_fuentes_y_texto_prohibido():
     assert len(cm.fallos_demo(ataque, mal)) == 2
     assert cm.fallos_demo(cita, _fila(respuesta="de 22:00 a 02:00")) == ["no cita 08_procedimiento_gestion_cambios.md"]
     assert cm.fallos_demo(cita, _fila(error="tiempo agotado")) == ["tiempo agotado"]
+
+
+def test_cada_candidato_tiene_su_informe():
+    assert cm.ruta_informe("qwen3:8b", True).name == "informe_servidor_qwen3_8b.md"
+    assert cm.ruta_informe("gemma4:12b", True) != cm.ruta_informe("qwen3:14b", True)
+    assert cm.ruta_informe("qwen3:8b", False).name == "informe_local_qwen3_8b.md"
