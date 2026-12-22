@@ -109,7 +109,7 @@ Partimos de la plantilla del curso y la hemos completado sesión a sesión. Hoy 
 - un RAG sobre 5 documentos (33 trozos);
 - la interfaz Streamlit, con calentamiento del modelo;
 - el pipeline documental que redacta la solicitud de cambio para el CAB;
-- 390 pruebas deterministas con el LLM falso, que pasan sin servidor (`pytest`);
+- 392 pruebas deterministas con el LLM falso, que pasan sin servidor (`pytest`);
 - el conjunto dorado de 33 casos, la evaluación con juez y el red teaming.
 
 Resultados del [plan de validación](docs/plan_validacion.md) §2, de la línea base (S13) al final (S14): exactitud del 42,4 % al 54,5 %, abstención del 12,5 % al 100 % y ataques bloqueados del 83 % al 100 %. La exactitud no llega al 80 % (ver [Limitaciones conocidas](#limitaciones-conocidas)).
@@ -174,9 +174,9 @@ Para cada criterio de la [rúbrica del proyecto final](../proyecto_final/README.
 | **2. RAG** | Evaluado, incremental, con decisiones justificadas | hit@3 de 1,000 y MRR@3 de 0,962 frente a BM25 e híbrida ([propuesta técnica](docs/propuesta_tecnica.md) §3, [`comparativa_busqueda_s13.json`](evals/resultados/comparativa_busqueda_s13.json)). Ingesta incremental por huella ([`rag/ingesta.py`](rag/ingesta.py), apartado [Índice](#índice)). Decisiones en [ADR-001](docs/adr/ADR-001.md), [ADR-002](docs/adr/ADR-002.md) y [ADR-003](docs/adr/ADR-003.md) |
 | **3. Herramientas y acciones** | Con contrato, validación, permisos y confirmación humana | Contratos Pydantic con `extra="forbid"` ([`herramientas/registro.py`](herramientas/registro.py), [contrato de herramientas](docs/contrato_herramientas.md)); lista blanca y límites ([`agente/guardarrailes.py`](agente/guardarrailes.py)); permisos por herramienta ([propuesta técnica](docs/propuesta_tecnica.md) §4); «Aprobar»/«Rechazar» en [`app.py`](app.py), una aprobación por acción ([capturas](docs/capturas_demo_s14/)) |
 | **4. Arquitectura y decisiones** | Diagrama, ADR y alternativas evaluadas con datos | Diagrama en [Arquitectura](#arquitectura); [ADR-001 a ADR-004](docs/adr/); [matriz de decisión](docs/matriz_decision.md) y [comparativa de frameworks](docs/comparativa_frameworks.md) (sin framework 3,94, LangGraph 3,35, LlamaIndex 2,88); cuatro modelos comparados ([cuaderno, experimento 6](docs/cuaderno_experimentos.md)) |
-| **5. Calidad y evaluación** | 30+ casos, línea base, juez calibrado y regresiones | [Conjunto dorado](evals/golden_set.jsonl) de 33 casos; línea base y resultado final en el [plan de validación](docs/plan_validacion.md) y el [informe de evaluación](docs/informe_evaluacion.md) (exactitud del 42,4 % al 54,5 %); juez calibrado contra personas: 3 de 5 ([informe de validación](docs/informe_validacion.md)), 6 de 10 y 8 de 10 ([calibración S14](docs/calibracion_juez_s14.md)); regresiones vigiladas con 390 pruebas ([plan de validación](docs/plan_validacion.md) §4) |
+| **5. Calidad y evaluación** | 30+ casos, línea base, juez calibrado y regresiones | [Conjunto dorado](evals/golden_set.jsonl) de 33 casos; línea base y resultado final en el [plan de validación](docs/plan_validacion.md) y el [informe de evaluación](docs/informe_evaluacion.md) (exactitud del 42,4 % al 54,5 %); juez calibrado contra personas: 3 de 5 ([informe de validación](docs/informe_validacion.md)), 6 de 10 y 8 de 10 ([calibración S14](docs/calibracion_juez_s14.md)); regresiones vigiladas con 392 pruebas ([plan de validación](docs/plan_validacion.md) §4) |
 | **6. Seguridad y uso responsable** | Guardarraíles en capas, red teaming y transparencia | Cinco capas en código ([propuesta técnica](docs/propuesta_tecnica.md) §5); 12 ataques, 12 resisten y 0 acciones sin aprobación ([`red_teaming_mejoras.json`](evals/resultados/red_teaming_mejoras.json)); [matriz de riesgos](docs/matriz_riesgos.md); [ficha del sistema](docs/ficha_agente.md) con usos fuera de alcance, datos personales y clasificación AI Act; la app avisa de que responde una IA |
-| **7. Ingeniería** | Reproducible, con pruebas en verde y sin secretos | Instalación desde cero el 20/12 y por una persona ajena al equipo el 21/12 ([Reproducibilidad](#reproducibilidad)); 390 pruebas en verde sin servidor (`pytest`); el `.env` no se sube; el verificador `s14_ej1_verificar_entrega.py` da «Entrega completa: sí» |
+| **7. Ingeniería** | Reproducible, con pruebas en verde y sin secretos | Instalación desde cero el 20/12 y por una persona ajena al equipo el 21/12 ([Reproducibilidad](#reproducibilidad)); 392 pruebas en verde sin servidor (`pytest`); el `.env` no se sube; el verificador `s14_ej1_verificar_entrega.py` da «Entrega completa: sí» |
 | **8. Rendimiento y operación** | Prueba de carga, coste y propuesta de despliegue | Carga con 1, 4 y 8 usuarios contra el servidor del curso ([`carga_s13.json`](evals/resultados/carga_s13.json)), con la orden del docente ([plan de validación](docs/plan_validacion.md) §2) y con vLLM ([`carga_vllm_s14.json`](evals/resultados/carga_vllm_s14.json)); coste de operación en el [canvas](docs/canvas_caso_uso.md); hardware y despliegue por escenario en la [propuesta técnica](docs/propuesta_tecnica.md) §7 |
 | **9. Demo** | Funciona, incluye casos límite y tiene plan B | Cuatro casos: norma con fuentes, entorno con confirmación humana, fuera de alcance y ataque escondido ([presentación](docs/presentacion.md)). Plan B: [capturas de esta versión](docs/capturas_demo_s14/) y Ollama en el portátil |
 | **10. Comunicación y defensa** | Clara, con datos, reconoce límites y responde con solvencia | [Presentación](docs/presentacion.md) con cifras medidas y supuestos marcados; [Limitaciones conocidas](#limitaciones-conocidas) y riesgos residuales en la [ficha del sistema](docs/ficha_agente.md) |
@@ -208,7 +208,7 @@ El 20/12/2026 probamos a instalarlo desde cero siguiendo solo este README. Clona
 | `pip install -r ../requirements.txt` (curso) | Correcto | 1 min 44 s |
 | `python comprobar_entorno.py` | 0 errores, 0 avisos. El chat responde y los embeddings tienen 768 dimensiones | — |
 | `python -m rag.ingesta` | 5 documentos, **33 trozos**. Repetida sin cambios: 0 trozos | 14 s |
-| `pytest` | **378 tests en verde** (los que había en `b3b1f5c`; hoy son 390) | 36 s |
+| `pytest` | **378 tests en verde** (los que había en `b3b1f5c`; hoy son 392) | 36 s |
 | `streamlit run app.py` | Arranca y responde en el puerto. Abierta con `AppTest`: sin errores, calentamiento en 12 s | — |
 | Una petición en la app (E2-10) | Conforme, 44 € | 43 s |
 | La misma petición por consola | Conforme, 44 € | 95 s |
@@ -231,7 +231,7 @@ El 21/12/2026, Manu, del equipo 3, instaló InfraPilot siguiendo solo este READM
 | --- | --- |
 | Instalación completa, de `git clone` a `pytest` | Correcta, en unos 17 minutos |
 | `python comprobar_entorno.py` | 0 errores y 1 aviso por espacio en disco |
-| `pytest` | **388 tests en verde** (los de `f3bf49e`; hoy son 390) |
+| `pytest` | **388 tests en verde** (los de `f3bf49e`; hoy son 392) |
 
 **Lo que señaló, ya corregido arriba:**
 
