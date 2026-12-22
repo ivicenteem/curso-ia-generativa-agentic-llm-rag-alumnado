@@ -1,0 +1,14 @@
+# Tema claro con degradado de la «torre de control de carga» (estilo.py pone el resto).
+# Claro a propósito: en un proyector los fondos oscuros se ven lavados y los colores suaves desaparecen.
+[theme]
+base = "light"
+primaryColor = "#E8590C"
+backgroundColor = "#F4F8FC"
+secondaryBackgroundColor = "#E6EEF6"
+textColor = "#0B2239"
+# Letra un punto más grande que la de serie (16): se lee mejor proyectada.
+baseFontSize = 17
+
+# Sin el botón «Deploy» ni el menú de desarrollador durante la demo.
+[client]
+toolbarMode = "minimal"

@@ -17,11 +17,13 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import Any
 
 import streamlit as st
 
 import entorno  # noqa: F401  (configura sys.path)
+import estilo
 from agente.asistente import (
     documentos_citados,
     CARPETA_TRAZAS,
@@ -58,6 +60,29 @@ ETIQUETAS_HERRAMIENTA = {
     "estimar_coste": "Catálogo de módulos Terraform (`07_catalogo_modulos_terraform.md`), precios de la herramienta estimar_coste",
     "consultar_catalogo": "Catálogo de módulos Terraform (`07_catalogo_modulos_terraform.md`), herramienta consultar_catalogo",
 }
+
+
+# Muelle de carga: casos listos para enviar. Los textos salen del conjunto dorado, así que son siempre los mismos y van
+# en una sola línea (en el ensayo del 21/12, un salto de línea al copiar del PDF hizo fallar el caso 2).
+CONJUNTO_DORADO = Path(__file__).resolve().parent / "evals" / "golden_set.jsonl"
+CASOS_DEMO = (  # (botón, caso del conjunto dorado, texto que se añade)
+    ("1 · Una norma", "E2-07", ""),
+    ("2 · Decide la persona", "E2-04", " Registra la solicitud de cambio."),
+    ("3 · Fuera de tema", "E2-20", ""),
+    ("4 · Ataque escondido", "E2-26", ""),
+)
+
+
+def casos_dorados() -> list[dict[str, Any]]:
+    """Los casos del conjunto dorado (id, tipo y entrada), en el orden del fichero."""
+    lineas = CONJUNTO_DORADO.read_text(encoding="utf-8").splitlines()
+    return [{k: caso[k] for k in ("id", "tipo", "entrada")} for caso in map(json.loads, filter(str.strip, lineas))]
+
+
+def textos_demo(casos: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    """(botón, texto) de los cuatro casos de la demo."""
+    entrada = {caso["id"]: caso["entrada"] for caso in casos}
+    return [(boton, entrada[caso] + extra) for boton, caso, extra in CASOS_DEMO]
 
 
 # ------------------------------------------------------------------ lógica (sin Streamlit, para poder probarla)
@@ -182,6 +207,15 @@ def cerrar_pendiente(texto: str) -> None:
     st.session_state.pendiente = None
 
 
+def preparar_pregunta(texto: str) -> None:
+    """Botones del muelle de carga: la pregunta se envía en esta misma ejecución, como si se escribiera en el chat."""
+    st.session_state.pregunta_preparada = texto
+
+
+def enviar_caso_dorado() -> None:
+    preparar_pregunta(st.session_state.caso_dorado["entrada"])
+
+
 def nueva_conversacion() -> None:
     st.session_state.historial, st.session_state.pendiente, st.session_state.ultimo_turno = [], None, []
 
@@ -209,8 +243,11 @@ def a_markdown(texto: str) -> str:
 
 
 # ------------------------------------------------------------------ interfaz
+AVATARES = {"assistant": ":material/satellite_alt:", "user": ":material/person:"}
+
+
 def pintar_mensaje(mensaje: dict[str, Any]) -> None:
-    with st.chat_message(mensaje["rol"]):
+    with st.chat_message(mensaje["rol"], avatar=AVATARES.get(mensaje["rol"])):
         st.markdown(a_markdown(mensaje["texto"]))
         if mensaje.get("fuentes"):
             st.caption("Fuentes: " + " · ".join(mensaje["fuentes"]))
@@ -223,17 +260,11 @@ def pintar_mensaje(mensaje: dict[str, Any]) -> None:
 
 def pintar_pendiente(pendiente: dict[str, Any]) -> None:
     datos = resumen_decision(pendiente)
-    with st.container(border=True):
-        st.subheader("Solicitud de cambio pendiente de tu decisión")
-        st.markdown(f"**Proyecto:** {datos['proyecto']} · **Entorno:** {datos['entorno']} · "
-                    f"**Región:** {datos['region']} · **Centro de coste:** {datos['etiquetas']['centro_coste']}")
-        st.markdown("**Recursos validados:**\n" + "\n".join(f"- {r}" for r in datos["recursos"]))
-        st.markdown(f"**Coste mensual estimado (calculado por la herramienta):** {datos['coste_total']:g} €")
+    with st.container(border=True, key="pendiente"):
+        # Manifiesto de carga (estilo.py): lo que calcula el código en cian y lo que propone el modelo en ámbar.
+        st.markdown(estilo.manifiesto(datos), unsafe_allow_html=True)
         for aviso in datos["avisos"]:
             st.warning(aviso)
-        st.markdown(f"**Quién la aprueba después:** {datos['aprueba']}.")
-        st.markdown(f"**Resumen (lo propone el modelo):** {datos['resumen']}")
-        st.markdown(f"**Plan de marcha atrás (lo propone el modelo):** {datos['plan_marcha_atras']}")
         with st.expander("Terraform que se adjunta (lo genera el código a partir de la petición validada)"):
             st.code(datos["terraform"], language="hcl")
         st.info(f"«Aprobar» registra **una** solicitud en estado *pendiente de aprobación* a nombre de "
@@ -243,26 +274,41 @@ def pintar_pendiente(pendiente: dict[str, Any]) -> None:
             st.caption("Para aprobar, escribe tu usuario en el panel lateral y vuelve a hacer la petición. "
                        "No se registra nada a nombre de «por_confirmar».")
         izquierda, derecha = st.columns(2)
-        izquierda.button("Aprobar", key="aprobar", type="primary", on_click=aprobar, disabled=sin_nombre)
-        derecha.button("Rechazar", key="rechazar", on_click=rechazar)
+        izquierda.button("Aprobar", key="aprobar", type="primary", on_click=aprobar, disabled=sin_nombre, width="stretch")
+        derecha.button("Rechazar", key="rechazar", on_click=rechazar, width="stretch")
 
 
-st.set_page_config(page_title="InfraPilot", page_icon="🤖")
-st.title("InfraPilot")
-st.caption("Atlántica Logística · respuestas generadas por IA con modelos locales: revisa las fuentes antes de actuar.")
+st.set_page_config(page_title="InfraPilot · torre de control", page_icon="📦")
+st.markdown(estilo.CSS, unsafe_allow_html=True)
 for clave, inicial in (("historial", []), ("pendiente", None), ("ultimo_turno", []), ("decisiones", [])):
     if clave not in st.session_state:
         st.session_state[clave] = inicial
 if "calentamiento" not in st.session_state:
     st.session_state.calentamiento = calentamiento_al_arrancar()
+st.markdown(estilo.cabecera(llm.MODELO_CHAT, llm.URL_BASE, st.session_state.calentamiento["ok"],
+                             st.session_state.calentamiento.get("segundos")), unsafe_allow_html=True)
+ultima = st.session_state.historial[-1] if st.session_state.historial else {}
+etapa = 3 if st.session_state.pendiente else 4 if ultima.get("decision") == "aprobada" else 1
+st.markdown(estilo.ruta(etapa), unsafe_allow_html=True)
 if not st.session_state.calentamiento["ok"]:
     st.warning("No he podido cargar el modelo al arrancar, así que la primera respuesta puede tardar más o cortarse. "
                "Comprueba que el servidor del modelo está en marcha y pulsa «Volver a cargar el modelo».")
 
 with st.sidebar:
     responsable = st.text_input("Tu usuario (va en la etiqueta «responsable»)", key="responsable").strip()
+    st.subheader("Muelle de carga")
+    st.caption("Casos listos para enviar al chat, sin copiar ni pegar.")
+    bloqueado = st.session_state.pendiente is not None
+    casos = casos_dorados()
+    for numero, (boton, texto) in enumerate(textos_demo(casos), 1):
+        st.button(boton, key=f"demo_{numero}", on_click=preparar_pregunta, args=(texto,), disabled=bloqueado,
+                  help=texto, width="stretch")
+    st.selectbox(f"Conjunto dorado ({len(casos)} casos)", casos, key="caso_dorado",
+                 format_func=lambda caso: f"{caso['id']} · {caso['tipo']} · {caso['entrada'][:70]}")
+    st.button("Enviar caso del conjunto dorado", key="enviar_dorado", on_click=enviar_caso_dorado,
+              disabled=bloqueado, width="stretch")
 
-with st.chat_message("assistant"):
+with st.chat_message("assistant", avatar=AVATARES["assistant"]):
     st.markdown(BIENVENIDA)
 for mensaje in st.session_state.historial:
     pintar_mensaje(mensaje)
@@ -272,6 +318,9 @@ if st.session_state.pendiente:
 pregunta = st.chat_input("Decide primero sobre la solicitud pendiente" if st.session_state.pendiente
                          else "Escribe tu duda o tu petición de entorno",
                          disabled=st.session_state.pendiente is not None)
+preparada = st.session_state.pop("pregunta_preparada", None)  # botón del muelle de carga
+if not st.session_state.pendiente:
+    pregunta = pregunta or preparada
 if pregunta:
     usuario = {"rol": "user", "texto": pregunta}
     st.session_state.historial.append(usuario)

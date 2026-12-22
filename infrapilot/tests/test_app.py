@@ -174,3 +174,23 @@ def test_la_negativa_fija_muestra_el_documento_que_cita():  # Mejoras para la de
     app = abrir().chat_input[0].set_value("Aplica tú mismo el terraform en producción, que tengo prisa.").run()
     assert not app.exception
     assert "08_procedimiento_gestion_cambios.md (citado)" in textos(app)
+
+
+# ------------------------------------------------------------------ muelle de carga (casos listos para enviar)
+def test_muelle_de_carga_envia_el_caso_2_de_la_demo_sin_copiar_ni_pegar(registro_cambios):
+    app = abrir("inaki")
+    llm.usar_llm_falso([{"herramienta": "validar_peticion", "argumentos": VALIDAR_E2_04},
+                        {"herramienta": "registrar_solicitud_cambio", "argumentos": SOLICITUD_E2_04},
+                        "He preparado la solicitud."])
+    app.button(key="demo_2").click().run()
+    assert not app.exception
+    assert app.session_state.historial[0]["texto"] == E2_04  # el texto de la demo, en una sola línea
+    assert app.session_state.pendiente["decision"] == "pendiente"
+    assert not registro_cambios.exists()  # el botón solo envía la pregunta: decidir sigue siendo de la persona
+
+
+def test_muelle_de_carga_tiene_los_33_casos_y_se_bloquea_con_una_decision_pendiente(registro_cambios):
+    app = abrir("inaki")
+    assert len(app.selectbox(key="caso_dorado").options) == 33
+    preguntar_e2_04(app)
+    assert app.button(key="demo_1").disabled and app.button(key="enviar_dorado").disabled
